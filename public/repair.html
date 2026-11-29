@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
   <title>งานซ่อม</title>
   <link href="/asset/css/output.css" rel="stylesheet">
 </head>
@@ -198,16 +199,21 @@
           <div>
             <div class="flex items-center gap-2">
               <span id="detail-repair-no" class="text-xs font-mono text-blue-400 font-bold">เลือกใบงานซ่อม</span>
-              <span id="detail-payment-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-700 text-slate-300 rounded">-</span>
+              <span id="detail-payment-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-700 text-slate-300 rounded p-5 min-w-[60px] text-center">-</span>
             </div>
             <h3 id="detail-device-title" class="text-sm font-bold text-white mt-0.5">-</h3>
           </div>
-          <button id="open-spare-part-modal-btn" type="button" class="hover:cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-            เบิกอะไหล่
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="open-repair-edit-modal-btn" type="button" disabled class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none text-white px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+              แก้ไข
+            </button>
+            <button id="open-spare-part-modal-btn" type="button" class="hover:cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+              เบิกอะไหล่
+            </button>
+          </div>
         </div>
 
         <!-- ข้อมูลรายละเอียดใบงาน -->
@@ -326,6 +332,83 @@
     </section>
   </main>
 
+  <div id="repair-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="repair-edit-title">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="repair-edit-title" class="text-base font-bold text-white">แก้ไขข้อมูลใบงาน</h2>
+          <p class="text-xs text-slate-400 mt-1">การแก้ไขข้อมูลลูกค้าจะมีผลกับใบงานนี้เท่านั้น</p>
+        </div>
+        <button id="close-repair-edit-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" aria-label="ปิด">✕</button>
+      </div>
+
+      <form id="repair-edit-form" class="p-5 space-y-4 overflow-y-auto text-xs">
+        <section class="space-y-3">
+          <h3 class="font-semibold text-blue-300">ข้อมูลลูกค้า</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="relative">
+              <label for="edit-cus-name" class="block text-slate-300 font-medium mb-1">ชื่อลูกค้า *</label>
+              <input id="edit-cus-name" type="text" required autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+              <input id="edit-cus-id" type="hidden">
+              <div id="edit-customer-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-40 max-h-48 overflow-y-auto"></div>
+            </div>
+            <div>
+              <label for="edit-cus-phone" class="block text-slate-300 font-medium mb-1">เบอร์โทรศัพท์ *</label>
+              <input id="edit-cus-phone" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">เลือกสมาชิกเดิมเพื่อเปลี่ยนผู้ส่งซ่อม หรือแก้ชื่อ/เบอร์เพื่อสร้างข้อมูลลูกค้าแยกสำหรับใบงานนี้</p>
+        </section>
+
+        <section class="space-y-3 border-t border-slate-800 pt-4">
+          <h3 class="font-semibold text-blue-300">ข้อมูลอุปกรณ์</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="edit-device-type" class="block text-slate-300 font-medium mb-1">ประเภทอุปกรณ์ *</label>
+              <input id="edit-device-type" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label for="edit-device-brand" class="block text-slate-300 font-medium mb-1">ยี่ห้อ / แบรนด์</label>
+              <input id="edit-device-brand" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label for="edit-device-model" class="block text-slate-300 font-medium mb-1">รุ่นอุปกรณ์</label>
+              <input id="edit-device-model" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label for="edit-serial-number" class="block text-slate-300 font-medium mb-1">Serial Number / S/N</label>
+              <input id="edit-serial-number" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="edit-accessories" class="block text-slate-300 font-medium mb-1">อุปกรณ์ที่มาด้วยกัน</label>
+              <input id="edit-accessories" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="edit-symptom" class="block text-slate-300 font-medium mb-1">อาการเสียเบื้องต้น *</label>
+              <textarea id="edit-symptom" rows="3" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500 resize-y"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-800 pt-4">
+          <div>
+            <label for="edit-estimated-cost" class="block text-slate-300 font-medium mb-1">ราคาประเมิน (บาท)</label>
+            <input id="edit-estimated-cost" type="number" min="0" step="0.01" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label for="edit-warranty-days" class="block text-slate-300 font-medium mb-1">ประกันงานซ่อม (วัน)</label>
+            <input id="edit-warranty-days" type="number" min="0" step="1" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+          </div>
+        </section>
+
+        <div class="flex justify-end gap-2 border-t border-slate-800 pt-4">
+          <button id="cancel-repair-edit-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
+          <button id="save-repair-edit-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">บันทึกข้อมูลใบงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: เบิกรายการอะไหล่จากคลัง -->
   <div id="spare-part-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
     <div class="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
@@ -432,6 +515,13 @@
     const cusIdInput = document.getElementById('new-cus-id');
     const cusPhoneInput = document.getElementById('new-cus-phone');
     const cusDropdown = document.getElementById('customer-dropdown');
+    const editRepairModal = document.getElementById('repair-edit-modal');
+    const editRepairForm = document.getElementById('repair-edit-form');
+    const editCustomerNameInput = document.getElementById('edit-cus-name');
+    const editCustomerIdInput = document.getElementById('edit-cus-id');
+    const editCustomerPhoneInput = document.getElementById('edit-cus-phone');
+    const editCustomerDropdown = document.getElementById('edit-customer-dropdown');
+    const openRepairEditModalBtn = document.getElementById('open-repair-edit-modal-btn');
 
     const techNameInput = document.getElementById('detail-technician-name');
     const techIdInput = document.getElementById('detail-technician-id');
@@ -627,6 +717,62 @@
       }
     });
 
+    function renderEditCustomerDropdown(query = '') {
+      const keyword = query.trim().toLowerCase();
+      const matches = customerList
+        .filter((customer) => {
+          const name = String(customer.full_name || '').toLowerCase();
+          const phone = String(customer.phone || '').toLowerCase();
+          const code = String(customer.customer_code || '').toLowerCase();
+          return !keyword || name.includes(keyword) || phone.includes(keyword) || code.includes(keyword);
+        })
+        .slice(0, 5);
+
+      if (matches.length === 0) {
+        editCustomerDropdown.innerHTML = '<div class="px-3 py-2 text-[11px] text-slate-400">ไม่พบลูกค้าที่ตรงกัน</div>';
+      } else {
+        editCustomerDropdown.innerHTML = matches.map((customer) => `
+          <button type="button" data-id="${Number(customer.customer_id)}" class="edit-customer-option w-full text-left px-3 py-2 hover:bg-slate-800 border-b border-slate-800/70 last:border-b-0">
+            <span class="block text-xs font-semibold text-white">${escapeHtml(customer.full_name || '-')}</span>
+            <span class="block text-[10px] text-slate-400">${escapeHtml(customer.customer_code || '-')} · ${escapeHtml(customer.phone || '-')}</span>
+          </button>
+        `).join('');
+      }
+
+      editCustomerDropdown.classList.remove('hidden');
+    }
+
+    editCustomerNameInput.addEventListener('focus', () => {
+      renderEditCustomerDropdown(editCustomerNameInput.value);
+    });
+
+    editCustomerNameInput.addEventListener('input', () => {
+      editCustomerIdInput.value = '';
+      renderEditCustomerDropdown(editCustomerNameInput.value);
+    });
+
+    editCustomerPhoneInput.addEventListener('input', () => {
+      editCustomerIdInput.value = '';
+    });
+
+    editCustomerDropdown.addEventListener('click', (e) => {
+      const button = e.target.closest('.edit-customer-option');
+      if (!button) return;
+      const selected = customerList.find((customer) => Number(customer.customer_id) === Number(button.dataset.id));
+      if (!selected) return;
+
+      editCustomerIdInput.value = String(selected.customer_id);
+      editCustomerNameInput.value = selected.full_name || '';
+      editCustomerPhoneInput.value = selected.phone || '';
+      editCustomerDropdown.classList.add('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#edit-cus-name') && !e.target.closest('#edit-customer-dropdown')) {
+        editCustomerDropdown.classList.add('hidden');
+      }
+    });
+
     const statusMap = {
       received: { text: 'รับเครื่องแล้ว', cls: 'bg-slate-700 text-slate-300' },
       diagnosing: { text: 'กำลังตรวจเช็ก', cls: 'bg-sky-500/15 text-sky-400' },
@@ -774,12 +920,14 @@
     });
 
     async function loadRepairDetail(repairId) {
+      openRepairEditModalBtn.disabled = true;
       const res = await fetch(`/api/repairs/${repairId}`);
       const data = await res.json();
       if (!data.success) return;
 
       const r = data.repair;
       activeRepairObj = r;
+      openRepairEditModalBtn.disabled = false;
 
       const currentTechName = r.technician_name || r.staff_name || '';
       if (currentTechName) {
@@ -825,6 +973,39 @@
 
       recalculateDetailTotal();
     }
+
+    function openRepairEditModal() {
+      if (!activeRepairObj) return;
+      const repair = activeRepairObj;
+
+      editCustomerIdInput.value = String(repair.customer_id || '');
+      editCustomerNameInput.value = repair.customer_name || '';
+      editCustomerPhoneInput.value = repair.customer_phone || '';
+      document.getElementById('edit-device-type').value = repair.device_type || '';
+      document.getElementById('edit-device-brand').value = repair.device_brand || '';
+      document.getElementById('edit-device-model').value = repair.device_model || '';
+      document.getElementById('edit-serial-number').value = repair.serial_number || '';
+      document.getElementById('edit-accessories').value = repair.accessories_received || '';
+      document.getElementById('edit-symptom').value = repair.symptom_reported || '';
+      document.getElementById('edit-estimated-cost').value = Number(repair.estimated_cost) || 0;
+      document.getElementById('edit-warranty-days').value = Number(repair.warranty_days) || 0;
+      editCustomerDropdown.classList.add('hidden');
+      editRepairModal.classList.remove('hidden');
+      editRepairModal.classList.add('flex');
+    }
+
+    function closeRepairEditModal() {
+      editCustomerDropdown.classList.add('hidden');
+      editRepairModal.classList.add('hidden');
+      editRepairModal.classList.remove('flex');
+    }
+
+    openRepairEditModalBtn.addEventListener('click', openRepairEditModal);
+    document.getElementById('close-repair-edit-modal-btn').addEventListener('click', closeRepairEditModal);
+    document.getElementById('cancel-repair-edit-btn').addEventListener('click', closeRepairEditModal);
+    editRepairModal.addEventListener('click', (e) => {
+      if (e.target === editRepairModal) closeRepairEditModal();
+    });
 
     function recalculateDetailTotal() {
       if (!activeRepairObj) return;
@@ -894,6 +1075,50 @@
       currentPage = 1;
       loadRepairs();
       loadCustomerSuggestions();
+    });
+
+    editRepairForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeRepairId) return alert('กรุณาเลือกใบงานซ่อมก่อน');
+
+      const saveButton = document.getElementById('save-repair-edit-btn');
+      saveButton.disabled = true;
+      const payload = {
+        customer_id: editCustomerIdInput.value ? Number(editCustomerIdInput.value) : null,
+        customer_name: editCustomerNameInput.value.trim(),
+        customer_phone: editCustomerPhoneInput.value.trim(),
+        device_type: document.getElementById('edit-device-type').value.trim(),
+        device_brand: document.getElementById('edit-device-brand').value.trim(),
+        device_model: document.getElementById('edit-device-model').value.trim(),
+        serial_number: document.getElementById('edit-serial-number').value.trim(),
+        accessories_received: document.getElementById('edit-accessories').value.trim(),
+        symptom_reported: document.getElementById('edit-symptom').value.trim(),
+        estimated_cost: document.getElementById('edit-estimated-cost').value,
+        warranty_days: document.getElementById('edit-warranty-days').value,
+      };
+
+      try {
+        const res = await fetch(`/api/repairs/${activeRepairId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          return alert(data.message || 'ไม่สามารถบันทึกข้อมูลใบงานได้');
+        }
+
+        closeRepairEditModal();
+        alert(data.message);
+        await loadCustomerSuggestions();
+        await loadRepairs();
+        await loadRepairDetail(activeRepairId);
+      } catch (error) {
+        console.error('Update repair details error:', error);
+        alert('เกิดข้อผิดพลาดในการบันทึกข้อมูลใบงาน');
+      } finally {
+        saveButton.disabled = false;
+      }
     });
 
     // บันทึกอัปเดตใบงาน
