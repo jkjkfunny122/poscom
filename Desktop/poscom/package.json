@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "chart.js": "^4.6.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "mysql2": "^3.24.6",
+    "path": "^0.12.7",
+    "tailwindcss": "^4.3.5"
+  },
+  "name": "poscom_project",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "tailwind": "npx @tailwindcss/cli -i ./asset/src/input.css -o ./asset/css/output.css --watch",
+    "dev": "concurrently \"npm run start\" \"npm run tailwind\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

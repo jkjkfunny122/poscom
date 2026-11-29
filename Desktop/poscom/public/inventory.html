@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จัดการคลังสินค้า</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
+  <nav class="relative bg-slate-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="hidden md:flex items-center space-x-6">
+          <a href="./index.html" class="text-gray-300 hover:text-blue-400 transition">แดชบอร์ด</a>
+          <a href="./products.html" class="text-gray-300 hover:text-blue-400 transition">สินค้า</a>
+          <a href="./repair.html" class="text-gray-300 hover:text-blue-400 transition">งานซ่อม</a>
+          <a href="./warranty.html" class="text-gray-300 hover:text-blue-400 transition">การรับประกัน</a>
+          <a href="./inventory.html" class="text-white font-medium hover:text-blue-400 transition">คลังสินค้า</a>
+          <a href="./customers.html" class="text-gray-300 hover:text-blue-400 transition">ข้อมูลสมาชิก</a>
+        </div>
+        <div class="hidden md:flex items-center space-x-3">
+          <a href="./profile.html" title="โปรไฟล์ผู้ใช้" class="p-2 rounded-full text-gray-300 hover:text-white hover:bg-slate-800 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+          </a>
+          <a href="./settings.html" title="ตั้งค่าระบบ" class="p-2 rounded-full text-gray-300 hover:text-white hover:bg-slate-800 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          </a>
+        </div>
+        <div class="md:hidden ml-auto flex items-center">
+          <button id="mobile-toggle-btn" class="p-2 rounded-lg text-gray-300 hover:text-white hover:bg-slate-800 focus:outline-none">
+            <svg id="icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <svg id="icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="mobile-popup-menu" class="hidden md:hidden absolute right-4 top-16 mt-2 w-64 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden">
+      <div class="p-2 space-y-1">
+        <a href="./index.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">แดชบอร์ด</a>
+        <a href="./products.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">สินค้า</a>
+        <a href="./repair.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">งานซ่อม</a>
+        <a href="./warranty.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">การรับประกัน</a>
+        <a href="./inventory.html" class="block px-3 py-2 rounded-lg text-white bg-slate-700/50 font-medium">คลังสินค้า</a>
+        <a href="./customers.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">ข้อมูลสมาชิก</a>
+      </div>
+      <div class="border-t border-slate-700 bg-slate-900/50 p-2 flex justify-around items-center">
+        <a href="./profile.html" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-slate-700 transition">
+          <span class="text-sm">ผู้ใช้</span>
+        </a>
+        <div class="h-5 w-px bg-slate-700"></div>
+        <a href="./settings.html" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-slate-700 transition">
+          <span class="text-sm">ตั้งค่า</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="min-h-screen bg-slate-950 text-slate-100 p-4 lg:p-6 font-sans">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- คอลัมน์ที่ 1: ภาพรวมสต็อก + ตัวกรองหมวดหมู่ -->
+      <section class="lg:col-span-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <h1 class="text-sm font-bold text-white flex items-center gap-2">
+            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            คลังสินค้าและอะไหล่
+          </h1>
+          <button id="switch-add-mode-btn" type="button" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-xl text-xs font-semibold transition shadow-sm cursor-pointer" title="เพิ่มสินค้า/อะไหล่ใหม่">
+            + เพิ่มใหม่
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-slate-800/60 border border-slate-700/60 p-2.5 rounded-xl">
+            <span class="text-[10px] text-slate-400 block">รายการทั้งหมด</span>
+            <span id="inv-total-items" class="text-base font-bold text-white">0 รายการ</span>
+          </div>
+          <button id="filter-low-stock-btn" type="button" class="text-left bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 p-2.5 rounded-xl transition cursor-pointer">
+            <span class="text-[10px] text-rose-400 block font-medium">ใกล้หมด / ของหมด</span>
+            <span id="inv-low-stock-items" class="text-base font-bold text-rose-400">0 รายการ</span>
+          </button>
+        </div>
+
+        <button id="toggle-inactive-btn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-medium transition cursor-pointer">
+          <span>รายการที่ถูกซ่อน</span>
+          <span id="inv-inactive-count" class="bg-amber-500/20 px-2 py-0.5 rounded-md text-[11px] font-bold">0</span>
+        </button>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-slate-300">หมวดหมู่ (จากฐานข้อมูล)</p>
+            <div class="flex items-center gap-2">
+              <button id="open-category-modal-btn" type="button" class="text-[11px] text-blue-400 hover:text-blue-300 font-semibold cursor-pointer">
+                + เพิ่ม
+              </button>
+              <button id="open-delete-category-modal-btn" type="button" class="text-[11px] text-rose-400 hover:text-rose-300 font-semibold cursor-pointer">
+                ลบหมวดหมู่
+              </button>
+            </div>
+          </div>
+          <div id="inv-category-list" class="space-y-1"></div>
+        </div>
+      </section>
+
+      <!-- คอลัมน์ที่ 2: รายการในคลัง -->
+      <section class="lg:col-span-6 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col h-[740px]">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800 shrink-0 gap-2">
+          <h2 id="inv-list-title" class="text-sm font-bold text-white">รายการสินค้าและอะไหล่ในคลัง</h2>
+          <span id="inv-showing-count" class="text-xs text-slate-400">0 รายการ</span>
+        </div>
+
+        <div class="relative my-2 shrink-0">
+          <input id="inv-search-input" type="text" placeholder="ค้นหาชื่ออะไหล่, รหัส SKU, ยี่ห้อ, รุ่น..." class="w-full bg-slate-950 border border-slate-700/80 text-white placeholder-slate-400 text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition">
+        </div>
+
+        <div id="inv-items-list" class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1.5 mt-1">
+          <p class="text-xs text-slate-400 text-center py-8">กำลังโหลดข้อมูลคลังสินค้า...</p>
+        </div>
+
+        <!-- แถบเปลี่ยนหน้า (Pagination) -->
+        <div id="inv-pagination" class="pt-3 mt-2 border-t border-slate-800 flex items-center justify-between text-xs shrink-0">
+          <span id="inv-page-info" class="text-slate-400">หน้า 1 / 1</span>
+          <div class="flex items-center gap-1.5">
+            <button id="inv-prev-page-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-medium transition cursor-pointer">
+              &larr; ก่อนหน้า
+            </button>
+            <div id="inv-page-numbers" class="flex items-center gap-1"></div>
+            <button id="inv-next-page-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-medium transition cursor-pointer">
+              ถัดไป &rarr;
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- คอลัมน์ที่ 3: ฟอร์มเพิ่ม / แก้ไขข้อมูลสินค้าและอะไหล่ -->
+      <section class="lg:col-span-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col justify-between">
+        <form id="inv-item-form" class="space-y-3 text-xs">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div>
+              <span id="form-sku-label" class="text-[10px] font-mono text-blue-400 font-bold">NEW ITEM</span>
+              <h3 id="form-mode-title" class="text-sm font-bold text-white mt-0.5">เพิ่มสินค้า / อะไหล่ใหม่</h3>
+            </div>
+            <span id="form-mode-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 rounded">โหมดเพิ่มใหม่</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">รหัส SKU *</label>
+              <input id="inv-sku" type="text" required placeholder="เช่น PRT-004" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">ประเภท</label>
+              <select id="inv-type" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+                <option value="spare_part">อะไหล่ซ่อม (spare_part)</option>
+                <option value="product">สินค้าขาย (product)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">ชื่อรายการ *</label>
+            <input id="inv-name" type="text" required placeholder="ระบุชื่อสินค้าหรืออะไหล่" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">หมวดหมู่</label>
+            <select id="inv-category" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white"></select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">ยี่ห้อ (Brand)</label>
+              <input id="inv-brand" type="text" placeholder="เช่น Micron, ON Semi" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">รุ่น / สเปค</label>
+              <input id="inv-spec" type="text" placeholder="เช่น 40x40mm" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">ราคาทุน (บาท)</label>
+              <input id="inv-cost" type="number" min="0" step="0.01" value="0" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">ราคาขาย (บาท)</label>
+              <input id="inv-price" type="number" min="0" step="0.01" value="0" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">จำนวนคงเหลือ</label>
+              <input id="inv-stock" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">จุดแจ้งเตือนสต็อกต่ำ</label>
+              <input id="inv-min-alert" type="number" min="0" value="3" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">ตำแหน่งจัดเก็บในร้าน</label>
+            <input id="inv-bin" type="text" placeholder="เช่น กล่องอะไหล่ SMD-01" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2 text-white">
+          </div>
+
+          <div class="pt-3 border-t border-slate-800 space-y-2">
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-xs font-bold shadow-lg transition cursor-pointer">
+              บันทึกข้อมูลลงฐานข้อมูล
+            </button>
+          </div>
+          <div class="pt-3 border-t border-slate-800 space-y-2">
+            <button id="delete-inv-item-btn" type="button" class="w-full bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 py-2 rounded-xl text-xs font-semibold transition cursor-pointer hidden">
+              ลบสินค้า / อะไหล่นี้
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal เพิ่มหมวดหมู่ใหม่ -->
+  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl text-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <h3 class="text-sm font-bold text-white">เพิ่มหมวดหมู่สินค้า / อะไหล่</h3>
+        <button id="close-category-modal-btn" type="button" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
+      </div>
+      <form id="category-form" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">ชื่อหมวดหมู่ *</label>
+          <input id="cat-name" type="text" required placeholder="เช่น SSD / NVMe, MOSFET" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">ประเภทหมวดหมู่</label>
+          <select id="cat-type" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white">
+            <option value="both">ใช้ได้ทั้งสินค้าและอะไหล่ (both)</option>
+            <option value="spare_part">อะไหล่ซ่อม (spare_part)</option>
+            <option value="product">สินค้าขาย (product)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">รายละเอียดเพิ่มเติม</label>
+          <input id="cat-desc" type="text" placeholder="คำอธิบายสั้นๆ (ไม่บังคับ)" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white">
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <button id="cancel-category-modal-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">บันทึกหมวดหมู่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal เลือกลบหมวดหมู่ -->
+  <div id="delete-category-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl text-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <h3 class="text-sm font-bold text-white">ลบหมวดหมู่สินค้า / อะไหล่</h3>
+        <button id="close-delete-category-modal-btn" type="button" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
+      </div>
+      <form id="delete-category-form" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">เลือกหมวดหมู่ที่ต้องการลบ *</label>
+          <select id="delete-cat-select" required class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white"></select>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          หมายเหตุ: หมวดหมู่ที่มีสินค้าหรืออะไหล่อ้างอิงอยู่จะไม่สามารถลบได้จนกว่าจะย้ายหรือลบรายการในหมวดหมู่นั้นก่อน
+        </p>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <button id="cancel-delete-category-modal-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer">ยืนยันลบหมวดหมู่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const toggleBtn = document.getElementById('mobile-toggle-btn');
+    const popupMenu = document.getElementById('mobile-popup-menu');
+    const iconOpen = document.getElementById('icon-open');
+    const iconClose = document.getElementById('icon-close');
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      popupMenu.classList.toggle('hidden');
+      iconOpen.classList.toggle('hidden');
+      iconClose.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popupMenu.contains(e.target) && !toggleBtn.contains(e.target)) {
+        popupMenu.classList.add('hidden');
+        iconOpen.classList.remove('hidden');
+        iconClose.classList.add('hidden');
+      }
+    });
+
+    let allInvItems = [];
+    let allCategories = [];
+    let selectedCategoryId = '';
+    let onlyLowStock = false;
+    let showingInactive = false;
+    let editingItemId = null;
+    let currentPage = 1;
+    let totalPages = 1;
+
+    function formatBaht(val) {
+      return '฿' + Number(val || 0).toLocaleString('th-TH');
+    }
+
+    async function loadInventory() {
+      const params = new URLSearchParams();
+      const search = document.getElementById('inv-search-input').value.trim();
+      if (search) params.set('search', search);
+      if (selectedCategoryId) params.set('category_id', selectedCategoryId);
+      if (onlyLowStock && !showingInactive) params.set('low_stock', '1');
+      if (showingInactive) params.set('inactive', '1');
+      params.set('page', String(currentPage));
+      params.set('limit', '10');
+
+      const res = await fetch(`/api/inventory?${params.toString()}`);
+      if (res.status === 401) return (window.location.href = '/login.html');
+      const data = await res.json();
+      if (!data.success) return;
+
+      allInvItems = data.items;
+      allCategories = data.categories || [];
+
+      const pagination = data.pagination || { page: 1, total_pages: 1, total_items: data.items.length };
+      currentPage = pagination.page;
+      totalPages = pagination.total_pages;
+
+      document.getElementById('inv-total-items').textContent = `${data.summary.total_items} รายการ`;
+      document.getElementById('inv-low-stock-items').textContent = `${data.summary.low_stock_items} รายการ`;
+      document.getElementById('inv-inactive-count').textContent = `${data.summary.inactive_items ?? 0}`;
+      document.getElementById('inv-showing-count').textContent = `แสดง ${data.items.length} จาก ${pagination.total_items} รายการ`;
+      document.getElementById('inv-list-title').textContent = showingInactive
+        ? 'รายการสินค้าและอะไหล่ที่ถูกซ่อน (is_active = 0)'
+        : 'รายการสินค้าและอะไหล่ในคลัง';
+
+      const inactiveBtn = document.getElementById('toggle-inactive-btn');
+      if (showingInactive) {
+        inactiveBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold transition cursor-pointer';
+      } else {
+        inactiveBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-medium transition cursor-pointer';
+      }
+
+      renderCategorySidebar(allCategories, data.summary.total_items);
+      renderCategorySelect(allCategories);
+      renderInventoryList(data.items);
+      renderPagination();
+    }
+
+    function renderCategorySidebar(categories, totalCount) {
+      const listEl = document.getElementById('inv-category-list');
+      listEl.innerHTML = [
+        `<button type="button" data-cat="" class="inv-cat-btn w-full flex items-center justify-between px-3 py-2 ${selectedCategoryId === '' && !onlyLowStock && !showingInactive ? 'bg-blue-600 text-white' : 'bg-slate-800/60 hover:bg-slate-800 text-slate-300 border border-slate-700/50'} rounded-xl text-xs font-medium transition cursor-pointer">
+          <span>ทั้งหมด</span>
+          <span class="bg-slate-700/80 px-1.5 py-0.5 rounded-md text-[10px]">${totalCount}</span>
+        </button>`,
+        ...categories.map((c) => {
+          const isSelected = String(selectedCategoryId) === String(c.category_id) && !showingInactive;
+          return `
+            <button type="button" data-cat="${c.category_id}" class="inv-cat-btn w-full flex items-center justify-between px-3 py-2 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-800/60 hover:bg-slate-800 text-slate-300 border border-slate-700/50'} rounded-xl text-xs font-medium transition cursor-pointer">
+              <span class="truncate pr-2">${c.category_name}</span>
+              <span class="bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded-md text-[10px] shrink-0">${c.item_count}</span>
+            </button>
+          `;
+        }),
+      ].join('');
+    }
+
+    function renderCategorySelect(categories) {
+      const sel = document.getElementById('inv-category');
+      const currentVal = sel.value;
+      sel.innerHTML = [
+        `<option value="">-- ไม่ระบุหมวดหมู่ --</option>`,
+        ...categories.map((c) => `<option value="${c.category_id}">${c.category_name}</option>`),
+      ].join('');
+      if (currentVal) sel.value = currentVal;
+    }
+
+    function renderInventoryList(items) {
+      const listEl = document.getElementById('inv-items-list');
+      if (items.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">${showingInactive ? 'ไม่มีรายการที่ถูกซ่อน' : 'ไม่พบรายการสินค้าในคลัง'}</p>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((item) => {
+        const isLow = Number(item.stock_qty) <= Number(item.min_stock_alert);
+        const isSelected = Number(item.item_id) === Number(editingItemId);
+        return `
+          <div data-id="${item.item_id}" class="inv-card bg-slate-950 ${isSelected ? 'border-2 border-blue-500' : 'border border-slate-800 hover:border-slate-700'} rounded-xl p-3 flex items-center justify-between cursor-pointer transition gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono text-blue-400 font-semibold">${item.sku}</span>
+                ${showingInactive
+                  ? `<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-amber-500/15 text-amber-300 rounded">ถูกซ่อน (is_active=0)</span>`
+                  : `<span class="px-1.5 py-0.5 text-[9px] font-semibold ${isLow ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'} rounded">${isLow ? 'ใกล้หมด' : 'ปกติ'}</span>`
+                }
+                <span class="text-[10px] text-slate-500">${item.category_name || ''}</span>
+              </div>
+              <h3 class="text-xs font-bold text-white truncate mt-0.5">${item.item_name}</h3>
+              <p class="text-[11px] text-slate-400">
+                ขาย: <span class="text-emerald-400 font-semibold">${formatBaht(item.selling_price)}</span>
+                | ทุน: ${formatBaht(item.cost_price)}
+                | เก็บ: ${item.location_bin || '-'}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 pl-2">
+              ${showingInactive ? `
+                <button type="button" data-restore-id="${item.item_id}" class="restore-item-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer">
+                  กู้คืน
+                </button>
+              ` : ''}
+              <div class="text-right w-20">
+                <span class="text-[10px] text-slate-400 block mb-0.5">คงเหลือ</span>
+                <span class="text-xs font-bold ${isLow && !showingInactive ? 'text-rose-400' : 'text-white'} bg-slate-900 px-2 py-1 rounded-lg border border-slate-800 inline-block">
+                  ${item.stock_qty} ชิ้น
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPagination() {
+      document.getElementById('inv-page-info').textContent = `หน้า ${currentPage} / ${totalPages}`;
+      document.getElementById('inv-prev-page-btn').disabled = currentPage <= 1;
+      document.getElementById('inv-next-page-btn').disabled = currentPage >= totalPages;
+
+      const numbersEl = document.getElementById('inv-page-numbers');
+      const pages = [];
+      const startPage = Math.max(1, currentPage - 2);
+      const endPage = Math.min(totalPages, startPage + 4);
+
+      for (let p = startPage; p <= endPage; p++) {
+        const activeClass = p === currentPage
+          ? 'bg-blue-600 text-white font-bold'
+          : 'bg-slate-800 hover:bg-slate-700 text-slate-300';
+        pages.push(
+          `<button type="button" data-page="${p}" class="inv-page-num-btn w-7 h-7 rounded-lg ${activeClass} text-xs transition cursor-pointer">${p}</button>`
+        );
+      }
+      numbersEl.innerHTML = pages.join('');
+    }
+
+    function switchToAddMode() {
+      editingItemId = null;
+      document.getElementById('inv-item-form').reset();
+      document.getElementById('inv-sku').disabled = false;
+      document.getElementById('form-sku-label').textContent = 'NEW ITEM';
+      document.getElementById('form-mode-title').textContent = 'เพิ่มสินค้า / อะไหล่ใหม่';
+      document.getElementById('form-mode-badge').textContent = 'โหมดเพิ่มใหม่';
+      syncDeleteInvButton();
+      renderInventoryList(allInvItems);
+    }
+
+    function switchToEditMode(item) {
+      editingItemId = item.item_id;
+      document.getElementById('form-sku-label').textContent = item.sku;
+      document.getElementById('form-mode-title').textContent = item.item_name;
+      document.getElementById('form-mode-badge').textContent = 'โหมดแก้ไข';
+
+      document.getElementById('inv-sku').value = item.sku;
+      document.getElementById('inv-sku').disabled = true;
+      document.getElementById('inv-type').value = item.item_type;
+      document.getElementById('inv-name').value = item.item_name;
+      document.getElementById('inv-category').value = item.category_id || '';
+      document.getElementById('inv-brand').value = item.brand || '';
+      document.getElementById('inv-spec').value = item.model_spec || '';
+      document.getElementById('inv-cost').value = item.cost_price;
+      document.getElementById('inv-price').value = item.selling_price;
+      document.getElementById('inv-stock').value = item.stock_qty;
+      document.getElementById('inv-min-alert').value = item.min_stock_alert;
+      document.getElementById('inv-bin').value = item.location_bin || '';
+      syncDeleteInvButton();
+      renderInventoryList(allInvItems);
+    }
+
+    document.getElementById('switch-add-mode-btn').addEventListener('click', switchToAddMode);
+
+    document.getElementById('inv-category-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.inv-cat-btn');
+      if (!btn) return;
+      showingInactive = false;
+      onlyLowStock = false;
+      selectedCategoryId = btn.dataset.cat;
+      currentPage = 1;
+      loadInventory();
+    });
+
+    document.getElementById('filter-low-stock-btn').addEventListener('click', () => {
+      showingInactive = false;
+      onlyLowStock = !onlyLowStock;
+      selectedCategoryId = '';
+      currentPage = 1;
+      loadInventory();
+    });
+
+    document.getElementById('toggle-inactive-btn').addEventListener('click', () => {
+      showingInactive = !showingInactive;
+      onlyLowStock = false;
+      selectedCategoryId = '';
+      currentPage = 1;
+      loadInventory();
+    });
+
+    document.getElementById('inv-search-input').addEventListener('input', () => {
+      currentPage = 1;
+      loadInventory();
+    });
+
+    document.getElementById('inv-prev-page-btn').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        loadInventory();
+        document.getElementById('inv-items-list').scrollTop = 0;
+      }
+    });
+
+    document.getElementById('inv-next-page-btn').addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage++;
+        loadInventory();
+        document.getElementById('inv-items-list').scrollTop = 0;
+      }
+    });
+
+    document.getElementById('inv-page-numbers').addEventListener('click', (e) => {
+      const btn = e.target.closest('.inv-page-num-btn');
+      if (!btn) return;
+      const targetPage = Number(btn.dataset.page);
+      if (targetPage && targetPage !== currentPage) {
+        currentPage = targetPage;
+        loadInventory();
+        document.getElementById('inv-items-list').scrollTop = 0;
+      }
+    });
+
+    document.getElementById('inv-items-list').addEventListener('click', async (e) => {
+      const restoreBtn = e.target.closest('.restore-item-btn');
+      if (restoreBtn) {
+        e.stopPropagation();
+        const itemId = restoreBtn.dataset.restoreId;
+        const res = await fetch(`/api/inventory/${itemId}/restore`, { method: 'PATCH' });
+        const data = await res.json();
+        alert(data.message);
+        if (data.success) {
+          loadInventory();
+        }
+        return;
+      }
+
+      const card = e.target.closest('.inv-card');
+      if (!card) return;
+      const item = allInvItems.find((i) => Number(i.item_id) === Number(card.dataset.id));
+      if (item) switchToEditMode(item);
+    });
+
+    document.getElementById('inv-item-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        sku: document.getElementById('inv-sku').value,
+        item_type: document.getElementById('inv-type').value,
+        item_name: document.getElementById('inv-name').value,
+        category_id: document.getElementById('inv-category').value || null,
+        brand: document.getElementById('inv-brand').value,
+        model_spec: document.getElementById('inv-spec').value,
+        cost_price: document.getElementById('inv-cost').value,
+        selling_price: document.getElementById('inv-price').value,
+        stock_qty: document.getElementById('inv-stock').value,
+        min_stock_alert: document.getElementById('inv-min-alert').value,
+        location_bin: document.getElementById('inv-bin').value,
+      };
+
+      const url = editingItemId ? `/api/inventory/${editingItemId}` : '/api/inventory';
+      const method = editingItemId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      alert(data.message);
+      if (data.success) {
+        if (!editingItemId) switchToAddMode();
+        loadInventory();
+      }
+    });
+
+    const deleteInvBtn = document.getElementById('delete-inv-item-btn');
+
+    function syncDeleteInvButton() {
+      if (editingItemId) {
+        deleteInvBtn.classList.remove('hidden');
+      } else {
+        deleteInvBtn.classList.add('hidden');
+      }
+    }
+
+    deleteInvBtn.addEventListener('click', async () => {
+      if (!editingItemId) return;
+      const itemName = document.getElementById('inv-name').value || 'รายการนี้';
+      if (!confirm(`ยืนยันการลบ "${itemName}" ใช่หรือไม่?`)) return;
+
+      const res = await fetch(`/api/inventory/${editingItemId}`, { method: 'DELETE' });
+      const data = await res.json();
+      alert(data.message);
+      if (data.success) {
+        switchToAddMode();
+        syncDeleteInvButton();
+        loadInventory();
+      }
+    });
+
+    // Category Create Modal handling
+    const catModal = document.getElementById('category-modal');
+    const catForm = document.getElementById('category-form');
+
+    function openCategoryModal() {
+      catForm.reset();
+      catModal.classList.remove('hidden');
+    }
+
+    function closeCategoryModal() {
+      catModal.classList.add('hidden');
+    }
+
+    document.getElementById('open-category-modal-btn').addEventListener('click', openCategoryModal);
+    document.getElementById('close-category-modal-btn').addEventListener('click', closeCategoryModal);
+    document.getElementById('cancel-category-modal-btn').addEventListener('click', closeCategoryModal);
+    catModal.addEventListener('click', (e) => {
+      if (e.target === catModal) closeCategoryModal();
+    });
+
+    catForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        category_name: document.getElementById('cat-name').value.trim(),
+        category_type: document.getElementById('cat-type').value,
+        description: document.getElementById('cat-desc').value.trim(),
+      };
+
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      alert(data.message);
+      if (data.success) {
+        closeCategoryModal();
+        if (data.category_id) {
+          document.getElementById('inv-category').value = String(data.category_id);
+        }
+        loadInventory();
+      }
+    });
+
+    // Category Delete Popup Modal handling
+    const delCatModal = document.getElementById('delete-category-modal');
+    const delCatForm = document.getElementById('delete-category-form');
+    const delCatSelect = document.getElementById('delete-cat-select');
+
+    function openDeleteCategoryModal() {
+      if (!allCategories.length) {
+        delCatSelect.innerHTML = `<option value="">-- ไม่มีหมวดหมู่ให้ลบ --</option>`;
+      } else {
+        delCatSelect.innerHTML = allCategories
+          .map((c) => `<option value="${c.category_id}">${c.category_name} (${c.item_count} รายการ)</option>`)
+          .join('');
+      }
+      delCatModal.classList.remove('hidden');
+    }
+
+    function closeDeleteCategoryModal() {
+      delCatModal.classList.add('hidden');
+    }
+
+    document.getElementById('open-delete-category-modal-btn').addEventListener('click', openDeleteCategoryModal);
+    document.getElementById('close-delete-category-modal-btn').addEventListener('click', closeDeleteCategoryModal);
+    document.getElementById('cancel-delete-category-modal-btn').addEventListener('click', closeDeleteCategoryModal);
+    delCatModal.addEventListener('click', (e) => {
+      if (e.target === delCatModal) closeDeleteCategoryModal();
+    });
+
+    delCatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const catId = delCatSelect.value;
+      if (!catId) return;
+
+      const catName = delCatSelect.options[delCatSelect.selectedIndex]?.text || 'หมวดหมู่นี้';
+      if (!confirm(`ยืนยันการลบหมวดหมู่ "${catName}" ใช่หรือไม่?`)) return;
+
+      const res = await fetch(`/api/categories/${catId}`, { method: 'DELETE' });
+      const data = await res.json();
+      alert(data.message);
+      if (data.success) {
+        if (String(selectedCategoryId) === String(catId)) {
+          selectedCategoryId = '';
+        }
+        closeDeleteCategoryModal();
+        loadInventory();
+      }
+    });
+
+    loadInventory();
+  </script>
+</body>
+</html>

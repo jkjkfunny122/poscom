@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จัดการคลังสินค้า</title>
+    <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <!-- กล่องฟอร์ม Login หลัก -->
+  <div class="w-full max-w-md bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+    
+    <!-- ส่วนหัวข้อโลโก้และชื่อร้าน -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-14 h-14 bg-blue-600/20 text-blue-400 rounded-2xl mb-3 border border-blue-500/30">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide">เข้าสู่ระบบจัดการร้าน</h1>
+      <p class="text-xs sm:text-sm text-slate-400 mt-1">ระบบติดตามและจัดการงานซ่อมอุปกรณ์ไอที</p>
+    </div>
+
+    <!-- ฟอร์มเข้าสู่ระบบ -->
+    <form id="loginForm" action="/login" method="POST" class="space-y-4">
+      
+      <!-- ช่องกรอกอีเมล / ชื่อผู้ใช้ -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">อีเมล หรือ ชื่อผู้ใช้งาน</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+            </svg>
+          </span>
+          <input type="text" id="username" name="username" required placeholder="admin@repairshop.com" class="w-full bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-3 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+        </div>
+      </div>
+
+      <!-- ช่องกรอกรหัสผ่าน -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">รหัสผ่าน</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </span>
+          <input type="password" id="password" name="password" required placeholder="••••••••" class="w-full bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-3 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+        </div>
+      </div>
+
+      <!-- ตัวเลือกเพิ่มเติม: จดจำฉัน & ลืมรหัสผ่าน -->
+      <div class="flex items-center justify-between text-xs pt-1">
+        <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+          <input type="checkbox" id="rememberMe" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900">
+          <span>จดจำการเข้าสู่ระบบ</span>
+        </label>
+        <a href="#" class="text-blue-400 hover:text-blue-300 transition font-medium">ลืมรหัสผ่าน?</a>
+      </div>
+
+      <!-- ปุ่มเข้าสู่ระบบ -->
+      <button type="submit" id="submitBtn" class="w-full mt-2 py-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg shadow-blue-600/20 transition active:scale-[0.99]">
+        เข้าสู่ระบบ
+      </button>
+
+    </form>
+
+    <!-- ส่วนท้าย: ข้อมูลช่วยเหลือ -->
+    <div class="mt-8 pt-4 border-t border-slate-800/80 text-center">
+      <p class="text-xs text-slate-500">
+        ต้องการความช่วยเหลือ? ติดต่อผู้ดูแลระบบ <a href="tel:0800000000" class="text-slate-400 hover:underline">080-000-0000</a>
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Popup Modal แจ้งผลเข้าสู่ระบบและ message จากเซิร์ฟเวอร์ -->
+  <div id="responseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl text-center">
+      <h2 id="modalTitle" class="text-lg font-bold mb-2">เข้าสู่ระบบสำเร็จ</h2>
+      <p id="modalMessage" class="text-xs sm:text-sm text-slate-300 mb-6"></p>
+      <button type="button" id="confirmModalBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold rounded-xl transition">
+        ตกลง
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const rememberMeInput = document.getElementById('rememberMe');
+
+    const modal = document.getElementById('responseModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const confirmModalBtn = document.getElementById('confirmModalBtn');
+
+    let shouldRedirectAfterClose = false;
+
+    const savedUsername = localStorage.getItem('remembered_username');
+    if (savedUsername) {
+      usernameInput.value = savedUsername;
+      rememberMeInput.checked = true;
+    }
+
+    function openPopup({ isSuccess, message, redirectUrl = null }) {
+      shouldRedirectAfterClose = Boolean(isSuccess && redirectUrl);
+      modal.dataset.redirectUrl = redirectUrl || '';
+
+      modalTitle.textContent = isSuccess ? 'เข้าสู่ระบบสำเร็จ' : 'เข้าสู่ระบบไม่สำเร็จ';
+      modalTitle.className = isSuccess
+        ? 'text-lg font-bold mb-2 text-emerald-400'
+        : 'text-lg font-bold mb-2 text-rose-400';
+
+      modalMessage.textContent = message || '';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePopup() {
+      const redirectUrl = modal.dataset.redirectUrl;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      if (shouldRedirectAfterClose && redirectUrl) {
+        window.location.href = redirectUrl;
+      }
+    }
+
+    confirmModalBtn.addEventListener('click', closePopup);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closePopup();
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      const originalBtnText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังตรวจสอบ...';
+
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            username: username,
+            password: password
+          })
+        });
+
+        const contentType = res.headers.get('content-type') || '';
+        const data = contentType.includes('application/json')
+          ? await res.json()
+          : { message: await res.text() };
+
+        const isOk = res.ok && data.success !== false;
+
+        if (isOk && rememberMeInput.checked) {
+          localStorage.setItem('remembered_username', username);
+        } else if (!rememberMeInput.checked) {
+          localStorage.removeItem('remembered_username');
+        }
+
+        openPopup({
+          isSuccess: isOk,
+          message: data.message,
+          redirectUrl: isOk ? (data.redirectUrl || '/public/index') : null
+        });
+      } catch (error) {
+        openPopup({
+          isSuccess: false,
+          message: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'
+        });
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalBtnText;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ขายสินค้า</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
+  <nav class="relative bg-slate-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="hidden md:flex items-center space-x-6">
+          <a href="./index.html" class="text-gray-300 hover:text-blue-400 transition">แดชบอร์ด</a>
+          <a href="./products.html" class="text-white font-medium hover:text-blue-400 transition">สินค้า</a>
+          <a href="./repair.html" class="text-gray-300 hover:text-blue-400 transition">งานซ่อม</a>
+          <a href="./warranty.html" class="text-gray-300 hover:text-blue-400 transition">การรับประกัน</a>
+          <a href="./inventory.html" class="text-gray-300 hover:text-blue-400 transition">คลังสินค้า</a>
+          <a href="./customers.html" class="text-gray-300 hover:text-blue-400 transition">ข้อมูลสมาชิก</a>
+        </div>
+
+        <div class="hidden md:flex items-center space-x-3">
+          <a href="./profile.html" title="โปรไฟล์ผู้ใช้" class="p-2 rounded-full text-gray-300 hover:text-white hover:bg-slate-800 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </a>
+          <a href="./settings.html" title="ตั้งค่าระบบ" class="p-2 rounded-full text-gray-300 hover:text-white hover:bg-slate-800 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="md:hidden ml-auto flex items-center">
+          <button id="mobile-toggle-btn" class="p-2 rounded-lg text-gray-300 hover:text-white hover:bg-slate-800 focus:outline-none">
+            <svg id="icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <svg id="icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-popup-menu" class="hidden md:hidden absolute right-4 top-16 mt-2 w-64 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden">
+      <div class="p-2 space-y-1">
+        <a href="./index.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">แดชบอร์ด</a>
+        <a href="./products.html" class="block px-3 py-2 rounded-lg text-white bg-slate-700/50 font-medium">สินค้า</a>
+        <a href="./repair.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">งานซ่อม</a>
+        <a href="./warranty.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">การรับประกัน</a>
+        <a href="./inventory.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">คลังสินค้า</a>
+        <a href="./customers.html" class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition">ข้อมูลสมาชิก</a>
+      </div>
+      <div class="border-t border-slate-700 bg-slate-900/50 p-2 flex justify-around items-center">
+        <a href="./profile.html" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-slate-700 transition">
+          <span class="text-sm">ผู้ใช้</span>
+        </a>
+        <div class="h-5 w-px bg-slate-700"></div>
+        <a href="./settings.html" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-slate-700 transition">
+          <span class="text-sm">ตั้งค่า</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- คอลัมน์ซ้าย: สินค้าและอะไหล่จากฐานข้อมูล -->
+    <section class="lg:col-span-7 flex flex-col gap-4 min-h-[650px] max-h-[850px] bg-slate-800/60 border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <!-- ช่องค้นหาสินค้า หรือ ดึงบิลซ่อม -->
+      <div class="border border-slate-700/80 rounded-xl p-3.5 shadow-sm flex gap-3 items-center shrink-0">
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </span>
+          <input id="pos-search-input" type="text" placeholder="ค้นหาชื่อสินค้า, SKU หรือพิมพ์เลขใบงานซ่อม (เช่น REP-202611-0002)..." class="w-full bg-slate-900 border border-slate-700 text-white placeholder-slate-400 text-sm rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:border-blue-500 transition">
+        </div>
+        <button id="pull-repair-bill-btn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-lg text-sm font-semibold shrink-0 shadow-sm transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          ดึงบิลซ่อม
+        </button>
+      </div>
+
+      <!-- ปุ่มหมวดหมู่สินค้า (โหลดจากตาราง categories) -->
+      <div id="pos-category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1 shrink-0"></div>
+
+      <!-- Grid รายการสินค้า -->
+      <div class="border border-slate-700/80 rounded-xl p-4 shadow-sm flex-1 overflow-y-auto max-h-[480px] pr-1.5">
+        <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+          <p class="col-span-full text-center text-slate-400 text-xs py-10">กำลังโหลดรายการสินค้า...</p>
+        </div>
+      </div>
+
+      <!-- แถบแสดงจำนวนรายการและปุ่มเปลี่ยนหน้า -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/60 shrink-0 text-xs">
+        <span id="pos-item-count-text" class="text-slate-400">แสดงทั้งหมด 0 รายการ</span>
+        <div id="pos-pagination" class="flex items-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- คอลัมน์ขวา: ตะกร้าสินค้าและการชำระเงิน -->
+    <section class="lg:col-span-5 border bg-slate-800/60 border-slate-700/80 rounded-2xl p-4 shadow-xl flex flex-col min-h-[650px] max-h-[850px] justify-between">
+      <div class="flex flex-col flex-1 overflow-hidden space-y-3.5">
+        <!-- เลือกลูกค้าจากตาราง customers -->
+        <div class="relative shrink-0">
+          <div class="flex items-center gap-3 bg-slate-900 border border-slate-700/70 p-2.5 rounded-xl">
+            <div class="p-2 bg-blue-500/15 text-blue-400 rounded-lg shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] text-slate-400">ลูกค้าปัจจุบัน</p>
+              <input type="text" id="customer-search" placeholder="ค้นหาชื่อลูกค้าหรือเบอร์โทร..." class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-slate-500 font-semibold" value="ลูกค้าทั่วไป (Walk-in)" autocomplete="off">
+            </div>
+          </div>
+
+          <div id="customer-dropdown" class="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-40 hidden max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <!-- รายการในตะกร้า -->
+        <div id="pos-cart-list" class="flex-1 overflow-y-auto space-y-2 pr-1.5 max-h-[340px]">
+          <div class="text-center text-slate-400 text-xs py-12 border border-dashed border-slate-700 rounded-xl">
+            ยังไม่มีรายการในตะกร้า — คลิกเลือกสินค้าทางซ้ายหรือดึงบิลซ่อม
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนสรุปยอดและชำระเงิน -->
+      <div class="shrink-0 pt-3 border-t border-slate-700 space-y-3">
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">ส่วนลดท้ายบิล (บาท)</label>
+            <input id="pos-discount-input" type="number" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">ช่องทางชำระเงิน</label>
+            <select id="pos-payment-method" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
+              <option value="cash">เงินสด (Cash)</option>
+              <option value="qr_promptpay">สแกน QR PromptPay</option>
+              <option value="transfer">โอนเงินผ่านธนาคาร</option>
+              <option value="credit_card">บัตรเครดิต</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-slate-400">
+            <span>ยอดรวมย่อย (Subtotal)</span>
+            <span id="pos-subtotal-text">฿0</span>
+          </div>
+          <div class="flex justify-between text-slate-400">
+            <span>ส่วนลด (Discount)</span>
+            <span id="pos-discount-text" class="text-rose-400">-฿0</span>
+          </div>
+          <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-slate-700/60">
+            <span>ยอดสุทธิ (Grand Total)</span>
+            <span id="pos-grandtotal-text" class="text-emerald-400">฿0</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <button id="clear-cart-btn" type="button" class="w-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 py-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+            ล้างตะกร้า
+          </button>
+          <button id="checkout-btn" type="button" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl text-sm font-bold shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            ชำระเงิน (<span id="checkout-btn-amount">฿0</span>)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const toggleBtn = document.getElementById('mobile-toggle-btn');
+    const popupMenu = document.getElementById('mobile-popup-menu');
+    const iconOpen = document.getElementById('icon-open');
+    const iconClose = document.getElementById('icon-close');
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      popupMenu.classList.toggle('hidden');
+      iconOpen.classList.toggle('hidden');
+      iconClose.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popupMenu.contains(e.target) && !toggleBtn.contains(e.target)) {
+        popupMenu.classList.add('hidden');
+        iconOpen.classList.remove('hidden');
+        iconClose.classList.add('hidden');
+      }
+    });
+
+    let allItems = [];
+    let selectedCategoryId = '';
+    let selectedCustomerId = null;
+    let cartItems = []; // { kind: 'product'|'repair', item_id?, repair_id?, sku, name, price, qty, maxStock }
+    let currentPage = 1;
+    const itemsPerPage = 10;
+
+    const posSearchInput = document.getElementById('pos-search-input');
+    const posCategoryTabs = document.getElementById('pos-category-tabs');
+    const posProductsGrid = document.getElementById('pos-products-grid');
+    const posPagination = document.getElementById('pos-pagination');
+    const posCartList = document.getElementById('pos-cart-list');
+    const customerSearch = document.getElementById('customer-search');
+    const customerDropdown = document.getElementById('customer-dropdown');
+    const discountInput = document.getElementById('pos-discount-input');
+
+    function formatBaht(val) {
+      return '฿' + Number(val || 0).toLocaleString('th-TH');
+    }
+
+    async function loadPosItems(page = currentPage) {
+      currentPage = Math.max(1, page);
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(itemsPerPage),
+      });
+      if (posSearchInput.value.trim()) params.set('search', posSearchInput.value.trim());
+      if (selectedCategoryId) params.set('category_id', selectedCategoryId);
+
+      const res = await fetch(`/api/pos/items?${params.toString()}`);
+      if (res.status === 401) return (window.location.href = '/login.html');
+      const data = await res.json();
+      if (!data.success) return;
+
+      const rawItems = Array.isArray(data.items) ? data.items : [];
+      const totalFromApi = data.pagination?.totalItems;
+
+      // รองรับทั้งกรณี API คืนรายการทั้งหมดหรือคืนเฉพาะหน้าที่แบ่งมาแล้ว
+      if (typeof totalFromApi === 'number' && rawItems.length <= itemsPerPage) {
+        const totalPages = Math.max(1, Math.ceil(totalFromApi / itemsPerPage));
+        currentPage = Math.min(currentPage, totalPages);
+        allItems = rawItems;
+        renderCategories(data.categories || []);
+        renderProductsGrid(allItems, {
+          page: currentPage,
+          limit: itemsPerPage,
+          totalItems: totalFromApi,
+          totalPages,
+        });
+        renderPagination({ page: currentPage, totalPages });
+      } else {
+        const totalItems = rawItems.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+        currentPage = Math.min(currentPage, totalPages);
+        const startIdx = (currentPage - 1) * itemsPerPage;
+        allItems = rawItems.slice(startIdx, startIdx + itemsPerPage);
+        renderCategories(data.categories || []);
+        renderProductsGrid(allItems, {
+          page: currentPage,
+          limit: itemsPerPage,
+          totalItems,
+          totalPages,
+        });
+        renderPagination({ page: currentPage, totalPages });
+      }
+    }
+
+    function renderCategories(categories) {
+      const buttons = [
+        `<button type="button" data-cat="" class="cat-btn px-4 py-2 ${selectedCategoryId === '' ? 'bg-blue-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'} text-xs font-semibold rounded-xl shrink-0 transition cursor-pointer">ทั้งหมด</button>`,
+        ...categories.map((c) => `
+          <button type="button" data-cat="${c.category_id}" class="cat-btn px-4 py-2 ${String(selectedCategoryId) === String(c.category_id) ? 'bg-blue-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'} text-xs font-medium rounded-xl shrink-0 transition cursor-pointer">
+            ${c.category_name}
+          </button>
+        `),
+      ];
+      posCategoryTabs.innerHTML = buttons.join('');
+    }
+
+    posCategoryTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-btn');
+      if (!btn) return;
+      selectedCategoryId = btn.dataset.cat;
+      loadPosItems(1);
+    });
+
+    function renderProductsGrid(items, pagination) {
+      const total = pagination.totalItems ?? items.length;
+      const start = total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
+      const end = Math.min(total, pagination.page * pagination.limit);
+
+      document.getElementById('pos-item-count-text').textContent =
+        total > pagination.limit
+          ? `แสดง ${start}-${end} จากทั้งหมด ${total} รายการ (หน้า ${pagination.page}/${pagination.totalPages})`
+          : `แสดงทั้งหมด ${total} รายการ`;
+
+      if (items.length === 0) {
+        posProductsGrid.innerHTML = `<p class="col-span-full text-center text-slate-400 text-xs py-10">ไม่พบสินค้าที่ค้นหา</p>`;
+        return;
+      }
+
+      posProductsGrid.innerHTML = items.map((item) => {
+        const outOfStock = Number(item.stock_qty) <= 0;
+        return `
+          <div data-item-id="${item.item_id}" class="product-card bg-slate-900/90 border ${outOfStock ? 'border-rose-500/40 opacity-60' : 'border-slate-700/70 hover:border-blue-500 cursor-pointer'} rounded-xl p-3 flex flex-col justify-between transition group">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-mono text-blue-400">${item.sku}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.item_type === 'product' ? 'สินค้า' : 'อะไหล่'}</span>
+              </div>
+              <h3 class="text-xs font-semibold text-white group-hover:text-blue-400 transition line-clamp-2">${item.item_name}</h3>
+              <p class="text-[11px] text-slate-400 mt-1">คงเหลือ: <span class="${outOfStock ? 'text-rose-400 font-bold' : 'text-slate-200'}">${item.stock_qty}</span> ชิ้น</p>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between">
+              <span class="text-sm font-bold text-emerald-400">${formatBaht(item.selling_price)}</span>
+              <span class="p-1 bg-blue-600 group-hover:bg-blue-500 text-white rounded-md transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPagination({ page, totalPages }) {
+      if (totalPages <= 1) {
+        posPagination.innerHTML = '';
+        return;
+      }
+
+      const pages = [];
+      for (let p = 1; p <= totalPages; p += 1) {
+        if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) {
+          pages.push(p);
+        } else if (pages[pages.length - 1] !== '...') {
+          pages.push('...');
+        }
+      }
+
+      const prevDisabled = page <= 1;
+      const nextDisabled = page >= totalPages;
+
+      posPagination.innerHTML = `
+        <button type="button" data-page="${page - 1}" ${prevDisabled ? 'disabled' : ''} class="page-btn px-2.5 py-1 rounded-lg border ${prevDisabled ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-700 cursor-pointer'} transition">
+          ก่อนหน้า
+        </button>
+        ${pages.map((p) => p === '...'
+          ? `<span class="px-1.5 text-slate-500">...</span>`
+          : `<button type="button" data-page="${p}" class="page-btn min-w-[28px] px-2 py-1 rounded-lg font-semibold border ${p === page ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer'} transition">${p}</button>`
+        ).join('')}
+        <button type="button" data-page="${page + 1}" ${nextDisabled ? 'disabled' : ''} class="page-btn px-2.5 py-1 rounded-lg border ${nextDisabled ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-700 cursor-pointer'} transition">
+          ถัดไป
+        </button>
+      `;
+    }
+
+    posPagination.addEventListener('click', (e) => {
+      const btn = e.target.closest('.page-btn:not([disabled])');
+      if (!btn) return;
+      loadPosItems(Number(btn.dataset.page));
+    });
+
+    posProductsGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('.product-card');
+      if (!card) return;
+      const itemId = Number(card.dataset.itemId);
+      const item = allItems.find((i) => Number(i.item_id) === itemId);
+      if (!item || Number(item.stock_qty) <= 0) {
+        alert('สินค้าหมดสต็อก');
+        return;
+      }
+
+      const existing = cartItems.find((c) => c.kind === 'product' && c.item_id === itemId);
+      if (existing) {
+        if (existing.qty >= Number(item.stock_qty)) {
+          alert(`สินค้าคงเหลือสูงสุด ${item.stock_qty} ชิ้น`);
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cartItems.push({
+          kind: 'product',
+          item_id: itemId,
+          sku: item.sku,
+          name: item.item_name,
+          price: Number(item.selling_price),
+          qty: 1,
+          maxStock: Number(item.stock_qty),
+        });
+      }
+      renderCart();
+    });
+
+    async function pullRepairBill(repairNoInput) {
+      const repairNo = (repairNoInput || posSearchInput.value).trim();
+      if (!repairNo) {
+        alert('กรุณากรอกเลขที่ใบงานซ่อม (เช่น REP-202611-0002)');
+        return;
+      }
+      const res = await fetch(`/api/pos/repair-bill/${encodeURIComponent(repairNo)}`);
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message);
+        return;
+      }
+
+      const rep = data.repair;
+      if (cartItems.some((c) => c.kind === 'repair' && c.repair_id === rep.repair_id)) {
+        alert('ดึงบิลซ่อมนี้เข้าตะกร้าแล้ว');
+        return;
+      }
+
+      const payable = Number(rep.net_total) > 0
+        ? Number(rep.net_total)
+        : Number(rep.labor_cost) + Number(rep.parts_total_cost) - Number(rep.discount_amount);
+
+      cartItems.push({
+        kind: 'repair',
+        repair_id: rep.repair_id,
+        sku: rep.repair_no,
+        name: `ค่าซ่อม ${rep.device_type} ${rep.device_model || ''}`.trim(),
+        price: payable,
+        qty: 1,
+        maxStock: 1,
+      });
+
+      selectedCustomerId = rep.customer_id;
+      customerSearch.value = `${rep.customer_name} (${rep.customer_phone})`;
+      renderCart();
+    }
+
+    document.getElementById('pull-repair-bill-btn').addEventListener('click', () => pullRepairBill());
+
+    function renderCart() {
+      if (cartItems.length === 0) {
+        posCartList.innerHTML = `
+          <div class="text-center text-slate-400 text-xs py-12 border border-dashed border-slate-700 rounded-xl">
+            ยังไม่มีรายการในตะกร้า — คลิกเลือกสินค้าทางซ้ายหรือดึงบิลซ่อม
+          </div>
+        `;
+      } else {
+        posCartList.innerHTML = cartItems.map((c, idx) => `
+          <div class="bg-slate-900/80 border border-slate-700/60 p-3 rounded-xl flex items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-mono text-blue-400">${c.sku}</span>
+                ${c.kind === 'repair' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">บิลซ่อม</span>' : ''}
+              </div>
+              <h4 class="text-xs font-semibold text-white truncate">${c.name}</h4>
+              <p class="text-[11px] text-slate-400">${formatBaht(c.price)} × ${c.qty}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${c.kind === 'product' ? `
+                <div class="flex items-center border border-slate-700 rounded-lg overflow-hidden bg-slate-800">
+                  <button type="button" data-idx="${idx}" data-delta="-1" class="qty-btn px-2 py-1 text-slate-400 hover:text-white cursor-pointer">-</button>
+                  <span class="px-2 text-xs font-semibold text-white">${c.qty}</span>
+                  <button type="button" data-idx="${idx}" data-delta="1" class="qty-btn px-2 py-1 text-slate-400 hover:text-white cursor-pointer">+</button>
+                </div>
+              ` : ''}
+              <span class="text-xs font-bold text-white w-16 text-right">${formatBaht(c.price * c.qty)}</span>
+              <button type="button" data-idx="${idx}" class="remove-cart-btn text-slate-500 hover:text-rose-400 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const subtotal = cartItems.reduce((sum, c) => sum + c.price * c.qty, 0);
+      const discount = Math.max(0, Number(discountInput.value) || 0);
+      const grandTotal = Math.max(0, subtotal - discount);
+
+      document.getElementById('pos-subtotal-text').textContent = formatBaht(subtotal);
+      document.getElementById('pos-discount-text').textContent = '-' + formatBaht(discount);
+      document.getElementById('pos-grandtotal-text').textContent = formatBaht(grandTotal);
+      document.getElementById('checkout-btn-amount').textContent = formatBaht(grandTotal);
+    }
+
+    posCartList.addEventListener('click', (e) => {
+      const qtyBtn = e.target.closest('.qty-btn');
+      if (qtyBtn) {
+        const idx = Number(qtyBtn.dataset.idx);
+        const delta = Number(qtyBtn.dataset.delta);
+        const item = cartItems[idx];
+        if (!item) return;
+        const nextQty = item.qty + delta;
+        if (nextQty <= 0) {
+          cartItems.splice(idx, 1);
+        } else if (nextQty <= item.maxStock) {
+          item.qty = nextQty;
+        }
+        renderCart();
+        return;
+      }
+
+      const remBtn = e.target.closest('.remove-cart-btn');
+      if (remBtn) {
+        cartItems.splice(Number(remBtn.dataset.idx), 1);
+        renderCart();
+      }
+    });
+
+    discountInput.addEventListener('input', renderCart);
+    posSearchInput.addEventListener('input', () => loadPosItems(1));
+
+    document.getElementById('clear-cart-btn').addEventListener('click', () => {
+      cartItems = [];
+      discountInput.value = '0';
+      renderCart();
+    });
+
+    // โหลดรายชื่อลูกค้าสำหรับ Dropdown
+    async function loadCustomersDropdown(keyword = '') {
+      const res = await fetch(`/api/customers?search=${encodeURIComponent(keyword)}`);
+      const data = await res.json();
+      if (!data.success) return;
+
+      const options = [
+        `<div class="customer-option px-3 py-2 hover:bg-slate-800 rounded-lg cursor-pointer text-white font-medium" data-id="" data-name="ลูกค้าทั่วไป (Walk-in)">ลูกค้าทั่วไป (Walk-in)</div>`,
+        ...data.customers.map((c) => `
+          <div class="customer-option px-3 py-2 hover:bg-slate-800 rounded-lg cursor-pointer text-slate-200" data-id="${c.customer_id}" data-name="${c.full_name} (${c.phone})">
+            ${c.full_name} (${c.phone}) <span class="text-xs text-blue-400 font-mono">${c.customer_code}</span>
+          </div>
+        `),
+      ];
+      customerDropdown.innerHTML = `<div class="p-1 space-y-0.5 text-sm">${options.join('')}</div>`;
+    }
+
+    customerSearch.addEventListener('focus', () => {
+      customerDropdown.classList.remove('hidden');
+      loadCustomersDropdown('');
+    });
+
+    customerSearch.addEventListener('input', (e) => {
+      customerDropdown.classList.remove('hidden');
+      loadCustomersDropdown(e.target.value);
+    });
+
+    customerDropdown.addEventListener('click', (e) => {
+      const opt = e.target.closest('.customer-option');
+      if (!opt) return;
+      selectedCustomerId = opt.dataset.id ? Number(opt.dataset.id) : null;
+      customerSearch.value = opt.dataset.name;
+      customerDropdown.classList.add('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!customerSearch.contains(e.target) && !customerDropdown.contains(e.target)) {
+        customerDropdown.classList.add('hidden');
+      }
+    });
+
+    // บันทึกชำระเงิน
+    document.getElementById('checkout-btn').addEventListener('click', async () => {
+      if (cartItems.length === 0) {
+        alert('กรุณาเพิ่มสินค้าหรือบิลซ่อมลงตะกร้าก่อนชำระเงิน');
+        return;
+      }
+
+      const payload = {
+        customer_id: selectedCustomerId,
+        items: cartItems.filter((c) => c.kind === 'product').map((c) => ({
+          item_id: c.item_id,
+          qty: c.qty,
+          unit_price: c.price,
+        })),
+        repair_ids: cartItems.filter((c) => c.kind === 'repair').map((c) => c.repair_id),
+        discount_amount: Number(discountInput.value) || 0,
+        payment_method: document.getElementById('pos-payment-method').value,
+      };
+
+      const res = await fetch('/api/sales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message);
+        return;
+      }
+
+      alert(data.message);
+      cartItems = [];
+      discountInput.value = '0';
+      renderCart();
+      loadPosItems(currentPage);
+    });
+
+    // รองรับการส่ง ?repair_no= จากหน้างานซ่อม
+    const urlParams = new URLSearchParams(window.location.search);
+    const autoRepairNo = urlParams.get('repair_no');
+
+    loadPosItems(1).then(() => {
+      if (autoRepairNo) {
+        pullRepairBill(autoRepairNo);
+      }
+    });
+  </script>
+</body>
+</html>
