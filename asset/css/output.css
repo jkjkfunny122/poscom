@@ -558,6 +558,12 @@
   .min-w-\[34px\] {
     min-width: 34px;
   }
+  .min-w-\[60px\] {
+    min-width: 60px;
+  }
+  .min-w-\[250px\] {
+    min-width: 250px;
+  }
   .min-w-\[650px\] {
     min-width: 650px;
   }
@@ -587,6 +593,9 @@
   }
   .resize-none {
     resize: none;
+  }
+  .resize-y {
+    resize: vertical;
   }
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -1152,6 +1161,9 @@
   }
   .bg-transparent {
     background-color: transparent;
+  }
+  .object-contain {
+    object-fit: contain;
   }
   .p-1 {
     padding: var(--spacing);
@@ -1824,6 +1836,81 @@
     .lg\:px-8 {
       padding-inline: calc(var(--spacing) * 8);
     }
+  }
+}
+:root {
+  color-scheme: dark;
+  font-family: Inter, "Noto Sans Thai", "Leelawadee UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body.bg-slate-950 {
+  background-color: #080f1c;
+  background-image: linear-gradient(rgba(2, 8, 23, 0.55), rgba(2, 8, 23, 0.72)), url("/bg2.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+nav.bg-slate-900 {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(13, 23, 40, 0.88);
+  border-bottom: 1px solid rgba(71, 92, 122, 0.35);
+  box-shadow: 0 8px 28px rgba(2, 8, 23, 0.18);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+nav a, button, input, select, textarea {
+  transition-duration: 180ms;
+}
+nav a:not([title]):hover {
+  text-decoration: none;
+}
+.bg-slate-900 {
+  background-color: rgba(17, 29, 48, 0.94);
+}
+.border-slate-800 {
+  border-color: #24334a;
+}
+main .rounded-2xl.border {
+  box-shadow: 0 12px 32px rgba(2, 8, 23, 0.16);
+}
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  border-color: #34445d;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus {
+  border-color: #60a5fa;
+  outline: 3px solid rgba(59, 130, 246, 0.16);
+  outline-offset: 1px;
+}
+input[type="checkbox"], input[type="radio"] {
+  accent-color: #3b82f6;
+}
+table thead tr {
+  background-color: rgba(10, 18, 32, 0.82);
+}
+table tbody tr {
+  transition: background-color 150ms ease;
+}
+table tbody tr:hover {
+  background-color: rgba(51, 65, 85, 0.28);
+}
+button:focus-visible, a:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+body.flex > div:first-of-type {
+  box-shadow: 0 24px 80px rgba(2, 8, 23, 0.46);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 @property --tw-space-y-reverse {

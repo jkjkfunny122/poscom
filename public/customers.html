@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
   <title>จัดการสมาชิก</title>
   <link href="/asset/css/output.css" rel="stylesheet">
 </head>
@@ -354,7 +355,7 @@
           <td class="py-3.5 px-4 text-slate-300">${escapeHtml(c.phone)} <span class="text-xs text-slate-500 block">Line: ${escapeHtml(c.line_id || '-')}</span></td>
           <td class="py-3.5 px-4 text-slate-400 text-xs max-w-xs truncate">${escapeHtml(c.address || '-')}</td>
           <td class="py-3.5 px-4 text-right font-medium text-emerald-400">${formatCurrency(c.total_spent)}</td>
-          <td class="py-3.5 px-4 text-center space-x-2">
+          <td class="py-3.5 px-4 text-center space-x-2 min-w-[250px]">
             <button type="button" class="history-customer-btn text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded cursor-pointer">ประวัติ</button>
             <button type="button" class="edit-customer-btn text-xs bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 px-2.5 py-1.5 rounded cursor-pointer">แก้ไข</button>
             <button type="button" class="delete-customer-btn text-xs bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 px-2.5 py-1.5 rounded cursor-pointer">ลบ</button>
