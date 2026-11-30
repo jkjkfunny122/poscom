@@ -16,14 +16,14 @@
     <!-- ส่วนหัวข้อโลโก้และชื่อร้าน -->
     <div class="text-center mb-8">
       <div class="inline-flex items-center justify-center w-14 h-14 bg-blue-600/20 text-blue-400 rounded-2xl mb-3 border border-blue-500/30">
-        <img src="/favicon.ico?v=2" alt="" class="w-7 h-7 object-contain">
+        <img src="/favicon.ico?v=2" alt="" class="w-14 h-14 object-contain">
       </div>
       <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide">เข้าสู่ระบบจัดการร้าน</h1>
       <p class="text-xs sm:text-sm text-slate-400 mt-1">ระบบติดตามและจัดการงานซ่อมอุปกรณ์ไอที</p>
     </div>
 
     <!-- ฟอร์มเข้าสู่ระบบ -->
-    <form id="loginForm" action="/login" method="POST" class="space-y-4">
+    <form id="loginForm" action="/login" method="POST" class="space-y-4" novalidate>
       
       <!-- ช่องกรอกอีเมล / ชื่อผู้ใช้ -->
       <div>
@@ -34,8 +34,9 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
             </svg>
           </span>
-          <input type="text" id="username" name="username" required placeholder="admin@repairshop.com" class="w-full bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-3 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+          <input type="text" id="username" name="username" required aria-describedby="usernameError" placeholder="admin@repairshop.com" class="w-full bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-3 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
         </div>
+        <p id="usernameError" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
       </div>
 
       <!-- ช่องกรอกรหัสผ่าน -->
@@ -47,8 +48,19 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </span>
-          <input type="password" id="password" name="password" required placeholder="••••••••" class="w-full bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-3 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+          <input type="password" id="password" name="password" required aria-describedby="passwordError" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-16 py-3 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+          <button type="button" id="togglePasswordBtn" aria-label="แสดงรหัสผ่าน" aria-pressed="false" class="absolute inset-y-0 right-0 px-3.5 text-slate-400 hover:text-white transition hover:cursor-pointer">
+            <svg id="showPasswordIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              <circle cx="12" cy="12" r="3" stroke-width="2" />
+            </svg>
+            <svg id="hidePasswordIcon" class="hidden w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18M10.584 10.587a2 2 0 002.829 2.829M9.88 5.09A10.94 10.94 0 0112 4.9c4.478 0 8.268 2.943 9.542 7a10.96 10.96 0 01-4.043 5.39M6.228 6.228A10.94 10.94 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.032 0 2.027-.163 2.958-.464" />
+            </svg>
+          </button>
         </div>
+        <p id="passwordError" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
+        <p id="passwordGood" class="hidden text-emerald-400 text-xs mt-1.5" role="status"></p>
       </div>
 
       <!-- ตัวเลือกเพิ่มเติม: จดจำฉัน & ลืมรหัสผ่าน -->
@@ -57,11 +69,11 @@
           <input type="checkbox" id="rememberMe" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900">
           <span>จดจำการเข้าสู่ระบบ</span>
         </label>
-        <a href="#" class="text-blue-400 hover:text-blue-300 transition font-medium">ลืมรหัสผ่าน?</a>
+        <!-- <a href="#" class="text-blue-400 hover:text-blue-300 transition font-medium">ลืมรหัสผ่าน?</a> -->
       </div>
 
       <!-- ปุ่มเข้าสู่ระบบ -->
-      <button type="submit" id="submitBtn" class="w-full mt-2 py-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg shadow-blue-600/20 transition active:scale-[0.99]">
+      <button type="submit" id="submitBtn" class="w-full mt-2 py-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg shadow-blue-600/20 transition active:scale-[0.99] hover:cursor-pointer">
         เข้าสู่ระบบ
       </button>
 
@@ -70,21 +82,10 @@
     <!-- ส่วนท้าย: ข้อมูลช่วยเหลือ -->
     <div class="mt-8 pt-4 border-t border-slate-800/80 text-center">
       <p class="text-xs text-slate-500">
-        ต้องการความช่วยเหลือ? ติดต่อผู้ดูแลระบบ <a href="tel:0800000000" class="text-slate-400 hover:underline">080-000-0000</a>
+        ต้องการความช่วยเหลือ? ติดต่อผู้ดูแลระบบ <span class="text-slate-400">095-414-3425</span>
       </p>
     </div>
 
-  </div>
-
-  <!-- Popup Modal แจ้งผลเข้าสู่ระบบและ message จากเซิร์ฟเวอร์ -->
-  <div id="responseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl text-center">
-      <h2 id="modalTitle" class="text-lg font-bold mb-2">เข้าสู่ระบบสำเร็จ</h2>
-      <p id="modalMessage" class="text-xs sm:text-sm text-slate-300 mb-6"></p>
-      <button type="button" id="confirmModalBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold rounded-xl transition">
-        ตกลง
-      </button>
-    </div>
   </div>
 
   <script>
@@ -92,14 +93,49 @@
     const submitBtn = document.getElementById('submitBtn');
     const usernameInput = document.getElementById('username');
     const passwordInput = document.getElementById('password');
+    const usernameError = document.getElementById('usernameError');
+    const passwordError = document.getElementById('passwordError');
+    const passwordGood = document.getElementById('passwordGood');
+    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const showPasswordIcon = document.getElementById('showPasswordIcon');
+    const hidePasswordIcon = document.getElementById('hidePasswordIcon');
     const rememberMeInput = document.getElementById('rememberMe');
 
-    const modal = document.getElementById('responseModal');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalMessage = document.getElementById('modalMessage');
-    const confirmModalBtn = document.getElementById('confirmModalBtn');
+    function showFieldError(input, errorElement, message) {
+      errorElement.textContent = message;
+      errorElement.classList.toggle('hidden', !message);
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
 
-    let shouldRedirectAfterClose = false;
+    function clearSuccessMessage() {
+      passwordGood.textContent = '';
+      passwordGood.classList.add('hidden');
+    }
+
+    function clearFieldErrors() {
+      showFieldError(usernameInput, usernameError, '');
+      showFieldError(passwordInput, passwordError, '');
+      clearSuccessMessage();
+    }
+
+    usernameInput.addEventListener('input', () => {
+      showFieldError(usernameInput, usernameError, '');
+      if (passwordInput.value) showFieldError(passwordInput, passwordError, '');
+      clearSuccessMessage();
+    });
+    passwordInput.addEventListener('input', () => {
+      showFieldError(passwordInput, passwordError, '');
+      clearSuccessMessage();
+    });
+
+    togglePasswordBtn.addEventListener('click', () => {
+      const shouldShowPassword = passwordInput.type === 'password';
+      passwordInput.type = shouldShowPassword ? 'text' : 'password';
+      showPasswordIcon.classList.toggle('hidden', shouldShowPassword);
+      hidePasswordIcon.classList.toggle('hidden', !shouldShowPassword);
+      togglePasswordBtn.setAttribute('aria-label', shouldShowPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+      togglePasswordBtn.setAttribute('aria-pressed', String(shouldShowPassword));
+    });
 
     const savedUsername = localStorage.getItem('remembered_username');
     if (savedUsername) {
@@ -107,41 +143,19 @@
       rememberMeInput.checked = true;
     }
 
-    function openPopup({ isSuccess, message, redirectUrl = null }) {
-      shouldRedirectAfterClose = Boolean(isSuccess && redirectUrl);
-      modal.dataset.redirectUrl = redirectUrl || '';
-
-      modalTitle.textContent = isSuccess ? 'เข้าสู่ระบบสำเร็จ' : 'เข้าสู่ระบบไม่สำเร็จ';
-      modalTitle.className = isSuccess
-        ? 'text-lg font-bold mb-2 text-emerald-400'
-        : 'text-lg font-bold mb-2 text-rose-400';
-
-      modalMessage.textContent = message || '';
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closePopup() {
-      const redirectUrl = modal.dataset.redirectUrl;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-
-      if (shouldRedirectAfterClose && redirectUrl) {
-        window.location.href = redirectUrl;
-      }
-    }
-
-    confirmModalBtn.addEventListener('click', closePopup);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closePopup();
-    });
-
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
       const username = usernameInput.value.trim();
       const password = passwordInput.value;
+
+      clearFieldErrors();
+
+      if (!username || !password) {
+        if (!username) showFieldError(usernameInput, usernameError, 'กรุณากรอกอีเมลหรือชื่อผู้ใช้งาน');
+        if (!password) showFieldError(passwordInput, passwordError, 'กรุณากรอกรหัสผ่าน');
+        return;
+      }
 
       const originalBtnText = submitBtn.textContent;
       submitBtn.disabled = true;
@@ -167,22 +181,22 @@
 
         const isOk = res.ok && data.success !== false;
 
+        if (!isOk) {
+          showFieldError(passwordInput, passwordError, data.message || 'ไม่สามารถเข้าสู่ระบบได้');
+          return;
+        }
+
         if (isOk && rememberMeInput.checked) {
           localStorage.setItem('remembered_username', username);
         } else if (!rememberMeInput.checked) {
           localStorage.removeItem('remembered_username');
         }
 
-        openPopup({
-          isSuccess: isOk,
-          message: data.message,
-          redirectUrl: isOk ? (data.redirectUrl || '/public/index') : null
-        });
+        passwordGood.textContent = 'เข้าสู่ระบบสำเร็จ';
+        passwordGood.classList.remove('hidden');
+        window.location.href = data.redirectUrl || '/public/index';
       } catch (error) {
-        openPopup({
-          isSuccess: false,
-          message: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'
-        });
+        showFieldError(passwordInput, passwordError, 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = originalBtnText;
