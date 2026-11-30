@@ -6,6 +6,7 @@ const routeModules = [
   require('./dashboard'),
   require('./inventory'),
   require('./sales'),
+  require('./expenses'),
   require('./repairs'),
   require('./warranties'),
   require('./customers'),
