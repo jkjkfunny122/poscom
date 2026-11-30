@@ -82,6 +82,13 @@ app.get('/public/settings.html', requireAuth, (req, res, next) => {
   next();
 });
 
+app.get('/public/finance.html', requireAuth, (req, res, next) => {
+  if (req.session.user.role !== 'admin') {
+    return res.redirect('/public/repair.html');
+  }
+  next();
+});
+
 app.get('/favicon.ico', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'favicon.ico'));
 });

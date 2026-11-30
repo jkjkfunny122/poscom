@@ -66,8 +66,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
 
       const [customers] = await pool.query(
         `SELECT c.*,
-                COALESCE((SELECT SUM(s.grand_total) FROM sales s WHERE s.customer_id = c.customer_id AND s.sale_status = 'completed'), 0) +
-                COALESCE((SELECT SUM(r.net_total) FROM repair_orders r WHERE r.customer_id = c.customer_id AND r.payment_status = 'paid'), 0) AS total_spent
+                COALESCE((SELECT SUM(s.grand_total) FROM sales s WHERE s.customer_id = c.customer_id AND s.sale_status = 'completed'), 0) AS total_spent
          FROM customers c
          WHERE ${whereSql}
          ORDER BY c.customer_id DESC
