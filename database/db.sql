@@ -237,8 +237,8 @@ DELIMITER ;;
       ) - `discount_amount`
   WHERE `repair_id` = NEW.repair_id;
 
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `note`)
-  SELECT NEW.item_id, 'out_repair', -NEW.qty, r.repair_no, 'เบิกอะไหล่สำหรับงานซ่อม'
+  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
+  SELECT NEW.item_id, 'out_repair', -NEW.qty, r.repair_no, @stock_movement_staff_id, 'เบิกอะไหล่สำหรับงานซ่อม'
   FROM `repair_orders` r WHERE r.repair_id = NEW.repair_id;
 END */;;
 DELIMITER ;
@@ -269,8 +269,8 @@ DELIMITER ;;
       ) - `discount_amount`
   WHERE `repair_id` = OLD.repair_id;
 
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `note`)
-  SELECT OLD.item_id, 'in_return', OLD.qty, r.repair_no, 'คืนสต็อกจากการยกเลิกรายการอะไหล่ในใบซ่อม'
+  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
+  SELECT OLD.item_id, 'in_return', OLD.qty, r.repair_no, @stock_movement_staff_id, 'คืนสต็อกจากการยกเลิกรายการอะไหล่ในใบซ่อม'
   FROM `repair_orders` r WHERE r.repair_id = OLD.repair_id;
 END */;;
 DELIMITER ;
@@ -324,13 +324,10 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
+-- Stock is deducted by the POS API; this trigger records the movement only.
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_after_sale_item_insert` AFTER INSERT ON `sale_items` FOR EACH ROW BEGIN
-  UPDATE `products_parts`
-  SET `stock_qty` = `stock_qty` - NEW.qty
-  WHERE `item_id` = NEW.item_id;
-
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `note`)
-  SELECT NEW.item_id, 'out_sale', -NEW.qty, s.invoice_no, 'ตัดสต็อกจากการขายหน้าร้าน'
+  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
+  SELECT NEW.item_id, 'out_sale', -NEW.qty, s.invoice_no, s.staff_id, 'ตัดสต็อกจากการขายหน้าร้าน'
   FROM `sales` s WHERE s.sale_id = NEW.sale_id;
 END */;;
 DELIMITER ;
@@ -411,6 +408,30 @@ LOCK TABLES `staff` WRITE;
 INSERT INTO `staff` VALUES (1,'admin','25d55ad283aa400af464c76d713c07ad','ช่างไนท์ (เจ้าของร้าน)','081-234-5678','admin',1,'2026-11-22 20:52:04','2026-11-22 20:54:58'),(2,'tech01','25d55ad283aa400af464c76d713c07ad','ช่างต้น ฝ่ายเมนบอร์ด','089-876-5432','technician',1,'2026-11-22 20:52:04','2026-11-22 21:41:14');
 /*!40000 ALTER TABLE `staff` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `expense_entries`
+--
+
+DROP TABLE IF EXISTS `expense_entries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `expense_entries` (
+  `expense_id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `amount` decimal(12,2) NOT NULL,
+  `reason` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_by` int unsigned NOT NULL,
+  `updated_by` int unsigned DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`expense_id`),
+  KEY `idx_expense_created_at` (`created_at`),
+  KEY `fk_expense_created_by` (`created_by`),
+  KEY `fk_expense_updated_by` (`updated_by`),
+  CONSTRAINT `fk_expense_created_by` FOREIGN KEY (`created_by`) REFERENCES `staff` (`staff_id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_expense_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `staff` (`staff_id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='บันทึกรายจ่ายและรายการปรับลดเงิน';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `stock_movements`
@@ -510,7 +531,7 @@ SET character_set_client = @saved_cs_client;
 DROP TABLE IF EXISTS `sessions`;
 CREATE TABLE `sessions` (
   `session_id` varchar(128) COLLATE utf8mb4_bin NOT NULL,
-  `expires` int(11) unsigned NOT NULL,
+  `expires` bigint unsigned NOT NULL,
   `data` mediumtext COLLATE utf8mb4_bin,
   PRIMARY KEY (`session_id`)
 ) ENGINE=InnoDB;

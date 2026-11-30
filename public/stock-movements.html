@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <title>ประวัติการเคลื่อนไหวสต็อก</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <script src="/asset/js/navigation.js"></script>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-white">ประวัติการเคลื่อนไหวสต็อก</h1>
+        <p class="text-sm text-slate-400 mt-1">ตรวจสอบรายการรับเข้า เบิกออก และปรับยอดสินค้า/อะไหล่</p>
+      </div>
+      <a href="/public/inventory.html" class="inline-flex justify-center px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-200 transition">
+        กลับหน้าคลังสินค้า
+      </a>
+    </header>
+
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-sm text-slate-400">รายการตามตัวกรอง</p>
+        <p id="movement-count" class="text-2xl font-bold text-white mt-2">0 รายการ</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-sm text-slate-400">จำนวนเพิ่มสต็อก</p>
+        <p id="movement-in" class="text-2xl font-bold text-emerald-400 mt-2">+0 ชิ้น</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-sm text-slate-400">จำนวนลดสต็อก</p>
+        <p id="movement-out" class="text-2xl font-bold text-rose-400 mt-2">-0 ชิ้น</p>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <label class="text-xs font-medium text-slate-300">
+          ค้นหา
+          <input id="movement-search" type="search" placeholder="ชื่อสินค้า, SKU, เอกสาร, ผู้ทำรายการ"
+            class="block w-full mt-1.5 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </label>
+        <label class="text-xs font-medium text-slate-300">
+          ประเภทการเคลื่อนไหว
+          <select id="movement-type" class="block w-full mt-1.5 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500">
+            <option value="">ทุกประเภท</option>
+            <option value="in_purchase">รับเข้า</option>
+            <option value="out_sale">ขายสินค้า</option>
+            <option value="out_repair">เบิกใช้งานซ่อม</option>
+            <option value="in_return">รับคืน</option>
+            <option value="adjust">ปรับยอด</option>
+          </select>
+        </label>
+        <label class="text-xs font-medium text-slate-300">
+          ตั้งแต่วันที่
+          <input id="movement-date-from" type="date" class="block w-full mt-1.5 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500">
+        </label>
+        <label class="text-xs font-medium text-slate-300">
+          ถึงวันที่
+          <input id="movement-date-to" type="date" class="block w-full mt-1.5 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500">
+        </label>
+      </div>
+      <div class="flex justify-end">
+        <button id="clear-filters" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">
+          ล้างตัวกรอง
+        </button>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800">
+        <h2 class="text-lg font-semibold text-white">รายการเคลื่อนไหวล่าสุด</h2>
+        <p class="text-xs text-slate-400 mt-1">เรียงจากรายการล่าสุด · แสดง 25 รายการต่อหน้า</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[900px]">
+          <thead>
+            <tr class="bg-slate-950/70 border-b border-slate-800 text-xs text-slate-400">
+              <th class="py-3 px-4">วันและเวลา</th>
+              <th class="py-3 px-4">สินค้า / อะไหล่</th>
+              <th class="py-3 px-4">ประเภท</th>
+              <th class="py-3 px-4 text-right">จำนวน</th>
+              <th class="py-3 px-4">เอกสารอ้างอิง</th>
+              <th class="py-3 px-4">หมายเหตุ</th>
+              <th class="py-3 px-4">ผู้ทำรายการ</th>
+            </tr>
+          </thead>
+          <tbody id="movement-tbody" class="divide-y divide-slate-800 text-sm">
+            <tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการ...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-5 py-4 border-t border-slate-800 flex items-center justify-between gap-3">
+        <span id="movement-page-info" class="text-xs text-slate-400">หน้า 1 / 1</span>
+        <div class="flex gap-2">
+          <button id="movement-prev" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium text-slate-200 transition">
+            ก่อนหน้า
+          </button>
+          <button id="movement-next" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium text-slate-200 transition">
+            ถัดไป
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tbody = document.getElementById('movement-tbody');
+    let currentPage = 1;
+    let totalPages = 1;
+    let searchTimer;
+
+    const movementLabels = {
+      in_purchase: 'รับเข้า',
+      out_sale: 'ขายสินค้า',
+      out_repair: 'เบิกใช้งานซ่อม',
+      in_return: 'รับคืน',
+      adjust: 'ปรับยอด',
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[char]);
+    }
+
+    function formatDateTime(value) {
+      const date = new Date(String(value || '').replace(' ', 'T'));
+      return Number.isNaN(date.getTime())
+        ? escapeHtml(value)
+        : escapeHtml(date.toLocaleString('th-TH'));
+    }
+
+    function renderMovements(movements) {
+      if (!movements.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการเคลื่อนไหวสต็อก</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = movements.map((movement) => {
+        const quantity = Number(movement.qty_change || 0);
+        const quantityClass = quantity > 0 ? 'text-emerald-400' : quantity < 0 ? 'text-rose-400' : 'text-slate-300';
+        const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
+        const sku = movement.sku ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>` : '';
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">${formatDateTime(movement.created_at)}</td>
+            <td class="py-3.5 px-4 text-slate-200">${escapeHtml(itemName)}${sku}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</td>
+            <td class="py-3.5 px-4 text-right font-semibold ${quantityClass} whitespace-nowrap">${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</td>
+            <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap">${escapeHtml(movement.reference_no || '-')}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-400 min-w-48">${escapeHtml(movement.note || '-')}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap">${escapeHtml(movement.staff_name || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadMovements() {
+      tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการ...</td></tr>';
+      const params = new URLSearchParams({ page: String(currentPage) });
+      const search = document.getElementById('movement-search').value.trim();
+      const type = document.getElementById('movement-type').value;
+      const dateFrom = document.getElementById('movement-date-from').value;
+      const dateTo = document.getElementById('movement-date-to').value;
+      if (search) params.set('search', search);
+      if (type) params.set('type', type);
+      if (dateFrom) params.set('date_from', dateFrom);
+      if (dateTo) params.set('date_to', dateTo);
+
+      try {
+        const response = await fetch(`/api/inventory/movements?${params.toString()}`);
+        if (response.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || 'ไม่สามารถโหลดประวัติการเคลื่อนไหวสต็อกได้');
+        }
+
+        const summary = data.summary || {};
+        const pagination = data.pagination || {};
+        currentPage = Number(pagination.page || 1);
+        totalPages = Number(pagination.total_pages || 1);
+        document.getElementById('movement-count').textContent =
+          `${Number(summary.total_items || 0).toLocaleString('th-TH')} รายการ`;
+        document.getElementById('movement-in').textContent =
+          `+${Number(summary.total_in || 0).toLocaleString('th-TH')} ชิ้น`;
+        document.getElementById('movement-out').textContent =
+          `-${Number(summary.total_out || 0).toLocaleString('th-TH')} ชิ้น`;
+        document.getElementById('movement-page-info').textContent = `หน้า ${currentPage} / ${totalPages}`;
+        document.getElementById('movement-prev').disabled = currentPage <= 1;
+        document.getElementById('movement-next').disabled = currentPage >= totalPages;
+        renderMovements(Array.isArray(data.movements) ? data.movements : []);
+      } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-rose-400">${escapeHtml(error.message)}</td></tr>`;
+      }
+    }
+
+    function resetToFirstPage() {
+      currentPage = 1;
+      loadMovements();
+    }
+
+    document.getElementById('movement-search').addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(resetToFirstPage, 300);
+    });
+    ['movement-type', 'movement-date-from', 'movement-date-to'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', resetToFirstPage);
+    });
+    document.getElementById('clear-filters').addEventListener('click', () => {
+      document.getElementById('movement-search').value = '';
+      document.getElementById('movement-type').value = '';
+      document.getElementById('movement-date-from').value = '';
+      document.getElementById('movement-date-to').value = '';
+      resetToFirstPage();
+    });
+    document.getElementById('movement-prev').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        loadMovements();
+      }
+    });
+    document.getElementById('movement-next').addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage += 1;
+        loadMovements();
+      }
+    });
+
+    loadMovements();
+  </script>
+</body>
+</html>

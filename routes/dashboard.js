@@ -10,18 +10,13 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     try {
       const period = ['day', 'month', 'year'].includes(req.query.period) ? req.query.period : 'day';
 
-      // 1. ยอดขายวันนี้ (บิลขาย + งานซ่อมที่ชำระเงินวันนี้)
+      // 1. ยอดขายวันนี้ (บิลขายรวมยอดงานซ่อมที่ชำระผ่าน POS แล้ว)
       const [[todaySalesRow]] = await pool.query(
         `SELECT COALESCE(SUM(grand_total), 0) AS total
          FROM sales
          WHERE sale_status = 'completed' AND DATE(sale_date) = CURDATE()`
       );
-      const [[todayRepairPaidRow]] = await pool.query(
-        `SELECT COALESCE(SUM(net_total), 0) AS total
-         FROM repair_orders
-         WHERE payment_status = 'paid' AND DATE(updated_at) = CURDATE()`
-      );
-      const todayRevenue = Number(todaySalesRow.total) + Number(todayRepairPaidRow.total);
+      const todayRevenue = Number(todaySalesRow.total);
 
       // 2. กำไรสุทธิวันนี้
       const [[todaySaleProfitRow]] = await pool.query(
