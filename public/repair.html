@@ -8,87 +8,27 @@
   <link href="/asset/css/output.css" rel="stylesheet">
 </head>
 
-<body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
-    <!-- คอลัมน์ที่ 1: สร้างใบงานซ่อมใหม่ -->
-    <section class="lg:col-span-4 bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl flex flex-col min-h-[720px] justify-between">
+  <main class="pos-page repair-page">
+    <header class="pos-page-header">
       <div>
-        <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-700">
-          <h2 class="text-sm font-bold text-white flex items-center gap-2">
-            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            สร้างใบงานซ่อมใหม่
-          </h2>
-          <span class="text-xs font-mono text-slate-400">AUTO-ID</span>
-        </div>
-
-        <form id="create-repair-form" class="space-y-3">
-          <div class="relative">
-            <label class="block text-xs font-medium text-slate-300 mb-1">ชื่อลูกค้า / ผู้ส่งซ่อม *</label>
-            <input id="new-cus-name" type="text" autocomplete="off" required placeholder="พิมพ์ชื่อ เบอร์โทร หรือรหัสสมาชิก..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-            <input id="new-cus-id" type="hidden">
-            <div id="customer-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 overflow-hidden"></div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">เบอร์โทรศัพท์ติดต่อ *</label>
-            <input id="new-cus-phone" type="text" required placeholder="08x-xxx-xxxx" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">ประเภทอุปกรณ์ *</label>
-              <input id="new-device-type" type="text" required placeholder="เช่น การ์ดจอ (GPU)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">ยี่ห้อ (Brand)</label>
-              <input id="new-device-brand" type="text" placeholder="เช่น ASUS, MSI" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">รุ่นอุปกรณ์ (Model)</label>
-            <input id="new-device-model" type="text" placeholder="เช่น TUF Gaming RTX 3070" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Serial Number / S/N</label>
-            <input id="new-serial-number" type="text" placeholder="ระบุ S/N อุปกรณ์..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">อุปกรณ์ที่ติดมาด้วย</label>
-            <input id="new-accessories" type="text" placeholder="เช่น กล่อง, อะแดปเตอร์" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">อาการเสียเบื้องต้น *</label>
-            <textarea id="new-symptom" rows="2" required placeholder="ระบุอาการเสีย..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 resize-none"></textarea>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">ราคาประเมิน (บาท)</label>
-              <input id="new-estimated-cost" type="number" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">ประกันงานซ่อม (วัน)</label>
-              <input id="new-warranty-days" type="number" min="0" value="30" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-            </div>
-          </div>
-
-          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl text-xs font-bold shadow-lg transition mt-2 cursor-pointer">
-            เปิดใบงานซ่อม
-          </button>
-        </form>
+        <p class="pos-page-kicker">ติดตามงาน</p>
+        <h1>งานซ่อม</h1>
+        <p>จัดการใบงานซ่อมและติดตามสถานะการซ่อมทั้งหมด</p>
       </div>
-    </section>
+      <button id="open-create-repair-modal-btn" type="button" aria-haspopup="dialog" aria-controls="create-repair-modal" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-blue-500 hover:cursor-pointer">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        เพิ่มใบงานซ่อม
+      </button>
+    </header>
 
-    <!-- คอลัมน์ที่ 2: รายการใบงานซ่อมทั้งหมด -->
-    <section class="lg:col-span-4 bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl flex flex-col h-[760px]">
+    <div class="repair-workspace grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- รายการใบงานซ่อมทั้งหมด -->
+    <section class="repair-list-column dashboard-panel lg:col-span-6 flex h-[760px] flex-col">
       <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700 shrink-0">
         <h2 class="text-sm font-bold text-white flex items-center gap-2">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -99,17 +39,15 @@
         <span id="repair-count-badge" class="px-2 py-0.5 text-xs font-semibold bg-amber-500/15 text-amber-400 rounded-full">0 งาน</span>
       </div>
 
-      <!-- แถวหมวดหมู่สถานะ -->
-      <div id="repair-status-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 shrink-0">
-        <button type="button" data-st="all" class="rep-tab px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg shrink-0 transition cursor-pointer">ทั้งหมด</button>
-        <button type="button" data-st="received" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">รับเครื่องแล้ว</button>
-        <button type="button" data-st="diagnosing" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">กำลังตรวจเช็ก</button>
-        <button type="button" data-st="waiting_quote" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">รออนุมัติราคา</button>
-        <button type="button" data-st="waiting_parts" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">รออะไหล่</button>
-        <button type="button" data-st="repairing" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">กำลังซ่อม</button>
-        <button type="button" data-st="completed" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">ซ่อมเสร็จแล้ว</button>
-        <button type="button" data-st="delivered" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">ส่งมอบแล้ว</button>
-        <button type="button" data-st="cancelled" class="rep-tab px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg shrink-0 border border-slate-700 transition cursor-pointer">ยกเลิก</button>
+      <!-- ตัวกรองสถานะใบงาน -->
+      <div id="repair-status-tabs" class="category-select-wrap repair-status-dropdown shrink-0">
+        <button id="repair-status-trigger" type="button" class="category-select-control" aria-label="กรองตามสถานะใบงาน" aria-haspopup="listbox" aria-expanded="false" aria-controls="repair-status-options">
+          <span id="repair-status-value">ทั้งหมด</span>
+          <svg class="category-select-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <div id="repair-status-options" class="category-select-menu" role="listbox" tabindex="-1" aria-labelledby="repair-status-trigger" aria-hidden="true"></div>
       </div>
 
       <!-- ช่องค้นหา -->
@@ -128,24 +66,31 @@
       </div>
 
       <!-- ระบบแบ่งหน้า (Pagination) -->
-      <div id="repair-pagination" class="pt-3 mt-2 border-t border-slate-700/80 flex items-center justify-between gap-2 shrink-0 text-xs">
-        <span id="repair-page-info" class="text-[11px] text-slate-400">หน้า 1 / 1</span>
-        <div id="repair-page-buttons" class="flex items-center gap-1"></div>
+      <div id="repair-pagination" class="pos-products-footer mt-2 flex-wrap shrink-0">
+        <span id="repair-page-info" class="text-[11px] text-slate-400">แสดง 0 รายการ</span>
+        <div id="repair-page-buttons" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
     </section>
 
-    <!-- คอลัมน์ที่ 3: แก้ไขใบงานซ่อม & เบิกอะไหล่ -->
-    <section class="lg:col-span-4 bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl flex flex-col min-h-[720px] justify-between">
+    <!-- รายละเอียดและดำเนินการใบงาน -->
+    <div id="repair-detail-modal" class="repair-detail-modal" aria-hidden="true">
+    <section id="repair-detail-column" class="repair-detail-column dashboard-panel lg:col-span-6 flex min-h-[720px] flex-col justify-between">
       <div class="space-y-4">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-700">
-          <div>
-            <div class="flex items-center gap-2">
-              <span id="detail-repair-no" class="text-xs font-mono text-blue-400 font-bold">เลือกใบงานซ่อม</span>
-              <span id="detail-payment-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-700 text-slate-300 rounded p-5 min-w-[60px] text-center">-</span>
+        <button id="close-repair-detail-modal-btn" type="button" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 hover:cursor-pointer lg:hidden">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 18l-6-6 6-6M9 12h12" />
+          </svg>
+          กลับไปรายการซ่อม
+        </button>
+        <div class="flex flex-col gap-3 border-b border-slate-700 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+              <span id="detail-repair-no" class="text-xs font-mono font-bold text-blue-400">เลือกใบงานซ่อม</span>
+              <span id="detail-payment-badge" class="min-w-[60px] rounded bg-slate-700 px-2 py-1 text-center text-[10px] font-semibold text-slate-300">-</span>
             </div>
-            <h3 id="detail-device-title" class="text-sm font-bold text-white mt-0.5">-</h3>
+            <h3 id="detail-device-title" class="mt-1 break-words text-sm font-bold text-white">-</h3>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="grid shrink-0 grid-cols-2 gap-2">
             <button id="open-repair-edit-modal-btn" type="button" disabled class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none text-white px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer">
               แก้ไข
             </button>
@@ -203,7 +148,7 @@
           </div>
         </div>
 
-        <!-- ชื่อผู้ซ่อม (เฉพาะคอลัมน์ที่ 3 พร้อม Dropdown เลือกได้) -->
+        <!-- เลือกผู้รับผิดชอบและชื่อผู้ซ่อม -->
         <div class="relative text-xs">
           <label class="block text-slate-300 font-semibold mb-1">ชื่อผู้ซ่อม</label>
           <div class="relative flex items-center">
@@ -215,19 +160,18 @@
         </div>
 
         <!-- อัปเดตสถานะและค่าแรง -->
-        <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
           <div>
-            <label class="block text-slate-300 font-semibold mb-1">สถานะงานซ่อม</label>
-            <select id="detail-status-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-white focus:outline-none focus:border-blue-500">
-              <option value="received">รับเครื่องแล้ว</option>
-              <option value="diagnosing">กำลังตรวจเช็ก</option>
-              <option value="waiting_quote">รออนุมัติราคา</option>
-              <option value="waiting_parts">รออะไหล่</option>
-              <option value="repairing">กำลังซ่อม</option>
-              <option value="completed">ซ่อมเสร็จแล้ว</option>
-              <option value="delivered">ส่งมอบแล้ว</option>
-              <option value="cancelled">ยกเลิก</option>
-            </select>
+            <label for="detail-status-select" class="mb-1 block font-semibold text-slate-300">สถานะงานซ่อม</label>
+            <div id="detail-status-dropdown-wrap" class="category-select-wrap">
+              <button id="detail-status-select" type="button" class="category-select-control" aria-label="เลือกสถานะงานซ่อม" aria-haspopup="listbox" aria-expanded="false" aria-controls="detail-status-options">
+                <span id="detail-status-value">รับเครื่องแล้ว</span>
+                <svg class="category-select-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+              <div id="detail-status-options" class="category-select-menu" role="listbox" tabindex="-1" aria-labelledby="detail-status-select" aria-hidden="true"></div>
+            </div>
           </div>
           <div>
             <label class="block text-slate-300 font-semibold mb-1">ค่าแรงช่าง (บาท)</label>
@@ -272,7 +216,74 @@
         </div>
       </div>
     </section>
+    </div>
+    </div>
   </main>
+
+  <div id="create-repair-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="create-repair-title">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/70 px-5 py-4">
+        <div>
+          <h2 id="create-repair-title" class="text-base font-bold text-white">สร้างใบงานซ่อมใหม่</h2>
+          <p class="mt-1 text-xs text-slate-400">กรอกข้อมูลลูกค้าและอุปกรณ์เพื่อเปิดใบงานซ่อม</p>
+        </div>
+        <button id="close-create-repair-modal-btn" type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="ปิด">✕</button>
+      </div>
+
+      <form id="create-repair-form" class="space-y-4 overflow-y-auto p-5 text-xs">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="relative sm:col-span-2">
+            <label for="new-cus-name" class="mb-1 block font-medium text-slate-300">ชื่อลูกค้า / ผู้ส่งซ่อม *</label>
+            <input id="new-cus-name" type="text" autocomplete="off" required placeholder="พิมพ์ชื่อ เบอร์โทร หรือรหัสสมาชิก..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+            <input id="new-cus-id" type="hidden">
+            <div id="customer-dropdown" class="absolute left-0 right-0 z-40 mt-1 hidden overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl"></div>
+          </div>
+
+          <div>
+            <label for="new-cus-phone" class="mb-1 block font-medium text-slate-300">เบอร์โทรศัพท์ติดต่อ *</label>
+            <input id="new-cus-phone" type="text" required placeholder="08x-xxx-xxxx" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label for="new-device-type" class="mb-1 block font-medium text-slate-300">ประเภทอุปกรณ์ *</label>
+            <input id="new-device-type" type="text" required placeholder="เช่น การ์ดจอ (GPU)" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label for="new-device-brand" class="mb-1 block font-medium text-slate-300">ยี่ห้อ (Brand)</label>
+            <input id="new-device-brand" type="text" placeholder="เช่น ASUS, MSI" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label for="new-device-model" class="mb-1 block font-medium text-slate-300">รุ่นอุปกรณ์ (Model)</label>
+            <input id="new-device-model" type="text" placeholder="เช่น TUF Gaming RTX 3070" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label for="new-serial-number" class="mb-1 block font-medium text-slate-300">Serial Number / S/N</label>
+            <input id="new-serial-number" type="text" placeholder="ระบุ S/N อุปกรณ์..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="new-accessories" class="mb-1 block font-medium text-slate-300">อุปกรณ์ที่ติดมาด้วย</label>
+            <input id="new-accessories" type="text" placeholder="เช่น กล่อง, อะแดปเตอร์" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="new-symptom" class="mb-1 block font-medium text-slate-300">อาการเสียเบื้องต้น *</label>
+            <textarea id="new-symptom" rows="3" required placeholder="ระบุอาการเสีย..." class="w-full resize-y rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label for="new-estimated-cost" class="mb-1 block font-medium text-slate-300">ราคาประเมิน (บาท)</label>
+            <input id="new-estimated-cost" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label for="new-warranty-days" class="mb-1 block font-medium text-slate-300">ประกันงานซ่อม (วัน)</label>
+            <input id="new-warranty-days" type="number" min="0" value="30" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-800 pt-4">
+          <button id="cancel-create-repair-btn" type="button" class="hover:cursor-pointer rounded-xl bg-slate-800 px-4 py-2.5 font-medium text-slate-300 transition hover:bg-slate-700">ยกเลิก</button>
+          <button type="submit" class="hover:cursor-pointer rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white transition hover:bg-blue-500">เปิดใบงานซ่อม</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <div id="repair-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="repair-edit-title">
     <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
@@ -352,18 +363,18 @@
   </div>
 
   <!-- Modal: เบิกรายการอะไหล่จากคลัง -->
-  <div id="spare-part-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-    <div class="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
-      <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-bold text-white">เบิกรายการอะไหล่จากคลัง</h2>
+  <div id="spare-part-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="spare-part-modal-title">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/70 px-4 py-4">
+        <div class="min-w-0">
+          <h2 id="spare-part-modal-title" class="text-base font-bold text-white">เบิกรายการอะไหล่จากคลัง</h2>
           <p class="text-xs text-slate-400 mt-0.5">ตัดสต็อกจากตาราง products_parts เข้าใบงานซ่อมอัตโนมัติ (แสดงสูงสุด 10 รายการ)</p>
         </div>
-        <button id="close-spare-part-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">✕</button>
+        <button id="close-spare-part-modal-btn" type="button" class="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="ปิด">✕</button>
       </div>
 
-      <form id="spare-part-form" class="p-6 space-y-5 overflow-y-auto text-xs">
-        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-2.5">
+      <form id="spare-part-form" class="space-y-4 overflow-y-auto p-4 text-xs">
+        <div class="flex flex-col items-stretch gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3 sm:flex-row sm:items-end">
           <div class="flex-1 w-full relative">
             <label class="block text-slate-300 font-medium mb-1.5">ค้นหาและเลือกรายการอะไหล่ในคลัง (สูงสุด 10 รายการ)</label>
             <input
@@ -383,26 +394,28 @@
             <label class="block text-slate-300 font-medium mb-1.5">จำนวน</label>
             <input id="spare-item-qty" type="number" min="1" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white text-center">
           </div>
-          <button id="add-spare-item-btn" type="button" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer">
+          <button id="add-spare-item-btn" type="button" class="spare-add-item-btn shrink-0 rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white transition hover:bg-emerald-500 cursor-pointer">
             + เพิ่มรายการ
           </button>
         </div>
 
-        <div class="border border-slate-800 rounded-xl overflow-hidden">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-950/80 border-b border-slate-800 text-slate-400 text-[11px] uppercase">
-                <th class="py-3 px-4">รหัส SKU</th>
-                <th class="py-3 px-4">ชื่อรายการอะไหล่</th>
-                <th class="py-3 px-4 text-right">ราคา/หน่วย</th>
-                <th class="py-3 px-4 text-center">จำนวนเบิก</th>
-                <th class="py-3 px-4 text-right">รวมเงิน</th>
-                <th class="py-3 px-4 text-center">ลบ</th>
-              </tr>
-            </thead>
-            <tbody id="spare-items-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody>
-          </table>
-          <div class="px-4 py-3 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between">
+        <div class="overflow-hidden rounded-xl border border-slate-800">
+          <div class="overflow-x-auto">
+            <table class="spare-items-table w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-950/80 text-[11px] uppercase text-slate-400">
+                  <th class="px-4 py-3">รหัส SKU</th>
+                  <th class="px-4 py-3">ชื่อรายการอะไหล่</th>
+                  <th class="px-4 py-3 text-right">ราคา/หน่วย</th>
+                  <th class="px-4 py-3 text-center">จำนวนเบิก</th>
+                  <th class="px-4 py-3 text-right">รวมเงิน</th>
+                  <th class="px-4 py-3 text-center">ลบ</th>
+                </tr>
+              </thead>
+              <tbody id="spare-items-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-col gap-1 border-t border-slate-800 bg-slate-950/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <span class="text-slate-400">รวมทั้งหมด: <strong id="spare-total-qty" class="text-white">0</strong> ชิ้น</span>
             <span class="text-slate-300 font-semibold">ยอดรวมมูลค่าอะไหล่: <strong id="spare-total-amount" class="text-emerald-400 text-sm">฿0</strong></span>
           </div>
@@ -413,7 +426,7 @@
           <textarea id="spare-remark" rows="2" placeholder="ระบุรายละเอียดเพิ่มเติม..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white"></textarea>
         </div>
 
-        <div class="pt-4 border-t border-slate-800 flex items-center justify-end gap-2.5">
+        <div class="flex flex-col justify-end gap-2 border-t border-slate-800 pt-4 sm:flex-row">
           <button id="cancel-spare-part-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">ยืนยันการเบิกอะไหล่</button>
         </div>
@@ -437,6 +450,8 @@
     const cusIdInput = document.getElementById('new-cus-id');
     const cusPhoneInput = document.getElementById('new-cus-phone');
     const cusDropdown = document.getElementById('customer-dropdown');
+    const createRepairModal = document.getElementById('create-repair-modal');
+    const openCreateRepairModalBtn = document.getElementById('open-create-repair-modal-btn');
     const editRepairModal = document.getElementById('repair-edit-modal');
     const editRepairForm = document.getElementById('repair-edit-form');
     const editCustomerNameInput = document.getElementById('edit-cus-name');
@@ -444,6 +459,270 @@
     const editCustomerPhoneInput = document.getElementById('edit-cus-phone');
     const editCustomerDropdown = document.getElementById('edit-customer-dropdown');
     const openRepairEditModalBtn = document.getElementById('open-repair-edit-modal-btn');
+    const repairDetailModal = document.getElementById('repair-detail-modal');
+    const closeRepairDetailModalBtn = document.getElementById('close-repair-detail-modal-btn');
+
+    function isMobileRepairLayout() {
+      return window.matchMedia('(max-width: 1023px)').matches;
+    }
+
+    function openRepairDetailModal() {
+      if (!isMobileRepairLayout()) return;
+
+      repairDetailModal.classList.add('is-open');
+      repairDetailModal.setAttribute('aria-hidden', 'false');
+      repairDetailModal.setAttribute('role', 'dialog');
+      repairDetailModal.setAttribute('aria-modal', 'true');
+      repairDetailModal.setAttribute('aria-labelledby', 'detail-device-title');
+      document.body.classList.add('repair-detail-modal-open');
+      closeRepairDetailModalBtn.focus();
+    }
+
+    function closeRepairDetailModal() {
+      repairDetailModal.classList.remove('is-open');
+      repairDetailModal.setAttribute('aria-hidden', String(isMobileRepairLayout()));
+      repairDetailModal.removeAttribute('role');
+      repairDetailModal.removeAttribute('aria-modal');
+      repairDetailModal.removeAttribute('aria-labelledby');
+      document.body.classList.remove('repair-detail-modal-open');
+
+      const selectedCard = document.querySelector(`.repair-card[data-id="${activeRepairId}"]`);
+      (selectedCard || document.getElementById('repair-search-input')).focus();
+    }
+
+    function syncRepairDetailModalLayout() {
+      if (isMobileRepairLayout()) {
+        if (!repairDetailModal.classList.contains('is-open')) {
+          repairDetailModal.setAttribute('aria-hidden', 'true');
+        }
+        return;
+      }
+
+      repairDetailModal.classList.remove('is-open');
+      repairDetailModal.setAttribute('aria-hidden', 'false');
+      repairDetailModal.removeAttribute('role');
+      repairDetailModal.removeAttribute('aria-modal');
+      repairDetailModal.removeAttribute('aria-labelledby');
+      document.body.classList.remove('repair-detail-modal-open');
+      if (document.activeElement === closeRepairDetailModalBtn) {
+        const selectedCard = document.querySelector(`.repair-card[data-id="${activeRepairId}"]`);
+        (selectedCard || document.getElementById('repair-search-input')).focus();
+      }
+    }
+
+    closeRepairDetailModalBtn.addEventListener('click', closeRepairDetailModal);
+    repairDetailModal.addEventListener('click', (event) => {
+      if (event.target === repairDetailModal) closeRepairDetailModal();
+    });
+    repairDetailModal.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !repairDetailModal.classList.contains('is-open')) return;
+
+      const nestedModalOpen = [createRepairModal, editRepairModal, document.getElementById('spare-part-modal')]
+        .some((modal) => modal && !modal.classList.contains('hidden'));
+      if (!nestedModalOpen) closeRepairDetailModal();
+    });
+    window.addEventListener('resize', syncRepairDetailModalLayout);
+    syncRepairDetailModalLayout();
+
+    function openCreateRepairModal() {
+      createRepairModal.classList.remove('hidden');
+      createRepairModal.classList.add('flex');
+      cusNameInput.focus();
+    }
+
+    function closeCreateRepairModal() {
+      cusDropdown.classList.add('hidden');
+      createRepairModal.classList.add('hidden');
+      createRepairModal.classList.remove('flex');
+      openCreateRepairModalBtn.focus();
+    }
+
+    openCreateRepairModalBtn.addEventListener('click', openCreateRepairModal);
+    document.getElementById('close-create-repair-modal-btn').addEventListener('click', closeCreateRepairModal);
+    document.getElementById('cancel-create-repair-btn').addEventListener('click', closeCreateRepairModal);
+    createRepairModal.addEventListener('click', (e) => {
+      if (e.target === createRepairModal) closeCreateRepairModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !createRepairModal.classList.contains('hidden')) {
+        closeCreateRepairModal();
+      }
+    });
+
+    function createCustomDropdown({ trigger, wrapper, menu, valueElement, onSelect }) {
+      let options = [];
+      let selectedValue = '';
+
+      function getOptionElements() {
+        return Array.from(menu.querySelectorAll('[role="option"]'));
+      }
+
+      function renderOptions() {
+        menu.replaceChildren();
+        options.forEach((option, index) => {
+          const optionElement = document.createElement('div');
+          optionElement.id = `${menu.id}-option-${index}`;
+          optionElement.className = 'category-select-option';
+          optionElement.setAttribute('role', 'option');
+          optionElement.setAttribute('aria-selected', String(option.value === selectedValue));
+          optionElement.dataset.optionIndex = String(index);
+          optionElement.textContent = option.label;
+          menu.append(optionElement);
+        });
+
+        const selectedOption = options.find((option) => option.value === selectedValue);
+        valueElement.textContent = selectedOption ? selectedOption.label : '';
+      }
+
+      function setOptions(nextOptions, preferredValue = selectedValue) {
+        options = nextOptions;
+        selectedValue = options.some((option) => option.value === preferredValue)
+          ? preferredValue
+          : (options[0] || {}).value || '';
+        renderOptions();
+      }
+
+      function setValue(value) {
+        if (!options.some((option) => option.value === value)) return false;
+        selectedValue = value;
+        renderOptions();
+        return true;
+      }
+
+      function setActiveOption(index) {
+        const optionElements = getOptionElements();
+        if (optionElements.length === 0) return;
+
+        const activeIndex = Math.max(0, Math.min(index, optionElements.length - 1));
+        optionElements.forEach((option, optionIndex) => {
+          option.classList.toggle('is-active', optionIndex === activeIndex);
+        });
+        menu.setAttribute('aria-activedescendant', optionElements[activeIndex].id);
+      }
+
+      function open() {
+        wrapper.classList.add('is-open');
+        menu.classList.add('is-open');
+        menu.setAttribute('aria-hidden', 'false');
+        trigger.setAttribute('aria-expanded', 'true');
+        const selectedIndex = options.findIndex((option) => option.value === selectedValue);
+        setActiveOption(selectedIndex < 0 ? 0 : selectedIndex);
+        menu.focus();
+      }
+
+      function close(returnFocus = false) {
+        wrapper.classList.remove('is-open');
+        menu.classList.remove('is-open');
+        menu.setAttribute('aria-hidden', 'true');
+        trigger.setAttribute('aria-expanded', 'false');
+        menu.removeAttribute('aria-activedescendant');
+        getOptionElements().forEach((option) => option.classList.remove('is-active'));
+        if (returnFocus) trigger.focus();
+      }
+
+      function choose(optionElement) {
+        const option = options[Number(optionElement.dataset.optionIndex)];
+        if (!option) return;
+        selectedValue = option.value;
+        renderOptions();
+        close(true);
+        onSelect(selectedValue);
+      }
+
+      trigger.addEventListener('click', () => {
+        if (trigger.getAttribute('aria-expanded') === 'true') {
+          close();
+        } else {
+          open();
+        }
+      });
+
+      trigger.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        if (trigger.getAttribute('aria-expanded') !== 'true') {
+          open();
+          return;
+        }
+        const optionElements = getOptionElements();
+        const activeIndex = optionElements.findIndex((option) => option.id === menu.getAttribute('aria-activedescendant'));
+        setActiveOption(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
+        menu.focus();
+      });
+
+      menu.addEventListener('click', (event) => {
+        const option = event.target.closest('[role="option"]');
+        if (option) choose(option);
+      });
+
+      menu.addEventListener('keydown', (event) => {
+        const optionElements = getOptionElements();
+        const activeIndex = optionElements.findIndex((option) => option.id === menu.getAttribute('aria-activedescendant'));
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close(true);
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          setActiveOption(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          setActiveOption(event.key === 'Home' ? 0 : optionElements.length - 1);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          const option = optionElements[activeIndex];
+          if (option) choose(option);
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!wrapper.contains(event.target)) close();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab' && trigger.getAttribute('aria-expanded') === 'true') close();
+      });
+
+      return {
+        setOptions,
+        setValue,
+        get value() {
+          return selectedValue;
+        },
+      };
+    }
+
+    const repairStatusOptions = [
+      { value: 'all', label: 'ทั้งหมด' },
+      { value: 'received', label: 'รับเครื่องแล้ว' },
+      { value: 'diagnosing', label: 'กำลังตรวจเช็ก' },
+      { value: 'waiting_quote', label: 'รออนุมัติราคา' },
+      { value: 'waiting_parts', label: 'รออะไหล่' },
+      { value: 'repairing', label: 'กำลังซ่อม' },
+      { value: 'completed', label: 'ซ่อมเสร็จแล้ว' },
+      { value: 'delivered', label: 'ส่งมอบแล้ว' },
+      { value: 'cancelled', label: 'ยกเลิก' },
+    ];
+
+    const repairStatusDropdown = createCustomDropdown({
+      trigger: document.getElementById('repair-status-trigger'),
+      wrapper: document.getElementById('repair-status-tabs'),
+      menu: document.getElementById('repair-status-options'),
+      valueElement: document.getElementById('repair-status-value'),
+      onSelect: (value) => {
+        currentStatusFilter = value;
+        loadRepairs(true);
+      },
+    });
+    repairStatusDropdown.setOptions(repairStatusOptions, 'all');
+
+    const detailStatusDropdown = createCustomDropdown({
+      trigger: document.getElementById('detail-status-select'),
+      wrapper: document.getElementById('detail-status-dropdown-wrap'),
+      menu: document.getElementById('detail-status-options'),
+      valueElement: document.getElementById('detail-status-value'),
+      onSelect: () => {},
+    });
+    detailStatusDropdown.setOptions(repairStatusOptions.filter((option) => option.value !== 'all'), 'received');
 
     const techNameInput = document.getElementById('detail-technician-name');
     const techIdInput = document.getElementById('detail-technician-id');
@@ -722,8 +1001,11 @@
       const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
       if (currentPage > totalPages) currentPage = totalPages;
 
-      document.getElementById('repair-page-info').textContent =
-        `หน้า ${currentPage} / ${totalPages} (${totalItems} งาน)`;
+      const startItem = totalItems ? (currentPage - 1) * pageSize + 1 : 0;
+      const endItem = Math.min(currentPage * pageSize, totalItems);
+      document.getElementById('repair-page-info').textContent = totalItems
+        ? `แสดง ${startItem}-${endItem} จากทั้งหมด ${totalItems} รายการ (หน้า ${currentPage}/${totalPages})`
+        : 'แสดง 0 รายการ';
 
       const btnsEl = document.getElementById('repair-page-buttons');
       if (totalItems === 0) {
@@ -731,31 +1013,28 @@
         return;
       }
 
-      let html = `
-        <button type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}
-          class="page-btn px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-40 hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed">‹</button>
-      `;
-
-      for (let p = 1; p <= totalPages; p++) {
-        if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
-          const activeCls = p === currentPage
-            ? 'bg-blue-600 text-white border-blue-500 font-bold'
-            : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-700';
-          html += `
-            <button type="button" data-page="${p}"
-              class="page-btn px-2.5 py-1 rounded border ${activeCls} cursor-pointer">${p}</button>
-          `;
-        } else if (Math.abs(p - currentPage) === 2) {
-          html += `<span class="px-1 text-slate-500">...</span>`;
-        }
+      const pages = [];
+      if (totalPages <= 7) {
+        for (let page = 1; page <= totalPages; page += 1) pages.push(page);
+      } else {
+        pages.push(1);
+        const start = Math.max(2, currentPage - 1);
+        const end = Math.min(totalPages - 1, currentPage + 1);
+        if (start > 2) pages.push('...');
+        for (let page = start; page <= end; page += 1) pages.push(page);
+        if (end < totalPages - 1) pages.push('...');
+        pages.push(totalPages);
       }
+      const pageButtons = pages.map((page) => page === '...'
+        ? '<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>'
+        : `<button type="button" data-page="${page}" aria-current="${page === currentPage ? 'page' : 'false'}" class="page-btn ${page === currentPage ? 'bg-blue-600' : ''}">${page}</button>`
+      ).join('');
 
-      html += `
-        <button type="button" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}
-          class="page-btn px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-40 hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed">›</button>
+      btnsEl.innerHTML = `
+        <button type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} class="page-btn">ก่อนหน้า</button>
+        ${pageButtons}
+        <button type="button" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} class="page-btn">ถัดไป</button>
       `;
-
-      btnsEl.innerHTML = html;
     }
 
     function renderRepairListPage() {
@@ -779,7 +1058,7 @@
         const techLabel = r.technician_name || r.staff_name || '';
 
         return `
-          <div data-id="${r.repair_id}" class="repair-card bg-slate-900 ${isSelected ? 'border-2 border-blue-500 shadow-md' : 'border border-slate-700/70 hover:border-slate-500'} rounded-xl p-3 cursor-pointer transition">
+          <div data-id="${r.repair_id}" role="button" tabindex="0" aria-pressed="${isSelected}" class="repair-card bg-slate-900 ${isSelected ? 'border-2 border-blue-500 shadow-md' : 'border border-slate-700/70 hover:border-slate-500'} rounded-xl p-3 cursor-pointer transition">
             <div class="flex items-center justify-between gap-1">
               <span class="text-xs font-mono text-blue-400 font-bold">#${r.repair_no}</span>
               <span class="px-2 py-0.5 text-[10px] font-semibold rounded ${st.cls}">${st.text}</span>
@@ -841,10 +1120,11 @@
       document.getElementById('repair-list-container').scrollTop = 0;
     });
 
-    async function loadRepairDetail(repairId) {
+    async function loadRepairDetail(repairId, openMobileModal = false) {
       openRepairEditModalBtn.disabled = true;
       const res = await fetch(`/api/repairs/${repairId}`);
       const data = await res.json();
+      if (Number(repairId) !== Number(activeRepairId)) return;
       if (!data.success) return;
 
       const r = data.repair;
@@ -878,7 +1158,7 @@
       document.getElementById('detail-symptom').textContent = r.symptom_reported;
       document.getElementById('detail-estimated-cost').textContent = formatBaht(r.estimated_cost);
 
-      document.getElementById('detail-status-select').value = r.status;
+      detailStatusDropdown.setValue(r.status);
       document.getElementById('detail-labor-input').value = Number(r.labor_cost);
       document.getElementById('detail-diagnosis-input').value = r.diagnosis_detail || '';
 
@@ -902,6 +1182,7 @@
       }
 
       recalculateDetailTotal();
+      if (openMobileModal) openRepairDetailModal();
     }
 
     function openRepairEditModal() {
@@ -936,6 +1217,11 @@
     editRepairModal.addEventListener('click', (e) => {
       if (e.target === editRepairModal) closeRepairEditModal();
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !editRepairModal.classList.contains('hidden')) {
+        closeRepairEditModal();
+      }
+    });
 
     function recalculateDetailTotal() {
       if (!activeRepairObj) return;
@@ -955,20 +1241,15 @@
       if (!card) return;
       activeRepairId = Number(card.dataset.id);
       renderRepairListPage();
-      loadRepairDetail(activeRepairId);
+      loadRepairDetail(activeRepairId, true);
     });
 
-    document.getElementById('repair-status-tabs').addEventListener('click', (e) => {
-      const tab = e.target.closest('.rep-tab');
-      if (!tab) return;
-      currentStatusFilter = tab.dataset.st;
-      document.querySelectorAll('.rep-tab').forEach((t) => {
-        t.classList.remove('bg-blue-600', 'text-white', 'border-blue-500');
-        t.classList.add('bg-slate-900', 'text-slate-300', 'border-slate-700');
-      });
-      tab.classList.remove('bg-slate-900', 'text-slate-300', 'border-slate-700');
-      tab.classList.add('bg-blue-600', 'text-white', 'border-blue-500');
-      loadRepairs(true);
+    document.getElementById('repair-list-container').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.repair-card');
+      if (!card) return;
+      e.preventDefault();
+      card.click();
     });
 
     document.getElementById('repair-search-input').addEventListener('input', () => loadRepairs(true));
@@ -996,11 +1277,12 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!data.success) return alert(data.message);
+      if (!data.success) return window.showAppToast(data.message, 'error');
 
-      alert(data.message);
       e.target.reset();
       cusIdInput.value = '';
+      closeCreateRepairModal();
+      window.showAppToast(data.message, 'success');
       activeRepairId = data.repair_id;
       currentPage = 1;
       loadRepairs();
@@ -1009,7 +1291,7 @@
 
     editRepairForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!activeRepairId) return alert('กรุณาเลือกใบงานซ่อมก่อน');
+      if (!activeRepairId) return window.showAppToast('กรุณาเลือกใบงานซ่อมก่อน', 'warning');
 
       const saveButton = document.getElementById('save-repair-edit-btn');
       saveButton.disabled = true;
@@ -1035,17 +1317,17 @@
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
-          return alert(data.message || 'ไม่สามารถบันทึกข้อมูลใบงานได้');
+          return window.showAppToast(data.message || 'ไม่สามารถบันทึกข้อมูลใบงานได้', 'error');
         }
 
         closeRepairEditModal();
-        alert(data.message);
+        window.showAppToast(data.message, 'success');
         await loadCustomerSuggestions();
         await loadRepairs();
         await loadRepairDetail(activeRepairId);
       } catch (error) {
         console.error('Update repair details error:', error);
-        alert('เกิดข้อผิดพลาดในการบันทึกข้อมูลใบงาน');
+        window.showAppToast('เกิดข้อผิดพลาดในการบันทึกข้อมูลใบงาน', 'error');
       } finally {
         saveButton.disabled = false;
       }
@@ -1053,7 +1335,7 @@
 
     // บันทึกอัปเดตใบงาน
     document.getElementById('save-repair-update-btn').addEventListener('click', async () => {
-      if (!activeRepairId) return alert('กรุณาเลือกใบงานซ่อมก่อน');
+      if (!activeRepairId) return window.showAppToast('กรุณาเลือกใบงานซ่อมก่อน', 'warning');
       const techName = techNameInput.value.trim();
       const matchedTech = technicianOptions.find((t) => t.name.toLowerCase() === techName.toLowerCase());
       const techId = techIdInput.value
@@ -1063,7 +1345,7 @@
       const payload = {
         technician_id: techId,
         technician_name: techName || null,
-        status: document.getElementById('detail-status-select').value,
+        status: detailStatusDropdown.value,
         labor_cost: Number(document.getElementById('detail-labor-input').value) || 0,
         diagnosis_detail: document.getElementById('detail-diagnosis-input').value,
       };
@@ -1074,7 +1356,7 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      alert(data.message);
+      window.showAppToast(data.message, data.success ? 'success' : 'error');
       if (techName) {
         mergeTechnicianOptions([{ id: techId, name: techName }]);
       }
@@ -1083,7 +1365,7 @@
 
     // ส่งคิดเงินไปหน้า POS
     document.getElementById('send-to-pos-btn').addEventListener('click', () => {
-      if (!activeRepairObj) return alert('กรุณาเลือกใบงานซ่อมก่อน');
+      if (!activeRepairObj) return window.showAppToast('กรุณาเลือกใบงานซ่อมก่อน', 'warning');
       window.location.href = `./products.html?repair_no=${encodeURIComponent(activeRepairObj.repair_no)}`;
     });
 
@@ -1091,7 +1373,11 @@
     document.getElementById('detail-parts-list').addEventListener('click', async (e) => {
       const btn = e.target.closest('.del-repair-part-btn');
       if (!btn || !activeRepairId) return;
-      if (!confirm('ต้องการยกเลิกรายการอะไหล่นี้และคืนสต็อกใช่หรือไม่?')) return;
+      if (!(await window.showAppConfirm('ต้องการยกเลิกรายการอะไหล่นี้และคืนสต็อกใช่หรือไม่?', {
+        title: 'ยืนยันการคืนอะไหล่',
+        confirmLabel: 'ยืนยันการคืน',
+        danger: true,
+      }))) return;
 
       const partId = btn.dataset.partId;
       const res = await fetch(`/api/repairs/${activeRepairId}/parts/${partId}`, { method: 'DELETE' });
@@ -1099,7 +1385,7 @@
       if (data.success) {
         loadRepairs();
       } else {
-        alert(data.message);
+        window.showAppToast(data.message, 'error');
       }
     });
 
@@ -1282,7 +1568,7 @@
     }
 
     document.getElementById('open-spare-part-modal-btn').addEventListener('click', async () => {
-      if (!activeRepairId) return alert('กรุณาเลือกใบงานซ่อมก่อนเบิกอะไหล่');
+      if (!activeRepairId) return window.showAppToast('กรุณาเลือกใบงานซ่อมก่อนเบิกอะไหล่', 'warning');
       selectedSpareItems = [];
       spareSearchInput.value = '';
       spareSelectedIdInput.value = '';
@@ -1303,9 +1589,17 @@
 
     document.getElementById('close-spare-part-modal-btn').addEventListener('click', closeSpareModal);
     document.getElementById('cancel-spare-part-btn').addEventListener('click', closeSpareModal);
+    spareModal.addEventListener('click', (e) => {
+      if (e.target === spareModal) closeSpareModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !spareModal.classList.contains('hidden')) {
+        closeSpareModal();
+      }
+    });
 
     function addSpareItemToList(item) {
-      if (!item) return alert('กรุณาเลือกรายการอะไหล่จากรายการค้นหา');
+      if (!item) return window.showAppToast('กรุณาเลือกรายการอะไหล่จากรายการค้นหา', 'warning');
       const itemId = Number(item.item_id);
       const qty = Math.max(1, Number(spareQtyInput.value) || 1);
 
@@ -1341,7 +1635,7 @@
 
     document.getElementById('spare-part-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (selectedSpareItems.length === 0) return alert('กรุณาเพิ่มรายการอะไหล่อย่างน้อย 1 รายการ');
+      if (selectedSpareItems.length === 0) return window.showAppToast('กรุณาเพิ่มรายการอะไหล่อย่างน้อย 1 รายการ', 'warning');
 
       const res = await fetch(`/api/repairs/${activeRepairId}/parts`, {
         method: 'POST',
@@ -1352,24 +1646,29 @@
         }),
       });
       const data = await res.json();
-      if (!data.success) return alert(data.message);
+      if (!data.success) return window.showAppToast(data.message, 'error');
 
-      alert(data.message);
+      window.showAppToast(data.message, 'success');
       closeSpareModal();
       loadRepairs();
     });
 
     document.getElementById('cancel-repair-btn').addEventListener('click', async () => {
       if (!activeRepairId || !activeRepairObj) {
-        return alert('กรุณาเลือกใบงานซ่อมก่อน');
+        return window.showAppToast('กรุณาเลือกใบงานซ่อมก่อน', 'warning');
       }
       if (activeRepairObj.status === 'cancelled') {
-        return alert('ใบงานนี้ถูกยกเลิกไปแล้ว');
+        return window.showAppToast('ใบงานนี้ถูกยกเลิกไปแล้ว', 'warning');
       }
 
-      const reason = prompt(
+      const reason = await window.showAppPrompt(
         `ยืนยันการยกเลิกใบงาน #${activeRepairObj.repair_no} (ระบบจะคืนอะไหล่ที่เบิกเข้าคลังอัตโนมัติ)\nระบุเหตุผลการยกเลิก:`,
-        'ลูกค้าแจ้งยกเลิกการซ่อม'
+        'ลูกค้าแจ้งยกเลิกการซ่อม',
+        {
+          title: 'ยืนยันการยกเลิกใบงาน',
+          inputLabel: 'เหตุผลการยกเลิก',
+          confirmLabel: 'ยกเลิกใบงาน',
+        }
       );
       if (reason === null) return;
 
@@ -1379,7 +1678,7 @@
         body: JSON.stringify({ reason }),
       });
       const data = await res.json();
-      alert(data.message);
+      window.showAppToast(data.message, data.success ? 'success' : 'error');
       if (data.success) await loadRepairs();
     });
 

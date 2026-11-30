@@ -11,54 +11,82 @@
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <span class="px-3 py-1 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-300">
-        ใบงานซ่อมเสร็จและส่งมอบทั้งหมด: <strong id="total-warranty-badge" class="text-white">0 รายการ</strong>
-      </span>
+  <main class="pos-page warranty-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="pos-page-kicker">บริการหลังการขาย</p>
+        <h1>การรับประกัน</h1>
+        <p>ติดตามการส่งมอบ ระยะเวลาคุ้มครอง และจัดการใบเคลม</p>
+      </div>
+      <div class="pos-page-badge"><span></span>ระบบรับประกัน</div>
+    </header>
+
+    <div class="dashboard-kpi-grid warranty-status-grid" role="group" aria-label="ตัวกรองสถานะการรับประกัน">
+      <button type="button" data-status="all" aria-pressed="true" class="dashboard-panel dashboard-kpi-card warranty-status-tab is-active">
+        <span class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">ทั้งหมด</span>
+          <span class="dashboard-kpi-icon" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+          </span>
+        </span>
+        <span class="dashboard-kpi-value"><span id="count-all">0</span><span class="dashboard-kpi-unit">รายการ</span></span>
+      </button>
+
+      <button type="button" data-status="pending" aria-pressed="false" class="dashboard-panel dashboard-kpi-card warranty-status-tab">
+        <span class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">รอส่งมอบ</span>
+          <span class="dashboard-kpi-icon" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </span>
+        </span>
+        <span class="dashboard-kpi-value"><span id="count-pending">0</span><span class="dashboard-kpi-unit">รายการ</span></span>
+      </button>
+
+      <button type="button" data-status="active" aria-pressed="false" class="dashboard-panel dashboard-kpi-card warranty-status-tab">
+        <span class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">อยู่ในประกัน</span>
+          <span class="dashboard-kpi-icon" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6-1c0 5-3.4 9.5-9 11-5.6-1.5-9-6-9-11V5l9-3 9 3v4z" /></svg>
+          </span>
+        </span>
+        <span class="dashboard-kpi-value"><span id="count-active">0</span><span class="dashboard-kpi-unit">รายการ</span></span>
+      </button>
+
+      <button type="button" data-status="expired" aria-pressed="false" class="dashboard-panel dashboard-kpi-card warranty-status-tab">
+        <span class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">หมดประกัน</span>
+          <span class="dashboard-kpi-icon" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M10.3 3.9L1.8 18.6A1.6 1.6 0 003.2 21h17.6a1.6 1.6 0 001.4-2.4L13.7 3.9a1.9 1.9 0 00-3.4 0z" /></svg>
+          </span>
+        </span>
+        <span class="dashboard-kpi-value"><span id="count-expired">0</span><span class="dashboard-kpi-unit">รายการ</span></span>
+      </button>
     </div>
 
-    <!-- แถวสถานะการรับประกัน -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <button type="button" data-status="all" class="warranty-tab bg-blue-600 text-white p-3.5 rounded-xl text-left border border-blue-500 shadow-sm transition cursor-pointer">
-        <p class="text-xs font-medium text-blue-100">ทั้งหมด</p>
-        <p class="text-lg font-bold mt-0.5"><span id="count-all">0</span> <span class="text-xs font-normal">รายการ</span></p>
-      </button>
+    <section class="pos-panel warranty-panel">
+      <div class="pos-section-heading warranty-panel-heading">
+        <div>
+          <h2>รายการรับประกัน</h2>
+          <p>ค้นหาและจัดการสถานะการรับประกันของแต่ละใบงาน</p>
+        </div>
+        <span id="total-warranty-badge" class="pos-section-tag">0 รายการ</span>
+      </div>
 
-      <button type="button" data-status="pending" class="warranty-tab bg-slate-800 hover:bg-slate-700/80 text-slate-200 p-3.5 rounded-xl text-left border border-slate-700/80 transition cursor-pointer">
-        <p class="text-xs font-medium text-amber-400">ยังไม่ส่งมอบ (รอรับเครื่อง)</p>
-        <p class="text-lg font-bold mt-0.5"><span id="count-pending">0</span> <span class="text-xs font-normal text-slate-400">รายการ</span></p>
-      </button>
-
-      <button type="button" data-status="active" class="warranty-tab bg-slate-800 hover:bg-slate-700/80 text-slate-200 p-3.5 rounded-xl text-left border border-slate-700/80 transition cursor-pointer">
-        <p class="text-xs font-medium text-emerald-400">ส่งมอบแล้ว (อยู่ในประกัน)</p>
-        <p class="text-lg font-bold mt-0.5"><span id="count-active">0</span> <span class="text-xs font-normal text-slate-400">รายการ</span></p>
-      </button>
-
-      <button type="button" data-status="expired" class="warranty-tab bg-slate-800 hover:bg-slate-700/80 text-slate-200 p-3.5 rounded-xl text-left border border-slate-700/80 transition cursor-pointer">
-        <p class="text-xs font-medium text-rose-400">หมดประกันแล้ว</p>
-        <p class="text-lg font-bold mt-0.5"><span id="count-expired">0</span> <span class="text-xs font-normal text-slate-400">รายการ</span></p>
-      </button>
-    </div>
-
-    <!-- ช่องค้นหา -->
-    <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
-      <div class="relative">
-        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div class="warranty-toolbar">
+        <label class="sr-only" for="quick-search-input">ค้นหารายการรับประกัน</label>
+        <div class="pos-search-field">
+          <svg class="pos-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-        </span>
-        <input id="quick-search-input" type="text" placeholder="ค้นหาจากเลขที่ใบงาน, ชื่อลูกค้า, เบอร์โทร, S/N หรือรุ่นอุปกรณ์..." class="w-full bg-slate-900 border border-slate-700 text-white placeholder-slate-400 text-xs rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-blue-500 transition">
+          <input id="quick-search-input" type="search" placeholder="เลขที่ใบงาน, ชื่อลูกค้า, เบอร์โทร, S/N หรือรุ่นอุปกรณ์...">
+        </div>
+        <span class="pos-section-tag">ค้นหาในใบงานซ่อม</span>
       </div>
-    </div>
 
-    <!-- ตารางแสดงข้อมูลใบงานรับประกัน -->
-    <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl shadow-xl overflow-hidden">
-      <div class="overflow-x-auto w-full">
-        <table class="w-full min-w-[950px] text-left border-collapse">
+      <div class="warranty-table-wrap">
+        <table class="warranty-table">
           <thead>
-            <tr class="bg-slate-900/80 border-b border-slate-700 text-slate-400 text-xs font-semibold uppercase tracking-wider whitespace-nowrap">
+            <tr>
               <th class="p-4">เลขที่ใบงาน / วันที่</th>
               <th class="p-4">ข้อมูลลูกค้า & อุปกรณ์</th>
               <th class="p-4">อาการเสีย & งานที่ซ่อม</th>
@@ -67,18 +95,17 @@
               <th class="p-4 text-right">จัดการ</th>
             </tr>
           </thead>
-          <tbody id="warranty-tbody" class="divide-y divide-slate-700/60 text-xs">
+          <tbody id="warranty-tbody">
             <tr><td colspan="6" class="p-8 text-center text-slate-400">กำลังโหลดข้อมูลการรับประกัน...</td></tr>
           </tbody>
         </table>
       </div>
 
-      <!-- แถบแสดงจำนวนรายการและปุ่มเปลี่ยนหน้า (10 รายการ/หน้า) -->
-      <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-900/50 border-t border-slate-700/70 text-xs">
+      <div class="pos-products-footer warranty-footer flex-wrap">
         <span id="warranty-page-info" class="text-slate-400">แสดง 0 รายการ</span>
-        <div id="warranty-pagination" class="flex items-center gap-1.5"></div>
+        <div id="warranty-pagination" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
-    </div>
+    </section>
   </main>
 
   <script>
@@ -133,18 +160,22 @@
     }
 
     function renderPagination(totalItems, totalPages) {
-      if (totalItems === 0 || totalPages <= 1) {
+      if (totalItems === 0) {
         paginationEl.innerHTML = '';
         return;
       }
 
       const pages = [];
-      for (let p = 1; p <= totalPages; p++) {
-        if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
-          pages.push(p);
-        } else if (pages[pages.length - 1] !== '...') {
-          pages.push('...');
-        }
+      if (totalPages <= 7) {
+        for (let page = 1; page <= totalPages; page += 1) pages.push(page);
+      } else {
+        pages.push(1);
+        const start = Math.max(2, currentPage - 1);
+        const end = Math.min(totalPages - 1, currentPage + 1);
+        if (start > 2) pages.push('...');
+        for (let page = start; page <= end; page += 1) pages.push(page);
+        if (end < totalPages - 1) pages.push('...');
+        pages.push(totalPages);
       }
 
       const prevDisabled = currentPage <= 1;
@@ -155,8 +186,8 @@
           ก่อนหน้า
         </button>
         ${pages.map((p) => p === '...'
-          ? `<span class="px-1.5 text-slate-500">...</span>`
-          : `<button type="button" data-page="${p}" class="page-btn min-w-[30px] px-2.5 py-1 rounded-lg font-semibold border ${p === currentPage ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer'} transition">${p}</button>`
+          ? `<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>`
+          : `<button type="button" data-page="${p}" aria-current="${p === currentPage ? 'page' : 'false'}" class="page-btn ${p === currentPage ? 'bg-blue-600' : ''}">${p}</button>`
         ).join('')}
         <button type="button" data-page="${currentPage + 1}" ${nextDisabled ? 'disabled' : ''} class="page-btn px-3 py-1 rounded-lg border ${nextDisabled ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer'} transition">
           ถัดไป
@@ -176,9 +207,9 @@
       const startIdx = (currentPage - 1) * pageSize;
       const endIdx = startIdx + items.length;
 
-      pageInfoEl.textContent = totalItems > pageSize
-        ? `แสดง ${startIdx + 1}-${endIdx} จาก ${totalItems} รายการ (หน้า ${currentPage}/${totalPages})`
-        : `แสดงทั้งหมด ${totalItems} รายการ`;
+      pageInfoEl.textContent = totalItems
+        ? `แสดง ${startIdx + 1}-${endIdx} จากทั้งหมด ${totalItems} รายการ (หน้า ${currentPage}/${totalPages})`
+        : 'แสดง 0 รายการ';
 
       tbody.innerHTML = items.map((w) => {
         const cls = classifyWarranty(w);
@@ -206,7 +237,7 @@
         return `
           <tr class="hover:bg-slate-700/40 transition">
             <td class="p-4 whitespace-nowrap">
-              <span class="font-mono font-bold text-blue-400">#${w.repair_no}</span>
+              <span class="warranty-number">#${w.repair_no}</span>
               <p class="text-slate-400 text-[11px] mt-0.5">${dateLabel}</p>
             </td>
             <td class="p-4 whitespace-nowrap">
@@ -236,18 +267,14 @@
       loadWarranties();
     });
 
-    document.querySelectorAll('.warranty-tab').forEach((tab) => {
+    document.querySelectorAll('.warranty-status-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
         selectedStatus = tab.dataset.status;
         currentPage = 1;
-        document.querySelectorAll('.warranty-tab').forEach((t) => {
+        document.querySelectorAll('.warranty-status-tab').forEach((t) => {
           const active = t.dataset.status === selectedStatus;
-          t.classList.toggle('bg-blue-600', active);
-          t.classList.toggle('text-white', active);
-          t.classList.toggle('border-blue-500', active);
-          t.classList.toggle('bg-slate-800', !active);
-          t.classList.toggle('text-slate-200', !active);
-          t.classList.toggle('border-slate-700/80', !active);
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-pressed', String(active));
         });
         loadWarranties();
       });
@@ -264,17 +291,28 @@
     document.getElementById('warranty-tbody').addEventListener('click', async (e) => {
       const deliverBtn = e.target.closest('.deliver-btn');
       if (deliverBtn) {
-        if (!confirm('ยืนยันการส่งมอบเครื่องให้ลูกค้าและเริ่มนับวันรับประกัน?')) return;
+        if (!(await window.showAppConfirm('ยืนยันการส่งมอบเครื่องให้ลูกค้าและเริ่มนับวันรับประกัน?', {
+          title: 'ยืนยันการส่งมอบเครื่อง',
+          confirmLabel: 'ยืนยันการส่งมอบ',
+        }))) return;
         const res = await fetch(`/api/warranties/${deliverBtn.dataset.id}/deliver`, { method: 'POST' });
         const data = await res.json();
-        alert(data.message);
+        window.showAppToast(data.message, data.success ? 'success' : 'error');
         loadWarranties();
         return;
       }
 
       const claimBtn = e.target.closest('.claim-btn');
       if (claimBtn) {
-        const reason = prompt(`ระบุอาการเสียสำหรับเปิดใบเคลมของ ${claimBtn.dataset.no}:`, 'อาการเดิมกลับมาเป็นซ้ำ');
+        const reason = await window.showAppPrompt(
+          `ระบุอาการเสียสำหรับเปิดใบเคลมของ ${claimBtn.dataset.no}:`,
+          'อาการเดิมกลับมาเป็นซ้ำ',
+          {
+            title: 'เปิดใบเคลมสินค้า',
+            inputLabel: 'อาการเสีย',
+            confirmLabel: 'เปิดใบเคลม',
+          }
+        );
         if (reason === null) return;
         const res = await fetch(`/api/warranties/${claimBtn.dataset.id}/claim`, {
           method: 'POST',
@@ -282,8 +320,12 @@
           body: JSON.stringify({ symptom_reported: reason }),
         });
         const data = await res.json();
-        alert(data.message);
-        if (data.success) window.location.href = './repair.html';
+        window.showAppToast(data.message, data.success ? 'success' : 'error');
+        if (data.success) {
+          window.setTimeout(() => {
+            window.location.href = './repair.html';
+          }, 1800);
+        }
       }
     });
 
