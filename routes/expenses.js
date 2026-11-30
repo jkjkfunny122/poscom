@@ -19,6 +19,168 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
   }
 
+  function addOneMonth(value) {
+    const [year, month, day] = value.split('-').map(Number);
+    const nextMonth = new Date(Date.UTC(year, month, 1));
+    const lastDay = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth() + 1, 0)).getUTCDate();
+    const maxDay = Math.min(day, lastDay);
+    return `${nextMonth.getUTCFullYear()}-${String(nextMonth.getUTCMonth() + 1).padStart(2, '0')}-${String(maxDay).padStart(2, '0')}`;
+  }
+
+  router.get('/api/finance/movements', requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const legacyDate = String(req.query.date || '');
+      const dateFrom = String(req.query.date_from || legacyDate);
+      const dateTo = String(req.query.date_to || legacyDate);
+      if (!isValidDate(dateFrom) || !isValidDate(dateTo)) {
+        return res.status(400).json({ success: false, message: 'วันที่ไม่ถูกต้อง' });
+      }
+      if (dateFrom > dateTo) {
+        return res.status(400).json({ success: false, message: 'วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด' });
+      }
+      if (dateTo > addOneMonth(dateFrom)) {
+        return res.status(400).json({ success: false, message: 'เลือกช่วงวันที่ได้ไม่เกิน 1 เดือน' });
+      }
+
+      const movementTypes = ['income', 'expense'];
+      const type = typeof req.query.type === 'string' ? req.query.type : '';
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const exportAll = req.query.export === '1';
+      if (type && !movementTypes.includes(type)) {
+        return res.status(400).json({ success: false, message: 'ประเภทการเคลื่อนไหวไม่ถูกต้อง' });
+      }
+      if (search.length > 100) {
+        return res.status(400).json({ success: false, message: 'คำค้นหาต้องมีความยาวไม่เกิน 100 ตัวอักษร' });
+      }
+
+      const dateFromStart = `${dateFrom} 00:00:00`;
+      const movementUnion = `(
+        SELECT _utf8mb4'income' COLLATE utf8mb4_unicode_ci AS type,
+               s.sale_date AS created_at,
+               s.invoice_no COLLATE utf8mb4_unicode_ci AS reference_no,
+               COALESCE(s.note, _utf8mb4'ยอดขายจากหน้าร้าน' COLLATE utf8mb4_unicode_ci)
+                 COLLATE utf8mb4_unicode_ci AS description,
+               s.grand_total AS amount,
+               CAST(s.payment_method AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS payment_method,
+               st.full_name COLLATE utf8mb4_unicode_ci AS staff_name,
+               CAST(NULL AS UNSIGNED) AS expense_id,
+               CAST(NULL AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS updated_by_name,
+               CAST(NULL AS DATETIME) AS updated_at
+        FROM sales s
+        LEFT JOIN staff st ON st.staff_id = s.staff_id
+        WHERE s.sale_status = 'completed'
+          AND s.sale_date >= ? AND s.sale_date < DATE_ADD(?, INTERVAL 1 DAY)
+        UNION ALL
+        SELECT _utf8mb4'expense' COLLATE utf8mb4_unicode_ci AS type,
+               e.created_at,
+               CONCAT(_utf8mb4'EXP-' COLLATE utf8mb4_unicode_ci, e.expense_id)
+                 COLLATE utf8mb4_unicode_ci AS reference_no,
+               e.reason COLLATE utf8mb4_unicode_ci AS description,
+               e.amount,
+               CAST(NULL AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS payment_method,
+               creator.full_name COLLATE utf8mb4_unicode_ci AS staff_name,
+               e.expense_id,
+               editor.full_name COLLATE utf8mb4_unicode_ci AS updated_by_name,
+               e.updated_at
+        FROM expense_entries e
+        JOIN staff creator ON creator.staff_id = e.created_by
+        LEFT JOIN staff editor ON editor.staff_id = e.updated_by
+        WHERE e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)
+      )`;
+      const filters = [];
+      const filterParams = [];
+      if (type) {
+        filters.push('type = ?');
+        filterParams.push(type);
+      }
+      if (search) {
+        filters.push(`(
+          reference_no LIKE ? OR description LIKE ? OR staff_name LIKE ? OR payment_method LIKE ?
+          OR CASE WHEN type = _utf8mb4'income' COLLATE utf8mb4_unicode_ci
+                  THEN _utf8mb4'รายรับ / ขาย' COLLATE utf8mb4_unicode_ci
+                  ELSE _utf8mb4'รายจ่าย' COLLATE utf8mb4_unicode_ci END LIKE ?
+        )`);
+        const keyword = `%${search}%`;
+        filterParams.push(keyword, keyword, keyword, keyword, keyword);
+      }
+      const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+      const dateParams = [dateFromStart, dateTo, dateFromStart, dateTo];
+      const [[filteredCount]] = await pool.query(
+        `SELECT COUNT(*) AS total_items
+         FROM ${movementUnion} finance_movement
+         ${whereClause}`,
+        [...dateParams, ...filterParams]
+      );
+
+      const pageSize = 20;
+      const totalItems = Number(filteredCount.total_items || 0);
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const page = Math.min(requestedPage, totalPages);
+      const offset = (page - 1) * pageSize;
+      const paginationSql = exportAll ? '' : 'LIMIT ? OFFSET ?';
+      const movementsParams = exportAll
+        ? [...dateParams, ...filterParams]
+        : [...dateParams, ...filterParams, pageSize, offset];
+      const [movements] = await pool.query(
+        `SELECT type, created_at, reference_no, description, amount, payment_method,
+                staff_name, expense_id, updated_by_name, updated_at
+         FROM ${movementUnion} finance_movement
+         ${whereClause}
+         ORDER BY created_at DESC, reference_no DESC
+         ${paginationSql}`,
+        movementsParams
+      );
+      const [[summary]] = await pool.query(
+        `SELECT
+           (SELECT COALESCE(SUM(s.grand_total), 0)
+            FROM sales s
+            WHERE s.sale_status = 'completed'
+              AND s.sale_date >= ? AND s.sale_date < DATE_ADD(?, INTERVAL 1 DAY)) AS revenue_amount,
+           (SELECT COUNT(*)
+            FROM sales s
+            WHERE s.sale_status = 'completed'
+              AND s.sale_date >= ? AND s.sale_date < DATE_ADD(?, INTERVAL 1 DAY)) AS revenue_count,
+           (SELECT COALESCE(SUM(e.amount), 0)
+            FROM expense_entries e
+            WHERE e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)) AS expense_amount,
+           (SELECT COUNT(*)
+            FROM expense_entries e
+            WHERE e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)) AS expense_count`,
+        [
+          dateFromStart, dateTo,
+          dateFromStart, dateTo,
+          dateFromStart, dateTo,
+          dateFromStart, dateTo,
+        ]
+      );
+
+      const revenueAmount = Number(summary.revenue_amount || 0);
+      const expenseAmount = Number(summary.expense_amount || 0);
+      return res.json({
+        success: true,
+        movements,
+        summary: {
+          revenue_amount: revenueAmount,
+          revenue_count: Number(summary.revenue_count || 0),
+          expense_amount: expenseAmount,
+          expense_count: Number(summary.expense_count || 0),
+          net_amount: revenueAmount - expenseAmount,
+          movement_count: Number(summary.revenue_count || 0) + Number(summary.expense_count || 0),
+        },
+        pagination: {
+          page: exportAll ? 1 : page,
+          page_size: exportAll ? movements.length : pageSize,
+          total_items: totalItems,
+          total_pages: exportAll ? 1 : totalPages,
+        },
+      });
+    } catch (err) {
+      console.error('GET /api/finance/movements error:', err);
+      return res.status(500).json({ success: false, message: 'ไม่สามารถโหลดรายการเคลื่อนไหวทางการเงินได้' });
+    }
+  });
+
   function getEntryInput(body) {
     const amount = parseAmount(body?.amount);
     const reason = String(body?.reason || '').trim();

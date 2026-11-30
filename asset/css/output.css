@@ -334,6 +334,9 @@
   .mt-1 {
     margin-top: var(--spacing);
   }
+  .mt-1\.5 {
+    margin-top: calc(var(--spacing) * 1.5);
+  }
   .mt-2 {
     margin-top: calc(var(--spacing) * 2);
   }
@@ -547,6 +550,9 @@
   .min-w-0 {
     min-width: 0px;
   }
+  .min-w-16 {
+    min-width: calc(var(--spacing) * 16);
+  }
   .min-w-48 {
     min-width: calc(var(--spacing) * 48);
   }
@@ -568,11 +574,11 @@
   .min-w-\[650px\] {
     min-width: 650px;
   }
-  .min-w-\[700px\] {
-    min-width: 700px;
-  }
   .min-w-\[780px\] {
     min-width: 780px;
+  }
+  .min-w-\[900px\] {
+    min-width: 900px;
   }
   .min-w-\[950px\] {
     min-width: 950px;
@@ -1003,6 +1009,9 @@
   }
   .bg-emerald-600 {
     background-color: var(--color-emerald-600);
+  }
+  .bg-emerald-700 {
+    background-color: var(--color-emerald-700);
   }
   .bg-emerald-950 {
     background-color: var(--color-emerald-950);
@@ -1621,6 +1630,9 @@
     .hover\:bg-emerald-500:hover {
       background-color: var(--color-emerald-500);
     }
+    .hover\:bg-emerald-600:hover {
+      background-color: var(--color-emerald-600);
+    }
     .hover\:bg-indigo-500:hover {
       background-color: var(--color-indigo-500);
     }
@@ -1854,6 +1866,11 @@
     }
     .lg\:px-8 {
       padding-inline: calc(var(--spacing) * 8);
+    }
+  }
+  @media (width >= 80rem) {
+    .xl\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 }

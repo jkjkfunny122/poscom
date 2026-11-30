@@ -237,8 +237,8 @@ DELIMITER ;;
       ) - `discount_amount`
   WHERE `repair_id` = NEW.repair_id;
 
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `note`)
-  SELECT NEW.item_id, 'out_repair', -NEW.qty, r.repair_no, 'เบิกอะไหล่สำหรับงานซ่อม'
+  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
+  SELECT NEW.item_id, 'out_repair', -NEW.qty, r.repair_no, @stock_movement_staff_id, 'เบิกอะไหล่สำหรับงานซ่อม'
   FROM `repair_orders` r WHERE r.repair_id = NEW.repair_id;
 END */;;
 DELIMITER ;
@@ -269,8 +269,8 @@ DELIMITER ;;
       ) - `discount_amount`
   WHERE `repair_id` = OLD.repair_id;
 
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `note`)
-  SELECT OLD.item_id, 'in_return', OLD.qty, r.repair_no, 'คืนสต็อกจากการยกเลิกรายการอะไหล่ในใบซ่อม'
+  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
+  SELECT OLD.item_id, 'in_return', OLD.qty, r.repair_no, @stock_movement_staff_id, 'คืนสต็อกจากการยกเลิกรายการอะไหล่ในใบซ่อม'
   FROM `repair_orders` r WHERE r.repair_id = OLD.repair_id;
 END */;;
 DELIMITER ;
@@ -324,13 +324,10 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
+-- Stock is deducted by the POS API; this trigger records the movement only.
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_after_sale_item_insert` AFTER INSERT ON `sale_items` FOR EACH ROW BEGIN
-  UPDATE `products_parts`
-  SET `stock_qty` = `stock_qty` - NEW.qty
-  WHERE `item_id` = NEW.item_id;
-
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `note`)
-  SELECT NEW.item_id, 'out_sale', -NEW.qty, s.invoice_no, 'ตัดสต็อกจากการขายหน้าร้าน'
+  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
+  SELECT NEW.item_id, 'out_sale', -NEW.qty, s.invoice_no, s.staff_id, 'ตัดสต็อกจากการขายหน้าร้าน'
   FROM `sales` s WHERE s.sale_id = NEW.sale_id;
 END */;;
 DELIMITER ;

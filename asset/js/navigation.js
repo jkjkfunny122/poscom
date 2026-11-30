@@ -4,6 +4,7 @@
     { href: '/public/repair.html', label: 'งานซ่อม' },
     { href: '/public/warranty.html', label: 'การรับประกัน' },
     { href: '/public/inventory.html', label: 'คลังสินค้า' },
+    { href: '/public/stock-movements.html', label: 'ประวัติสต็อก' },
     { href: '/public/customers.html', label: 'ข้อมูลสมาชิก' },
   ];
   const adminStartLinks = [{ href: '/public/index.html', label: 'แดชบอร์ด' }];

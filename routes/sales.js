@@ -213,6 +213,16 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         saleId = saleRes.insertId;
 
         for (const vItem of validatedItems) {
+          const [stockResult] = await conn.query(
+            `UPDATE products_parts
+             SET stock_qty = stock_qty - ?
+             WHERE item_id = ? AND stock_qty >= ?`,
+            [vItem.qty, vItem.item_id, vItem.qty]
+          );
+          if (stockResult.affectedRows !== 1) {
+            throw new Error(`สินค้า ID ${vItem.item_id} มีในคลังไม่เพียงพอ`);
+          }
+
           const expireExpr = vItem.warranty_days > 0 ? `DATE_ADD(NOW(), INTERVAL ${vItem.warranty_days} DAY)` : 'NULL';
           await conn.query(
             `INSERT INTO sale_items (sale_id, item_id, qty, unit_cost, unit_price, serial_number, warranty_days, warranty_expire_at)

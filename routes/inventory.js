@@ -114,6 +114,99 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
+  router.get('/api/inventory/movements', requireAuth, async (req, res) => {
+    try {
+      const movementTypes = ['in_purchase', 'out_sale', 'out_repair', 'in_return', 'adjust'];
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const movementType = typeof req.query.type === 'string' ? req.query.type : '';
+      const dateFrom = typeof req.query.date_from === 'string' ? req.query.date_from : '';
+      const dateTo = typeof req.query.date_to === 'string' ? req.query.date_to : '';
+
+      const isValidDate = (value) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const parsed = new Date(`${value}T00:00:00.000Z`);
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
+
+      if (movementType && !movementTypes.includes(movementType)) {
+        return res.status(400).json({ success: false, message: 'ประเภทการเคลื่อนไหวไม่ถูกต้อง' });
+      }
+      if ((dateFrom && !isValidDate(dateFrom)) || (dateTo && !isValidDate(dateTo))) {
+        return res.status(400).json({ success: false, message: 'รูปแบบวันที่ไม่ถูกต้อง' });
+      }
+      if (dateFrom && dateTo && dateFrom > dateTo) {
+        return res.status(400).json({ success: false, message: 'วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด' });
+      }
+
+      const conditions = [];
+      const params = [];
+      if (search) {
+        conditions.push(`(
+          p.item_name LIKE ? OR p.sku LIKE ? OR m.reference_no LIKE ?
+          OR m.note LIKE ? OR st.full_name LIKE ?
+        )`);
+        const keyword = `%${search}%`;
+        params.push(keyword, keyword, keyword, keyword, keyword);
+      }
+      if (movementType) {
+        conditions.push('m.movement_type = ?');
+        params.push(movementType);
+      }
+      if (dateFrom) {
+        conditions.push('m.created_at >= ?');
+        params.push(`${dateFrom} 00:00:00`);
+      }
+      if (dateTo) {
+        conditions.push('m.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+        params.push(dateTo);
+      }
+
+      const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+      const [[summary]] = await pool.query(
+        `SELECT COUNT(*) AS total_items,
+                COALESCE(SUM(CASE WHEN m.qty_change > 0 THEN m.qty_change ELSE 0 END), 0) AS total_in,
+                COALESCE(SUM(CASE WHEN m.qty_change < 0 THEN ABS(m.qty_change) ELSE 0 END), 0) AS total_out
+         FROM stock_movements m
+         LEFT JOIN products_parts p ON p.item_id = m.item_id
+         LEFT JOIN staff st ON st.staff_id = m.staff_id
+         ${whereClause}`,
+        params
+      );
+
+      const pageSize = 25;
+      const totalItems = Number(summary.total_items || 0);
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const page = Math.min(requestedPage, totalPages);
+      const offset = (page - 1) * pageSize;
+      const [movements] = await pool.query(
+        `SELECT m.movement_id, m.movement_type, m.qty_change, m.reference_no, m.note, m.created_at,
+                p.item_name, p.sku, st.full_name AS staff_name
+         FROM stock_movements m
+         LEFT JOIN products_parts p ON p.item_id = m.item_id
+         LEFT JOIN staff st ON st.staff_id = m.staff_id
+         ${whereClause}
+         ORDER BY m.created_at DESC, m.movement_id DESC
+         LIMIT ? OFFSET ?`,
+        [...params, pageSize, offset]
+      );
+
+      res.json({
+        success: true,
+        movements,
+        summary: {
+          total_items: totalItems,
+          total_in: Number(summary.total_in || 0),
+          total_out: Number(summary.total_out || 0),
+        },
+        pagination: { page, page_size: pageSize, total_pages: totalPages },
+      });
+    } catch (err) {
+      console.error('Inventory movements GET error:', err);
+      res.status(500).json({ success: false, message: 'โหลดประวัติการเคลื่อนไหวสต็อกไม่สำเร็จ' });
+    }
+  });
+
   router.post('/api/inventory', requireAuth, async (req, res) => {
     const conn = await pool.getConnection();
     try {

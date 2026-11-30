@@ -5,6 +5,19 @@ const express = require('express');
 module.exports = ({ pool, requireAuth, requireAdmin }) => {
   const router = express.Router();
 
+  async function releaseStockMovementConnection(conn, staffIdSet) {
+    if (staffIdSet) {
+      try {
+        await conn.query('SET @stock_movement_staff_id = NULL');
+      } catch (err) {
+        console.error('Failed to clear stock movement staff context:', err);
+        conn.destroy();
+        return;
+      }
+    }
+    conn.release();
+  }
+
   // ==================== REPAIR ORDERS API ====================
   router.get('/api/repairs', requireAuth, async (req, res) => {
     try {
@@ -57,14 +70,17 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       );
       if (!repair) return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อม' });
 
-      const [parts] = await pool.query(
-        `SELECT rp.*, p.sku, p.item_name
-         FROM repair_parts rp
-         JOIN products_parts p ON rp.item_id = p.item_id
-         WHERE rp.repair_id = ?
-         ORDER BY rp.repair_part_id ASC`,
-        [repairId]
-      );
+      let parts = [];
+      if (repair.status !== 'cancelled') {
+        [parts] = await pool.query(
+          `SELECT rp.*, p.sku, p.item_name
+           FROM repair_parts rp
+           JOIN products_parts p ON rp.item_id = p.item_id
+           WHERE rp.repair_id = ?
+           ORDER BY rp.repair_part_id ASC`,
+          [repairId]
+        );
+      }
 
       res.json({ success: true, repair, parts });
     } catch (err) {
@@ -287,6 +303,11 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         transactionStarted = false;
         return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อม' });
       }
+      if (existing.status === 'cancelled') {
+        await conn.rollback();
+        transactionStarted = false;
+        return res.status(400).json({ success: false, message: 'ใบงานที่ยกเลิกแล้วไม่สามารถแก้ไขได้' });
+      }
 
       let newCustomerId = existing.customer_id;
       const customerFieldsProvided =
@@ -437,6 +458,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   // เบิกอะไหล่เข้าใบงานซ่อม (Trigger trg_after_repair_part_insert จะตัดสต็อกและอัปเดตยอดรวมให้อัตโนมัติ)
   router.post('/api/repairs/:id/parts', requireAuth, async (req, res) => {
     const conn = await pool.getConnection();
+    let stockMovementStaffIdSet = false;
     try {
       const repairId = Number(req.params.id);
       const { items = [], remark = '' } = req.body;
@@ -446,9 +468,15 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       }
 
       await conn.beginTransaction();
+      await conn.query('SET @stock_movement_staff_id = ?', [req.session.user.staff_id]);
+      stockMovementStaffIdSet = true;
 
-      const [[repair]] = await conn.query('SELECT repair_id, diagnosis_detail FROM repair_orders WHERE repair_id = ?', [repairId]);
+      const [[repair]] = await conn.query(
+        'SELECT repair_id, diagnosis_detail, status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
+        [repairId]
+      );
       if (!repair) throw new Error('ไม่พบใบงานซ่อมที่ระบุ');
+      if (repair.status === 'cancelled') throw new Error('ใบงานที่ยกเลิกแล้วไม่สามารถเบิกอะไหล่ได้');
 
       for (const item of items) {
         const [[part]] = await conn.query(
@@ -480,20 +508,57 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       console.error('Add repair parts error:', err);
       res.status(400).json({ success: false, message: err.message || 'ไม่สามารถเบิกอะไหล่ได้' });
     } finally {
-      conn.release();
+      await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
     }
   });
 
   router.delete('/api/repairs/:repairId/parts/:partId', requireAuth, async (req, res) => {
+    const conn = await pool.getConnection();
+    let transactionStarted = false;
+    let stockMovementStaffIdSet = false;
     try {
       const repairId = Number(req.params.repairId);
       const partId = Number(req.params.partId);
-      // Trigger trg_after_repair_part_delete จะคืนสต็อกและคำนวณยอดใหม่ให้อัตโนมัติ
-      await pool.query('DELETE FROM repair_parts WHERE repair_part_id = ? AND repair_id = ?', [partId, repairId]);
+      await conn.beginTransaction();
+      transactionStarted = true;
+      await conn.query('SET @stock_movement_staff_id = ?', [req.session.user.staff_id]);
+      stockMovementStaffIdSet = true;
+
+      const [[repair]] = await conn.query(
+        'SELECT status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
+        [repairId]
+      );
+      if (!repair) {
+        await conn.rollback();
+        transactionStarted = false;
+        return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อม' });
+      }
+      if (repair.status === 'cancelled') {
+        await conn.rollback();
+        transactionStarted = false;
+        return res.status(400).json({ success: false, message: 'ใบงานที่ยกเลิกแล้วไม่สามารถคืนอะไหล่ซ้ำได้' });
+      }
+
+      // The delete trigger restores stock and records the return exactly once.
+      const [result] = await conn.query(
+        'DELETE FROM repair_parts WHERE repair_part_id = ? AND repair_id = ?',
+        [partId, repairId]
+      );
+      if (result.affectedRows === 0) {
+        await conn.rollback();
+        transactionStarted = false;
+        return res.status(404).json({ success: false, message: 'ไม่พบรายการอะไหล่ในใบงานนี้' });
+      }
+
+      await conn.commit();
+      transactionStarted = false;
       res.json({ success: true, message: 'ลบรายการอะไหล่และคืนสต็อกแล้ว' });
     } catch (err) {
+      if (transactionStarted) await conn.rollback();
       console.error('Delete repair part error:', err);
       res.status(500).json({ success: false, message: 'ไม่สามารถลบรายการอะไหล่ได้' });
+    } finally {
+      await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
     }
   });
 
@@ -502,9 +567,12 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     const repairId = Number(req.params.id);
     const { reason = 'ยกเลิกรายการโดยเจ้าหน้าที่' } = req.body;
     const conn = await pool.getConnection();
+    let stockMovementStaffIdSet = false;
 
     try {
       await conn.beginTransaction();
+      await conn.query('SET @stock_movement_staff_id = ?', [req.session.user.staff_id]);
+      stockMovementStaffIdSet = true;
 
       const [[repair]] = await conn.query(
         'SELECT repair_id, repair_no, status, diagnosis_detail FROM repair_orders WHERE repair_id = ? FOR UPDATE',
@@ -526,24 +594,6 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         return res.status(400).json({ success: false, message: 'ใบงานที่ส่งมอบเครื่องแล้วไม่สามารถยกเลิกได้' });
       }
 
-      // คืนอะไหล่ที่เบิกใช้ในใบงานนี้กลับเข้าสต็อก
-      const [usedParts] = await conn.query(
-        'SELECT item_id, qty FROM repair_parts WHERE repair_id = ?',
-        [repairId]
-      );
-
-      for (const part of usedParts) {
-        await conn.query(
-          'UPDATE products_parts SET stock_qty = stock_qty + ? WHERE item_id = ?',
-          [Number(part.qty), Number(part.item_id)]
-        );
-        await conn.query(
-          `INSERT INTO stock_movements (item_id, movement_type, qty_change, reference_no, staff_id, note)
-           VALUES (?, 'in_return', ?, ?, ?, ?)`,
-          [Number(part.item_id), Number(part.qty), repair.repair_no, req.session.user.staff_id, `คืนอะไหล่จากการยกเลิกใบงาน ${repair.repair_no}`]
-        );
-      }
-
       const updatedDiag = [
         repair.diagnosis_detail,
         `[ยกเลิกใบงาน]: ${String(reason).trim() || 'ยกเลิกรายการ'}`,
@@ -559,6 +609,9 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         [updatedDiag, repairId]
       );
 
+      // Deleting the parts lets the database trigger restore stock and remove them from the job.
+      await conn.query('DELETE FROM repair_parts WHERE repair_id = ?', [repairId]);
+
       await conn.commit();
       return res.json({
         success: true,
@@ -569,7 +622,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       console.error('Cancel repair error:', err);
       return res.status(500).json({ success: false, message: 'ไม่สามารถยกเลิกใบงานได้' });
     } finally {
-      conn.release();
+      await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
     }
   });
 
