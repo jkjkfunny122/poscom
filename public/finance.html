@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <title>จัดการเงิน</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <script src="/asset/js/navigation.js"></script>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-white">จัดการเงิน / รายจ่าย</h1>
+        <p class="text-sm text-slate-400 mt-1">บันทึกยอดเงินที่ต้องการตัดออก พร้อมเหตุผลและผู้ทำรายการ</p>
+      </div>
+      <label class="text-sm text-slate-300">
+        วันที่รายการ
+        <input id="filter-date" type="date" class="block mt-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500">
+      </label>
+    </header>
+
+    <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+      หน้านี้ใช้บันทึกรายจ่าย/ปรับลดเงินเท่านั้น ไม่แก้ไขยอดขายหรือยอดชำระในใบงาน และแก้ไขรายการได้โดยผู้ดูแลระบบเท่านั้น
+    </div>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-sm text-slate-400">รายจ่ายประจำวันที่เลือก</p>
+        <p id="day-total" class="text-2xl font-bold text-rose-400 mt-2">฿0.00</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-sm text-slate-400">จำนวนรายการ</p>
+        <p id="day-count" class="text-2xl font-bold text-white mt-2">0 รายการ</p>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <form id="expense-form" class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 id="form-title" class="text-lg font-semibold text-white">เพิ่มรายการรายจ่าย</h2>
+          <p class="text-xs text-slate-400 mt-1">ผู้ทำรายการจะบันทึกจากบัญชีผู้ดูแลที่เข้าสู่ระบบ</p>
+        </div>
+        <input id="expense-id" type="hidden">
+        <label class="block text-sm text-slate-300">
+          จำนวนเงิน (บาท)
+          <input id="expense-amount" type="number" min="0.01" max="9999999999.99" step="0.01" required
+            class="block w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500">
+        </label>
+        <label class="block text-sm text-slate-300">
+          เหตุผล / รายละเอียด
+          <textarea id="expense-reason" rows="4" maxlength="500" required placeholder="เช่น ค่าใช้จ่ายร้าน หรือปรับยอดเงินสด"
+            class="block w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"></textarea>
+        </label>
+        <div class="flex gap-2">
+          <button id="submit-expense-btn" type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition cursor-pointer">บันทึกรายจ่าย</button>
+          <button id="cancel-edit-btn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">ยกเลิกแก้ไข</button>
+        </div>
+      </form>
+
+      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-800">
+          <h2 class="text-lg font-semibold text-white">ประวัติรายการรายจ่าย</h2>
+          <p class="text-xs text-slate-400 mt-1">รายการจะเก็บชื่อผู้บันทึกและผู้แก้ไขล่าสุดเพื่อให้ตรวจสอบย้อนหลังได้</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-slate-950/70 border-b border-slate-800 text-xs text-slate-400">
+                <th class="py-3 px-4">เวลา</th>
+                <th class="py-3 px-4">เหตุผล</th>
+                <th class="py-3 px-4 text-right">จำนวนเงิน</th>
+                <th class="py-3 px-4">ผู้ทำรายการ</th>
+                <th class="py-3 px-4 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="expense-tbody" class="divide-y divide-slate-800 text-sm">
+              <tr><td colspan="5" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการ...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl border text-sm font-medium"></div>
+
+  <script>
+    const form = document.getElementById('expense-form');
+    const tbody = document.getElementById('expense-tbody');
+    const dateInput = document.getElementById('filter-date');
+    const idInput = document.getElementById('expense-id');
+    const amountInput = document.getElementById('expense-amount');
+    const reasonInput = document.getElementById('expense-reason');
+    const cancelEditButton = document.getElementById('cancel-edit-btn');
+    let entries = [];
+
+    function localDateString(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[char]);
+    }
+
+    function formatBaht(value) {
+      return `฿${Number(value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatDateTime(value) {
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? escapeHtml(value) : parsed.toLocaleString('th-TH');
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl border text-sm font-medium ${
+        isError ? 'bg-rose-950 border-rose-700 text-rose-200' : 'bg-emerald-950 border-emerald-700 text-emerald-200'
+      }`;
+      window.setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function renderEntries() {
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการในวันที่เลือก</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = entries.map((entry) => {
+        const editorInfo = entry.updated_by_name
+          ? `<p class="text-[11px] text-slate-500 mt-1">แก้ไขล่าสุด ${escapeHtml(entry.updated_by_name)} · ${formatDateTime(entry.updated_at)}</p>`
+          : '';
+        return `
+          <tr class="hover:bg-slate-800/50 transition">
+            <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">${formatDateTime(entry.created_at)}</td>
+            <td class="py-3.5 px-4 text-slate-200 whitespace-normal min-w-48">${escapeHtml(entry.reason)}${editorInfo}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-rose-300 whitespace-nowrap">${formatBaht(entry.amount)}</td>
+            <td class="py-3.5 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(entry.created_by_name)}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button type="button" data-edit-id="${Number(entry.expense_id)}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-medium transition cursor-pointer">แก้ไข</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadExpenses() {
+      tbody.innerHTML = '<tr><td colspan="5" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการ...</td></tr>';
+      try {
+        const res = await fetch(`/api/expenses?date=${encodeURIComponent(dateInput.value)}`);
+        if (res.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'ไม่สามารถโหลดรายการรายจ่ายได้');
+        }
+        entries = Array.isArray(data.entries) ? data.entries : [];
+        document.getElementById('day-total').textContent = formatBaht(data.summary.total_amount);
+        document.getElementById('day-count').textContent = `${Number(data.summary.entry_count || 0).toLocaleString('th-TH')} รายการ`;
+        renderEntries();
+      } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 px-4 text-center text-rose-400">${escapeHtml(error.message)}</td></tr>`;
+      }
+    }
+
+    function resetForm() {
+      form.reset();
+      idInput.value = '';
+      document.getElementById('form-title').textContent = 'เพิ่มรายการรายจ่าย';
+      document.getElementById('submit-expense-btn').textContent = 'บันทึกรายจ่าย';
+      cancelEditButton.classList.add('hidden');
+    }
+
+    tbody.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-edit-id]');
+      if (!button) return;
+      const entry = entries.find((item) => Number(item.expense_id) === Number(button.dataset.editId));
+      if (!entry) return;
+
+      idInput.value = entry.expense_id;
+      amountInput.value = Number(entry.amount).toFixed(2);
+      reasonInput.value = entry.reason;
+      document.getElementById('form-title').textContent = `แก้ไขรายการ #${entry.expense_id}`;
+      document.getElementById('submit-expense-btn').textContent = 'บันทึกการแก้ไข';
+      cancelEditButton.classList.remove('hidden');
+      form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    cancelEditButton.addEventListener('click', resetForm);
+    dateInput.addEventListener('change', loadExpenses);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const expenseId = idInput.value;
+      if (expenseId && !confirm('ยืนยันแก้ไขจำนวนเงินและเหตุผลของรายการนี้หรือไม่?')) return;
+
+      const payload = {
+        amount: amountInput.value,
+        reason: reasonInput.value.trim(),
+      };
+      try {
+        const res = await fetch(expenseId ? `/api/expenses/${expenseId}` : '/api/expenses', {
+          method: expenseId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'บันทึกรายการไม่สำเร็จ');
+        }
+        resetForm();
+        showToast(data.message);
+        await loadExpenses();
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    });
+
+    dateInput.value = localDateString();
+    loadExpenses();
+  </script>
+</body>
+</html>
