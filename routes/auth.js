@@ -3,8 +3,7 @@
 const express = require('express');
 const crypto = require('crypto');
 
-// MySQL session storage uses an unsigned 32-bit Unix timestamp for expiry.
-const REMEMBER_ME_EXPIRES_AT = new Date(4294967295000);
+const REMEMBER_ME_MAX_AGE = 100 * 365 * 24 * 60 * 60 * 1000;
 
 module.exports = ({ pool, requireAuth, requireAdmin }) => {
   const router = express.Router();
@@ -70,7 +69,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         is_active: Number(user.is_active),
       };
       if (rememberMe === true) {
-        req.session.cookie.expires = REMEMBER_ME_EXPIRES_AT;
+        req.session.cookie.maxAge = REMEMBER_ME_MAX_AGE;
       }
 
       await new Promise((resolve, reject) => {
