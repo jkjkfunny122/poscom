@@ -57,11 +57,12 @@
       <div class="lg:col-span-2 space-y-6">
         <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
           <h3 class="text-sm font-bold text-white pb-3 border-b border-slate-800">ข้อมูลส่วนตัว</h3>
-          <form id="profile-info-form" class="mt-4 space-y-4">
+          <form id="profile-info-form" class="mt-4 space-y-4" novalidate>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อ-นามสกุลผู้ใช้งาน</label>
-                <input id="profile-fullname-input" type="text" required class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                <label for="profile-fullname-input" class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อ-นามสกุลผู้ใช้งาน</label>
+                <input id="profile-fullname-input" type="text" required aria-describedby="profile-fullname-error" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                <p id="profile-fullname-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อบัญชี (Username)</label>
@@ -84,19 +85,22 @@
 
         <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
           <h3 class="text-sm font-bold text-white pb-3 border-b border-slate-800">เปลี่ยนรหัสผ่าน</h3>
-          <form id="profile-password-form" class="mt-4 space-y-4">
+          <form id="profile-password-form" class="mt-4 space-y-4" novalidate>
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1.5">รหัสผ่านปัจจุบัน</label>
-              <input id="pwd-current" type="password" required placeholder="กรอกรหัสผ่านปัจจุบัน" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+              <label for="pwd-current" class="block text-xs font-medium text-slate-300 mb-1.5">รหัสผ่านปัจจุบัน</label>
+              <input id="pwd-current" type="password" required aria-describedby="pwd-current-error" placeholder="กรอกรหัสผ่านปัจจุบัน" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+              <p id="pwd-current-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">รหัสผ่านใหม่</label>
-                <input id="pwd-new" type="password" required placeholder="กรอกรหัสผ่านใหม่" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                <label for="pwd-new" class="block text-xs font-medium text-slate-300 mb-1.5">รหัสผ่านใหม่</label>
+                <input id="pwd-new" type="password" required aria-describedby="pwd-new-error" placeholder="กรอกรหัสผ่านใหม่" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                <p id="pwd-new-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">ยืนยันรหัสผ่านใหม่</label>
-                <input id="pwd-confirm" type="password" required placeholder="กรอกรหัสผ่านใหม่อีกครั้ง" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                <label for="pwd-confirm" class="block text-xs font-medium text-slate-300 mb-1.5">ยืนยันรหัสผ่านใหม่</label>
+                <input id="pwd-confirm" type="password" required aria-describedby="pwd-confirm-error" placeholder="กรอกรหัสผ่านใหม่อีกครั้ง" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                <p id="pwd-confirm-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
               </div>
             </div>
             <div class="pt-2 flex justify-end">
@@ -116,6 +120,23 @@
       technician: 'ช่างซ่อม (Technician)',
       cashier: 'พนักงานขาย (Cashier)',
     };
+
+    const fullNameInput = document.getElementById('profile-fullname-input');
+    const currentPasswordInput = document.getElementById('pwd-current');
+    const newPasswordInput = document.getElementById('pwd-new');
+    const confirmPasswordInput = document.getElementById('pwd-confirm');
+
+    function showFieldError(input, message) {
+      const errorElement = document.getElementById(input.getAttribute('aria-describedby'));
+      errorElement.textContent = message;
+      errorElement.classList.toggle('hidden', !message);
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+
+    [fullNameInput, currentPasswordInput, newPasswordInput, confirmPasswordInput].forEach((input) => {
+      input.addEventListener('input', () => showFieldError(input, ''));
+    });
+    newPasswordInput.addEventListener('input', () => showFieldError(confirmPasswordInput, ''));
 
     async function loadProfile() {
       const res = await fetch('/api/user/check');
@@ -137,33 +158,61 @@
 
     document.getElementById('profile-info-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          full_name: document.getElementById('profile-fullname-input').value,
-          phone: document.getElementById('profile-phone-input').value,
-        }),
-      });
-      const data = await res.json();
-      window.showAppToast(data.message, data.success ? 'success' : 'error');
-      if (data.success) loadProfile();
+      showFieldError(fullNameInput, '');
+      if (!fullNameInput.value.trim()) {
+        showFieldError(fullNameInput, 'กรุณากรอกชื่อ-นามสกุลผู้ใช้งาน');
+        return;
+      }
+      try {
+        const res = await fetch('/api/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: fullNameInput.value,
+            phone: document.getElementById('profile-phone-input').value,
+          }),
+        });
+        const data = await res.json();
+        window.showAppToast(data.message, data.success ? 'success' : 'error');
+        if (data.success) await loadProfile();
+      } catch (error) {
+        window.showAppToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      }
     });
 
     document.getElementById('profile-password-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await fetch('/api/profile/password', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          current_password: document.getElementById('pwd-current').value,
-          new_password: document.getElementById('pwd-new').value,
-          confirm_password: document.getElementById('pwd-confirm').value,
-        }),
-      });
-      const data = await res.json();
-      window.showAppToast(data.message, data.success ? 'success' : 'error');
-      if (data.success) e.target.reset();
+      const currentPassword = currentPasswordInput.value;
+      const newPassword = newPasswordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+      showFieldError(currentPasswordInput, currentPassword ? '' : 'กรุณากรอกรหัสผ่านปัจจุบัน');
+      showFieldError(newPasswordInput, !newPassword ? 'กรุณากรอกรหัสผ่านใหม่'
+        : newPassword.length < 4 ? 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร' : '');
+      showFieldError(confirmPasswordInput, !confirmPassword ? 'กรุณายืนยันรหัสผ่านใหม่'
+        : newPassword && newPassword !== confirmPassword ? 'รหัสผ่านใหม่และการยืนยันไม่ตรงกัน' : '');
+      if (!currentPassword || !newPassword || newPassword.length < 4
+          || !confirmPassword || newPassword !== confirmPassword) return;
+
+      try {
+        const res = await fetch('/api/profile/password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+            confirm_password: confirmPassword,
+          }),
+        });
+        const data = await res.json();
+        if (res.status === 400 && data.message === 'รหัสผ่านปัจจุบันไม่ถูกต้อง') {
+          showFieldError(currentPasswordInput, data.message);
+          return;
+        }
+        window.showAppToast(data.message, data.success ? 'success' : 'error');
+        if (data.success) e.target.reset();
+      } catch (error) {
+        window.showAppToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      }
     });
 
     loadProfile();

@@ -10,6 +10,7 @@
 
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/modal.js"></script>
 
   <main class="pos-page inventory-page">
     <header class="pos-page-header">
@@ -131,7 +132,7 @@
 
         <!-- คอลัมน์ที่ 3: ฟอร์มแก้ไขข้อมูลสินค้าและอะไหล่ -->
         <section id="inv-edit-panel" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm lg:static lg:z-auto lg:flex lg:items-stretch lg:justify-between lg:rounded-2xl lg:border lg:border-slate-800 lg:bg-slate-900/80 lg:p-4 lg:shadow-xl lg:backdrop-blur-none">
-          <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-slate-900 to-slate-950 p-4 text-slate-100 shadow-2xl lg:max-h-none lg:max-w-none lg:flex-1 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:text-inherit lg:shadow-none">
+          <div class="inventory-edit-modal-card flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-slate-900 to-slate-950 p-4 text-slate-100 shadow-2xl lg:max-h-none lg:max-w-none lg:flex-1 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:text-inherit lg:shadow-none">
           <div id="inv-edit-empty-state" class="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
             <span class="grid h-12 w-12 place-items-center rounded-2xl bg-slate-800 text-slate-400">
               <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -145,7 +146,7 @@
           </div>
 
           <form id="inv-item-form" class="hidden max-h-[calc(92vh-2rem)] space-y-3 overflow-y-auto pr-1 text-xs lg:max-h-none lg:overflow-visible lg:pr-0">
-            <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div class="inventory-edit-modal-header flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div>
                 <span class="mb-1 inline-flex rounded-full border border-blue-400/20 bg-blue-400/10 px-2.5 py-1 text-[10px] font-semibold text-blue-300">แก้ไขรายการคลังสินค้า</span>
                 <span id="edit-item-sku" class="block text-[10px] font-mono font-bold text-blue-400"></span>
@@ -240,17 +241,17 @@
   </main>
 
   <!-- Modal เพิ่มสินค้า / อะไหล่ -->
-  <div id="create-item-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-4">
-    <div role="dialog" aria-modal="true" aria-labelledby="create-item-modal-title" class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl">
-      <div class="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3 sm:px-5">
-        <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-blue-400">คลังสินค้า</p>
-          <h2 id="create-item-modal-title" class="mt-0.5 text-base font-bold text-white">เพิ่มสินค้า / อะไหล่ใหม่</h2>
+  <div id="create-item-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="create-item-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7l8-4 8 4v10l-8 4-8-4V7zm0 0l8 4 8-4m-8 4v10" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">คลังสินค้า</span><h2 id="create-item-modal-title" class="text-lg font-semibold text-white">เพิ่มสินค้า / อะไหล่ใหม่</h2></div>
         </div>
-        <button id="close-create-item-modal-btn" type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="ปิดหน้าต่าง">&times;</button>
+        <button id="close-create-item-modal-btn" type="button" class="customer-modal-close shrink-0" aria-label="ปิดหน้าต่าง">&times;</button>
       </div>
 
-      <form id="create-item-form" class="space-y-4 overflow-y-auto p-4 text-xs sm:p-5">
+      <form id="create-item-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-xs sm:p-6">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label for="create-inv-sku" class="mb-1 block text-[11px] font-semibold text-slate-300">รหัส SKU *</label>
@@ -301,22 +302,25 @@
           </div>
         </div>
 
-        <div class="flex flex-col gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-          <button id="cancel-create-item-modal-btn" type="button" class="rounded-xl bg-slate-800 px-4 py-2.5 font-semibold text-slate-300 transition hover:bg-slate-700">ยกเลิก</button>
-          <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-500">บันทึกสินค้า</button>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-create-item-modal-btn" type="button" class="customer-modal-secondary">ยกเลิก</button>
+          <button type="submit" class="customer-modal-primary">บันทึกสินค้า</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal เพิ่มหมวดหมู่ใหม่ -->
-  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl text-slate-100">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-        <h3 class="text-sm font-bold text-white">เพิ่มหมวดหมู่สินค้า / อะไหล่</h3>
-        <button id="close-category-modal-btn" type="button" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
+  <div id="category-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="category-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-md flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7l8-4 8 4v10l-8 4-8-4V7zm0 0l8 4 8-4m-8 4v10" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">คลังสินค้า</span><h2 id="category-modal-title" class="text-lg font-semibold text-white">เพิ่มหมวดหมู่สินค้า / อะไหล่</h2></div>
+        </div>
+        <button id="close-category-modal-btn" type="button" class="customer-modal-close shrink-0" aria-label="ปิดหน้าต่าง">&times;</button>
       </div>
-      <form id="category-form" class="space-y-3 text-xs">
+      <form id="category-form" class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5 text-xs">
         <div>
           <label class="block text-[11px] font-semibold text-slate-300 mb-1">ชื่อหมวดหมู่ *</label>
           <input id="cat-name" type="text" required placeholder="เช่น SSD / NVMe, MOSFET" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white">
@@ -333,22 +337,25 @@
           <label class="block text-[11px] font-semibold text-slate-300 mb-1">รายละเอียดเพิ่มเติม</label>
           <input id="cat-desc" type="text" placeholder="คำอธิบายสั้นๆ (ไม่บังคับ)" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white">
         </div>
-        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
-          <button id="cancel-category-modal-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">บันทึกหมวดหมู่</button>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-category-modal-btn" type="button" class="customer-modal-secondary">ยกเลิก</button>
+          <button type="submit" class="customer-modal-primary">บันทึกหมวดหมู่</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal เลือกลบหมวดหมู่ -->
-  <div id="delete-category-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl text-slate-100">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-        <h3 class="text-sm font-bold text-white">ลบหมวดหมู่สินค้า / อะไหล่</h3>
-        <button id="close-delete-category-modal-btn" type="button" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
+  <div id="delete-category-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="delete-category-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-md flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7l8-4 8 4v10l-8 4-8-4V7zm0 0l8 4 8-4m-8 4v10" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">คลังสินค้า</span><h2 id="delete-category-modal-title" class="text-lg font-semibold text-white">ลบหมวดหมู่สินค้า / อะไหล่</h2></div>
+        </div>
+        <button id="close-delete-category-modal-btn" type="button" class="customer-modal-close shrink-0" aria-label="ปิดหน้าต่าง">&times;</button>
       </div>
-      <form id="delete-category-form" class="space-y-3 text-xs">
+      <form id="delete-category-form" class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5 text-xs">
         <div>
           <label class="block text-[11px] font-semibold text-slate-300 mb-1">เลือกหมวดหมู่ที่ต้องการลบ *</label>
           <select id="delete-cat-select" required class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-white"></select>
@@ -356,9 +363,9 @@
         <p class="text-[11px] text-slate-400">
           หมายเหตุ: หมวดหมู่ที่มีสินค้าหรืออะไหล่อ้างอิงอยู่จะไม่สามารถลบได้จนกว่าจะย้ายหรือลบรายการในหมวดหมู่นั้นก่อน
         </p>
-        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
-          <button id="cancel-delete-category-modal-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer">ยืนยันลบหมวดหมู่</button>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-delete-category-modal-btn" type="button" class="customer-modal-secondary">ยกเลิก</button>
+          <button type="submit" class="customer-modal-danger">ยืนยันลบหมวดหมู่</button>
         </div>
       </form>
     </div>
@@ -542,7 +549,7 @@
         const isLow = Number(item.stock_qty) <= Number(item.min_stock_alert);
         const isSelected = Number(item.item_id) === Number(editingItemId);
         return `
-          <div data-id="${item.item_id}" class="inv-card inventory-item-card bg-slate-950 ${isSelected ? 'border-2 border-blue-500' : 'border border-slate-800 hover:border-slate-700'} flex flex-col items-stretch gap-3 rounded-xl p-3.5 cursor-pointer transition sm:flex-row sm:items-center sm:justify-between">
+          <div data-id="${item.item_id}" tabindex="-1" class="inv-card inventory-item-card bg-slate-950 ${isSelected ? 'border-2 border-blue-500' : 'border border-slate-800 hover:border-slate-700'} flex flex-col items-stretch gap-3 rounded-xl p-3.5 cursor-pointer transition sm:flex-row sm:items-center sm:justify-between">
             <div class="w-full min-w-0 flex-1 sm:w-auto">
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="text-[10px] font-mono text-blue-300 font-semibold">${item.sku}</span>
@@ -638,6 +645,8 @@
     }
 
     function clearEditForm() {
+      const previousItemId = editingItemId;
+      const wasMobileModalOpen = editModalScrollLocked;
       editingItemId = null;
       invItemForm.reset();
       invItemForm.classList.add('hidden');
@@ -648,6 +657,10 @@
       syncEditPanelPresentation();
       syncDeleteInvButton();
       renderInventoryList(allInvItems);
+      if (wasMobileModalOpen) {
+        const card = document.querySelector(`.inv-card[data-id="${previousItemId}"]`);
+        (card || document.getElementById('inv-search-input')).focus();
+      }
     }
 
     function showEditForm(item) {
@@ -695,6 +708,8 @@
     });
     window.addEventListener('resize', syncEditPanelPresentation);
 
+    const createItemModalController = window.createSiteModal(createItemModal, closeCreateItemModal);
+
     function openCreateItemModal() {
       const selectedCategory = document.getElementById('create-inv-category').value;
       createItemForm.reset();
@@ -703,26 +718,16 @@
         categorySelect.value = selectedCategory;
         window.syncNativeSelectDropdown(categorySelect);
       }
-      createItemModal.classList.remove('hidden');
-      document.getElementById('create-inv-sku').focus();
+      createItemModalController.open(document.getElementById('create-inv-sku'));
     }
 
     function closeCreateItemModal() {
-      createItemModal.classList.add('hidden');
-      openCreateItemButton.focus();
+      createItemModalController.close();
     }
 
     openCreateItemButton.addEventListener('click', openCreateItemModal);
     document.getElementById('close-create-item-modal-btn').addEventListener('click', closeCreateItemModal);
     document.getElementById('cancel-create-item-modal-btn').addEventListener('click', closeCreateItemModal);
-    createItemModal.addEventListener('click', (e) => {
-      if (e.target === createItemModal) closeCreateItemModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !createItemModal.classList.contains('hidden')) {
-        closeCreateItemModal();
-      }
-    });
 
     invCategoryDropdown.addEventListener('click', () => {
       if (invCategoryDropdown.getAttribute('aria-expanded') === 'true') {
@@ -918,22 +923,20 @@
     // Category Create Modal handling
     const catModal = document.getElementById('category-modal');
     const catForm = document.getElementById('category-form');
+    const categoryModalController = window.createSiteModal(catModal, closeCategoryModal);
 
     function openCategoryModal() {
       catForm.reset();
-      catModal.classList.remove('hidden');
+      categoryModalController.open(document.getElementById('cat-name'));
     }
 
     function closeCategoryModal() {
-      catModal.classList.add('hidden');
+      categoryModalController.close();
     }
 
     document.getElementById('open-category-modal-btn').addEventListener('click', openCategoryModal);
     document.getElementById('close-category-modal-btn').addEventListener('click', closeCategoryModal);
     document.getElementById('cancel-category-modal-btn').addEventListener('click', closeCategoryModal);
-    catModal.addEventListener('click', (e) => {
-      if (e.target === catModal) closeCategoryModal();
-    });
 
     catForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -965,6 +968,7 @@
     const delCatModal = document.getElementById('delete-category-modal');
     const delCatForm = document.getElementById('delete-category-form');
     const delCatSelect = document.getElementById('delete-cat-select');
+    const deleteCategoryModalController = window.createSiteModal(delCatModal, closeDeleteCategoryModal);
 
     function openDeleteCategoryModal() {
       if (!allCategories.length) {
@@ -974,19 +978,16 @@
           .map((c) => `<option value="${c.category_id}">${c.category_name} (${c.item_count} รายการ)</option>`)
           .join('');
       }
-      delCatModal.classList.remove('hidden');
+      deleteCategoryModalController.open(document.getElementById('close-delete-category-modal-btn'));
     }
 
     function closeDeleteCategoryModal() {
-      delCatModal.classList.add('hidden');
+      deleteCategoryModalController.close();
     }
 
     document.getElementById('open-delete-category-modal-btn').addEventListener('click', openDeleteCategoryModal);
     document.getElementById('close-delete-category-modal-btn').addEventListener('click', closeDeleteCategoryModal);
     document.getElementById('cancel-delete-category-modal-btn').addEventListener('click', closeDeleteCategoryModal);
-    delCatModal.addEventListener('click', (e) => {
-      if (e.target === delCatModal) closeDeleteCategoryModal();
-    });
 
     delCatForm.addEventListener('submit', async (e) => {
       e.preventDefault();

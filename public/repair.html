@@ -10,6 +10,7 @@
 
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/modal.js"></script>
 
   <main class="pos-page repair-page">
     <header class="pos-page-header">
@@ -220,17 +221,20 @@
     </div>
   </main>
 
-  <div id="create-repair-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="create-repair-title">
-    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl">
-      <div class="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/70 px-5 py-4">
-        <div>
-          <h2 id="create-repair-title" class="text-base font-bold text-white">สร้างใบงานซ่อมใหม่</h2>
-          <p class="mt-1 text-xs text-slate-400">กรอกข้อมูลลูกค้าและอุปกรณ์เพื่อเปิดใบงานซ่อม</p>
+  <div id="create-repair-modal" class="customer-modal-overlay site-modal-overlay fixed inset-0 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="create-repair-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 6a5 5 0 00-6 6L3 17l4 4 5-5a5 5 0 006-6l-3 3-3-3 2-4z" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">งานซ่อม</span>
+            <h2 id="create-repair-title" class="text-lg font-semibold text-white">สร้างใบงานซ่อมใหม่</h2>
+            <p class="mt-1 text-xs text-slate-400">กรอกข้อมูลลูกค้าและอุปกรณ์เพื่อเปิดใบงานซ่อม</p>
+          </div>
         </div>
-        <button id="close-create-repair-modal-btn" type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="ปิด">✕</button>
+        <button id="close-create-repair-modal-btn" type="button" class="customer-modal-close shrink-0" aria-label="ปิด">✕</button>
       </div>
 
-      <form id="create-repair-form" class="space-y-4 overflow-y-auto p-5 text-xs">
+      <form id="create-repair-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-xs">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div class="relative sm:col-span-2">
             <label for="new-cus-name" class="mb-1 block font-medium text-slate-300">ชื่อลูกค้า / ผู้ส่งซ่อม *</label>
@@ -277,25 +281,28 @@
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 border-t border-slate-800 pt-4">
-          <button id="cancel-create-repair-btn" type="button" class="hover:cursor-pointer rounded-xl bg-slate-800 px-4 py-2.5 font-medium text-slate-300 transition hover:bg-slate-700">ยกเลิก</button>
-          <button type="submit" class="hover:cursor-pointer rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white transition hover:bg-blue-500">เปิดใบงานซ่อม</button>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-create-repair-btn" type="button" class="customer-modal-secondary">ยกเลิก</button>
+          <button type="submit" class="customer-modal-primary">เปิดใบงานซ่อม</button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="repair-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="repair-edit-title">
-    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h2 id="repair-edit-title" class="text-base font-bold text-white">แก้ไขข้อมูลใบงาน</h2>
-          <p class="text-xs text-slate-400 mt-1">การแก้ไขข้อมูลลูกค้าจะมีผลกับใบงานนี้เท่านั้น</p>
+  <div id="repair-edit-modal" class="customer-modal-overlay site-modal-overlay fixed inset-0 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="repair-edit-title" aria-hidden="true">
+    <div class="customer-modal-card w-full max-w-2xl rounded-2xl border overflow-hidden text-slate-200 flex flex-col">
+      <div class="customer-modal-header px-5 py-4 border-b flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 6a5 5 0 00-6 6L3 17l4 4 5-5a5 5 0 006-6l-3 3-3-3 2-4z" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">งานซ่อม</span>
+            <h2 id="repair-edit-title" class="text-lg font-semibold text-white">แก้ไขข้อมูลใบงาน</h2>
+            <p class="text-xs text-slate-400 mt-1">การแก้ไขข้อมูลลูกค้าจะมีผลกับใบงานนี้เท่านั้น</p>
+          </div>
         </div>
-        <button id="close-repair-edit-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" aria-label="ปิด">✕</button>
+        <button id="close-repair-edit-modal-btn" type="button" class="customer-modal-close shrink-0" aria-label="ปิด">✕</button>
       </div>
 
-      <form id="repair-edit-form" class="p-5 space-y-4 overflow-y-auto text-xs">
+      <form id="repair-edit-form" class="min-h-0 flex-1 p-5 space-y-4 overflow-y-auto text-xs">
         <section class="space-y-3">
           <h3 class="font-semibold text-blue-300">ข้อมูลลูกค้า</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -354,26 +361,29 @@
           </div>
         </section>
 
-        <div class="flex justify-end gap-2 border-t border-slate-800 pt-4">
-          <button id="cancel-repair-edit-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
-          <button id="save-repair-edit-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">บันทึกข้อมูลใบงาน</button>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-repair-edit-btn" type="button" class="customer-modal-secondary">ยกเลิก</button>
+          <button id="save-repair-edit-btn" type="submit" class="customer-modal-primary">บันทึกข้อมูลใบงาน</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal: เบิกรายการอะไหล่จากคลัง -->
-  <div id="spare-part-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="spare-part-modal-title">
-    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl">
-      <div class="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/70 px-4 py-4">
-        <div class="min-w-0">
-          <h2 id="spare-part-modal-title" class="text-base font-bold text-white">เบิกรายการอะไหล่จากคลัง</h2>
-          <p class="text-xs text-slate-400 mt-0.5">ตัดสต็อกจากตาราง products_parts เข้าใบงานซ่อมอัตโนมัติ (แสดงสูงสุด 10 รายการ)</p>
+  <div id="spare-part-modal" class="customer-modal-overlay site-modal-overlay fixed inset-0 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="spare-part-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7l8-4 8 4v10l-8 4-8-4V7zm0 0l8 4 8-4m-8 4v10" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">งานซ่อม</span>
+            <h2 id="spare-part-modal-title" class="text-lg font-semibold text-white">เบิกรายการอะไหล่จากคลัง</h2>
+            <p class="text-xs text-slate-400 mt-0.5">ตัดสต็อกจากตาราง products_parts เข้าใบงานซ่อมอัตโนมัติ (แสดงสูงสุด 10 รายการ)</p>
+          </div>
         </div>
-        <button id="close-spare-part-modal-btn" type="button" class="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="ปิด">✕</button>
+        <button id="close-spare-part-modal-btn" type="button" class="customer-modal-close shrink-0" aria-label="ปิด">✕</button>
       </div>
 
-      <form id="spare-part-form" class="space-y-4 overflow-y-auto p-4 text-xs">
+      <form id="spare-part-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-xs">
         <div class="flex flex-col items-stretch gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3 sm:flex-row sm:items-end">
           <div class="flex-1 w-full relative">
             <label class="block text-slate-300 font-medium mb-1.5">ค้นหาและเลือกรายการอะไหล่ในคลัง (สูงสุด 10 รายการ)</label>
@@ -426,9 +436,9 @@
           <textarea id="spare-remark" rows="2" placeholder="ระบุรายละเอียดเพิ่มเติม..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white"></textarea>
         </div>
 
-        <div class="flex flex-col justify-end gap-2 border-t border-slate-800 pt-4 sm:flex-row">
-          <button id="cancel-spare-part-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium cursor-pointer">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">ยืนยันการเบิกอะไหล่</button>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-spare-part-btn" type="button" class="customer-modal-secondary">ยกเลิก</button>
+          <button type="submit" class="customer-modal-primary">ยืนยันการเบิกอะไหล่</button>
         </div>
       </form>
     </div>
@@ -461,6 +471,8 @@
     const openRepairEditModalBtn = document.getElementById('open-repair-edit-modal-btn');
     const repairDetailModal = document.getElementById('repair-detail-modal');
     const closeRepairDetailModalBtn = document.getElementById('close-repair-detail-modal-btn');
+    const createRepairModalController = window.createSiteModal(createRepairModal, closeCreateRepairModal);
+    const editRepairModalController = window.createSiteModal(editRepairModal, closeRepairEditModal);
 
     function isMobileRepairLayout() {
       return window.matchMedia('(max-width: 1023px)').matches;
@@ -525,29 +537,17 @@
     syncRepairDetailModalLayout();
 
     function openCreateRepairModal() {
-      createRepairModal.classList.remove('hidden');
-      createRepairModal.classList.add('flex');
-      cusNameInput.focus();
+      createRepairModalController.open(cusNameInput);
     }
 
     function closeCreateRepairModal() {
       cusDropdown.classList.add('hidden');
-      createRepairModal.classList.add('hidden');
-      createRepairModal.classList.remove('flex');
-      openCreateRepairModalBtn.focus();
+      createRepairModalController.close();
     }
 
     openCreateRepairModalBtn.addEventListener('click', openCreateRepairModal);
     document.getElementById('close-create-repair-modal-btn').addEventListener('click', closeCreateRepairModal);
     document.getElementById('cancel-create-repair-btn').addEventListener('click', closeCreateRepairModal);
-    createRepairModal.addEventListener('click', (e) => {
-      if (e.target === createRepairModal) closeCreateRepairModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !createRepairModal.classList.contains('hidden')) {
-        closeCreateRepairModal();
-      }
-    });
 
     function createCustomDropdown({ trigger, wrapper, menu, valueElement, onSelect }) {
       let options = [];
@@ -1201,27 +1201,17 @@
       document.getElementById('edit-estimated-cost').value = Number(repair.estimated_cost) || 0;
       document.getElementById('edit-warranty-days').value = Number(repair.warranty_days) || 0;
       editCustomerDropdown.classList.add('hidden');
-      editRepairModal.classList.remove('hidden');
-      editRepairModal.classList.add('flex');
+      editRepairModalController.open(editCustomerNameInput);
     }
 
     function closeRepairEditModal() {
       editCustomerDropdown.classList.add('hidden');
-      editRepairModal.classList.add('hidden');
-      editRepairModal.classList.remove('flex');
+      editRepairModalController.close();
     }
 
     openRepairEditModalBtn.addEventListener('click', openRepairEditModal);
     document.getElementById('close-repair-edit-modal-btn').addEventListener('click', closeRepairEditModal);
     document.getElementById('cancel-repair-edit-btn').addEventListener('click', closeRepairEditModal);
-    editRepairModal.addEventListener('click', (e) => {
-      if (e.target === editRepairModal) closeRepairEditModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !editRepairModal.classList.contains('hidden')) {
-        closeRepairEditModal();
-      }
-    });
 
     function recalculateDetailTotal() {
       if (!activeRepairObj) return;
@@ -1396,6 +1386,7 @@
     const spareDropdown = document.getElementById('spare-item-dropdown');
     const spareQtyInput = document.getElementById('spare-item-qty');
     const spareTbody = document.getElementById('spare-items-tbody');
+    const spareModalController = window.createSiteModal(spareModal, closeSpareModal);
     let spareSearchTimer = null;
 
     function renderSpareDropdown(items, isLoading = false) {
@@ -1577,26 +1568,16 @@
       spareDropdown.classList.add('hidden');
       await loadSpareInventory('', false);
       renderSpareModalTable();
-      spareModal.classList.remove('hidden');
-      spareModal.classList.add('flex');
+      spareModalController.open(spareSearchInput);
     });
 
     function closeSpareModal() {
       spareDropdown.classList.add('hidden');
-      spareModal.classList.add('hidden');
-      spareModal.classList.remove('flex');
+      spareModalController.close();
     }
 
     document.getElementById('close-spare-part-modal-btn').addEventListener('click', closeSpareModal);
     document.getElementById('cancel-spare-part-btn').addEventListener('click', closeSpareModal);
-    spareModal.addEventListener('click', (e) => {
-      if (e.target === spareModal) closeSpareModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !spareModal.classList.contains('hidden')) {
-        closeSpareModal();
-      }
-    });
 
     function addSpareItemToList(item) {
       if (!item) return window.showAppToast('กรุณาเลือกรายการอะไหล่จากรายการค้นหา', 'warning');
