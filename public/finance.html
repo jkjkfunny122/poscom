@@ -10,6 +10,7 @@
 
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/modal.js"></script>
 
   <main class="pos-page finance-page">
     <header class="pos-page-header">
@@ -247,21 +248,24 @@
         <svg class="mt-0.5 h-4 w-4 flex-none text-blue-300/70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M12 14a2 2 0 10-2-2m2-8a9 9 0 100 18 9 9 0 000-18z" />
         </svg>
-        <p>รายการรายรับสร้างจากบิลขายที่ชำระสำเร็จ ส่วนรายการรายจ่ายสามารถแก้ไขได้จากปุ่มในแถว</p>
+        <p>รายการรายรับสร้างจากบิลขายที่ชำระสำเร็จ รายจ่ายสามารถแก้ไขได้ ส่วนการลบจะซ่อนรายการและตัดออกจากยอดสรุปหน้าการเงินเท่านั้น โดยข้อมูลต้นฉบับยังคงอยู่</p>
       </div>
     </section>
   </main>
 
-  <div id="expense-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="form-title" aria-hidden="true">
-    <div class="finance-expense-modal-card flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border text-slate-200">
-      <div class="finance-expense-modal-header flex items-center justify-between gap-4 border-b px-5 py-4">
-        <div>
-          <h2 id="form-title" class="text-lg font-semibold text-white">เพิ่มรายการรายจ่าย</h2>
-          <p class="mt-1 text-xs text-slate-400">ผู้ทำรายการจะบันทึกจากบัญชีผู้ดูแลที่เข้าสู่ระบบ</p>
+  <div id="expense-modal" class="customer-modal-overlay site-modal-overlay fixed inset-0 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="form-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-4 border-b px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16v12H4zM4 7V5h13M16 13h4m-4 0a2 2 0 100 4h4" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">จัดการเงิน</span>
+            <h2 id="form-title" class="text-lg font-semibold text-white">เพิ่มรายการรายจ่าย</h2>
+            <p class="mt-1 text-xs text-slate-400">ผู้ทำรายการจะบันทึกจากบัญชีผู้ดูแลที่เข้าสู่ระบบ</p>
+          </div>
         </div>
-        <button id="close-expense-modal-btn" type="button" aria-label="ปิดหน้าต่าง" class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">✕</button>
+        <button id="close-expense-modal-btn" type="button" aria-label="ปิดหน้าต่าง" class="customer-modal-close flex-none">✕</button>
       </div>
-      <form id="expense-form" class="space-y-4 overflow-y-auto p-5">
+      <form id="expense-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
         <input id="expense-id" type="hidden">
         <label class="block text-xs font-medium text-slate-300">
           จำนวนเงิน (บาท)
@@ -273,14 +277,11 @@
           <textarea id="expense-reason" rows="4" maxlength="500" required placeholder="เช่น ค่าเช่าร้าน ค่าสาธารณูปโภค หรือค่าอุปกรณ์"
             class="mt-1.5 block w-full resize-y rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"></textarea>
         </label>
-        <div class="flex flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-          <button id="cancel-edit-btn" type="button" class="hidden min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700">
-            ยกเลิกแก้ไข
-          </button>
-          <button id="cancel-expense-modal-btn" type="button" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700">
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="cancel-expense-modal-btn" type="button" class="customer-modal-secondary">
             ยกเลิก
           </button>
-          <button id="submit-expense-btn" type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/25 transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
+          <button id="submit-expense-btn" type="submit" class="customer-modal-primary">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5" /></svg>
             บันทึกรายจ่าย
           </button>
@@ -298,7 +299,6 @@
     const idInput = document.getElementById('expense-id');
     const amountInput = document.getElementById('expense-amount');
     const reasonInput = document.getElementById('expense-reason');
-    const cancelEditButton = document.getElementById('cancel-edit-btn');
     let movements = [];
     let currentPage = 1;
     let totalPages = 1;
@@ -306,8 +306,7 @@
     let pageSize = 20;
     let searchTimer;
     let financeRequestId = 0;
-    let expenseModalTrigger = null;
-    let previousBodyOverflow = '';
+    const expenseModalController = window.createSiteModal(expenseModal, closeExpenseModal);
     const paymentLabels = {
       cash: 'เงินสด',
       transfer: 'โอนเงิน',
@@ -793,7 +792,8 @@
           : '';
         const editButton = isExpense
           ? `<button type="button" data-edit-id="${Number(movement.expense_id)}" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-blue-500/50 hover:bg-blue-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">แก้ไข</button>`
-          : '-';
+          : '';
+        const deleteButton = `<button type="button" data-delete-type="${movement.type}" data-delete-id="${Number(movement.movement_id)}" class="rounded-lg border border-red-500/40 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70">ลบ</button>`;
         const amountPrefix = isExpense ? '−' : '+';
         return `
           <tr class="transition-colors hover:bg-slate-800/40">
@@ -809,7 +809,7 @@
             <td class="whitespace-nowrap px-4 py-4 text-right font-semibold ${amountClass}">${amountPrefix}${formatBaht(movement.amount)}</td>
             <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(paymentLabels[movement.payment_method] || '-')}</td>
             <td class="whitespace-nowrap px-4 py-4 text-slate-300">${escapeHtml(movement.staff_name || '-')}</td>
-            <td class="whitespace-nowrap px-4 py-4 text-right">${editButton}</td>
+            <td class="whitespace-nowrap px-4 py-4 text-right"><div class="flex justify-end gap-2">${editButton}${deleteButton}</div></td>
           </tr>
         `;
       }).join('');
@@ -933,29 +933,15 @@
       idInput.value = '';
       document.getElementById('form-title').textContent = 'เพิ่มรายการรายจ่าย';
       document.getElementById('submit-expense-btn').textContent = 'บันทึกรายจ่าย';
-      cancelEditButton.classList.add('hidden');
     }
 
     function openExpenseModal() {
-      expenseModalTrigger = document.activeElement;
-      previousBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      expenseModal.classList.remove('hidden');
-      expenseModal.classList.add('flex');
-      expenseModal.setAttribute('aria-hidden', 'false');
-      amountInput.focus();
+      expenseModalController.open(amountInput);
     }
 
     function closeExpenseModal(restoreFocus = true) {
-      expenseModal.classList.add('hidden');
-      expenseModal.classList.remove('flex');
-      expenseModal.setAttribute('aria-hidden', 'true');
-      document.body.style.overflow = previousBodyOverflow;
+      expenseModalController.close(restoreFocus);
       resetForm();
-      if (restoreFocus && expenseModalTrigger && expenseModalTrigger.isConnected) {
-        expenseModalTrigger.focus();
-      }
-      expenseModalTrigger = null;
     }
 
     document.getElementById('open-expense-modal-btn').addEventListener('click', () => {
@@ -964,14 +950,6 @@
     });
     document.getElementById('close-expense-modal-btn').addEventListener('click', () => closeExpenseModal());
     document.getElementById('cancel-expense-modal-btn').addEventListener('click', () => closeExpenseModal());
-    expenseModal.addEventListener('click', (event) => {
-      if (event.target === expenseModal) closeExpenseModal();
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !expenseModal.classList.contains('hidden')) {
-        closeExpenseModal();
-      }
-    });
 
     tbody.addEventListener('click', (event) => {
       const button = event.target.closest('[data-edit-id]');
@@ -984,11 +962,36 @@
       reasonInput.value = movement.description;
       document.getElementById('form-title').textContent = `แก้ไขรายการ #${movement.expense_id}`;
       document.getElementById('submit-expense-btn').textContent = 'บันทึกการแก้ไข';
-      cancelEditButton.classList.remove('hidden');
       openExpenseModal();
     });
 
-    cancelEditButton.addEventListener('click', resetForm);
+    tbody.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-delete-id]');
+      if (!button || button.disabled) return;
+      const movement = movements.find((item) => item.type === button.dataset.deleteType
+        && Number(item.movement_id) === Number(button.dataset.deleteId));
+      if (!movement) return;
+      button.disabled = true;
+      try {
+        if (!(await window.showAppConfirm(`ซ่อนรายการ ${movement.reference_no} จากหน้าการเงินและยอดสรุปหรือไม่? ข้อมูลต้นฉบับจะยังคงอยู่`))) return;
+        const res = await fetch(`/api/finance/movements/${movement.type}/${movement.movement_id}`, { method: 'DELETE' });
+        if (res.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'ไม่สามารถซ่อนรายการได้');
+        }
+        window.showAppToast(data.message, 'success');
+        await loadFinance();
+      } catch (error) {
+        window.showAppToast(error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     function clearDatePresetSelection() {
       document.querySelectorAll('[data-date-preset]').forEach((button) => {
         button.setAttribute('aria-pressed', 'false');

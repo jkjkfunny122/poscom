@@ -10,6 +10,7 @@
 
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/modal.js"></script>
 
   <!-- Main Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -65,7 +66,7 @@
     <!-- Staff Table -->
     <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[760px] text-left border-collapse">
+        <table class="staff-table w-full min-w-[760px] text-left border-collapse">
           <thead>
             <tr class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
               <th class="py-3.5 px-4">รหัส</th>
@@ -94,27 +95,32 @@
   </main>
 
   <!-- Create / Edit Modal -->
-  <div id="staff-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[calc(100dvh-1.5rem)] shadow-2xl overflow-y-auto">
-      <div class="flex items-center justify-between gap-3 px-4 py-4 border-b border-slate-800 sm:px-6">
-        <h2 id="modal-title" class="min-w-0 text-lg font-bold text-white">เพิ่มพนักงานใหม่</h2>
-        <button id="btn-close-modal" type="button" class="shrink-0 text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+  <div id="staff-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m6-10a4 4 0 100-8 4 4 0 000 8zm7-4h4m-2-2v4" /></svg></span>
+          <div class="min-w-0"><span class="customer-modal-eyebrow">จัดการพนักงาน</span><h2 id="modal-title" class="text-lg font-semibold text-white">เพิ่มพนักงานใหม่</h2></div>
+        </div>
+        <button id="btn-close-modal" type="button" aria-label="ปิดหน้าต่าง" class="customer-modal-close shrink-0">&times;</button>
       </div>
 
-      <form id="staff-form" class="p-4 space-y-4 sm:p-6">
+      <form id="staff-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6" novalidate>
         <input type="hidden" id="staff-id">
 
         <div>
           <label for="full-name" class="block text-xs font-medium text-slate-300 mb-1">ชื่อ-นามสกุล <span class="text-rose-400">*</span></label>
-          <input id="full-name" name="full_name" type="text" required placeholder="เช่น สมชาย ใจดี"
+          <input id="full-name" name="full_name" type="text" required aria-describedby="full-name-error" placeholder="เช่น สมชาย ใจดี"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500">
+          <p id="full-name-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="username" class="block text-xs font-medium text-slate-300 mb-1">ชื่อผู้ใช้ (Username) <span class="text-rose-400">*</span></label>
-            <input id="username" name="username" type="text" required placeholder="เช่น somchai"
+            <input id="username" name="username" type="text" required aria-describedby="username-error" placeholder="เช่น somchai"
               class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500">
+            <p id="username-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
           </div>
           <div>
             <label for="phone" class="block text-xs font-medium text-slate-300 mb-1">เบอร์โทรศัพท์</label>
@@ -145,15 +151,16 @@
           <label for="password" class="block text-xs font-medium text-slate-300 mb-1">
             รหัสผ่าน <span id="password-hint" class="text-slate-400">(เว้นว่างไว้หากไม่ต้องการเปลี่ยน)</span>
           </label>
-          <input id="password" name="password" type="password" placeholder="อย่างน้อย 6 ตัวอักษร"
+          <input id="password" name="password" type="password" aria-describedby="password-error" placeholder="อย่างน้อย 6 ตัวอักษร"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500">
+          <p id="password-error" class="hidden text-rose-400 text-xs mt-1.5" role="alert"></p>
         </div>
 
-        <div class="flex flex-col gap-2 pt-3 border-t border-slate-800 sm:flex-row sm:justify-end">
-          <button id="btn-cancel-modal" type="button" class="w-full px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer sm:w-auto">
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="btn-cancel-modal" type="button" class="customer-modal-secondary">
             ยกเลิก
           </button>
-          <button id="btn-submit-staff" type="submit" class="w-full px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition cursor-pointer sm:w-auto">
+          <button id="btn-submit-staff" type="submit" class="customer-modal-primary">
             บันทึกข้อมูล
           </button>
         </div>
@@ -187,6 +194,22 @@
     const statusInput = document.getElementById('status');
     const passwordInput = document.getElementById('password');
     const passwordHint = document.getElementById('password-hint');
+    const staffModal = window.createSiteModal(modal, closeModal);
+
+    function showFieldError(input, message) {
+      const errorElement = document.getElementById(input.getAttribute('aria-describedby'));
+      errorElement.textContent = message;
+      errorElement.classList.toggle('hidden', !message);
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+
+    const requiredFields = [fullNameInput, usernameInput, passwordInput];
+    function clearFieldErrors() {
+      requiredFields.forEach((input) => showFieldError(input, ''));
+    }
+    requiredFields.forEach((input) => {
+      input.addEventListener('input', () => showFieldError(input, ''));
+    });
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -294,19 +317,21 @@
         const id = item.staff_id ?? item.id;
         return `
           <tr class="hover:bg-slate-800/50 transition">
-            <td class="py-3.5 px-4 text-slate-400 font-mono">#${escapeHtml(id)}</td>
-            <td class="py-3.5 px-4 font-medium text-white">${escapeHtml(item.full_name)}</td>
-            <td class="py-3.5 px-4 text-slate-300 font-mono text-xs">${escapeHtml(item.username || '-')}</td>
-            <td class="py-3.5 px-4 text-slate-300">${escapeHtml(item.phone || '-')}</td>
-            <td class="py-3.5 px-4">${roleBadge(item.role)}</td>
-            <td class="py-3.5 px-4">${statusBadge(item.is_active)}</td>
-            <td class="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-              <button onclick="openEditModal(${id})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-medium transition cursor-pointer">
-                แก้ไข
-              </button>
-              <button onclick="deleteStaff(${id}, '${escapeHtml(item.full_name)}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-medium transition cursor-pointer">
-                ลบ
-              </button>
+            <td data-label="รหัส" class="py-3.5 px-4 text-slate-400 font-mono"><span>#${escapeHtml(id)}</span></td>
+            <td data-label="ชื่อ-นามสกุล" class="py-3.5 px-4 font-medium text-white"><span>${escapeHtml(item.full_name)}</span></td>
+            <td data-label="ชื่อผู้ใช้" class="py-3.5 px-4 text-slate-300 font-mono text-xs"><span>${escapeHtml(item.username || '-')}</span></td>
+            <td data-label="เบอร์โทรศัพท์" class="py-3.5 px-4 text-slate-300"><span>${escapeHtml(item.phone || '-')}</span></td>
+            <td data-label="ตำแหน่ง/สิทธิ์" class="py-3.5 px-4"><span>${roleBadge(item.role)}</span></td>
+            <td data-label="สถานะ" class="py-3.5 px-4"><span>${statusBadge(item.is_active)}</span></td>
+            <td data-label="จัดการ" class="py-3.5 px-4 text-right">
+              <div class="staff-table-actions flex flex-wrap justify-end gap-2">
+                <button onclick="openEditModal(${id})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-medium transition cursor-pointer">
+                  แก้ไข
+                </button>
+                <button onclick="deleteStaff(${id}, '${escapeHtml(item.full_name)}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-medium transition cursor-pointer">
+                  ลบ
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -365,17 +390,19 @@
 
     function openCreateModal() {
       staffForm.reset();
+      clearFieldErrors();
       staffIdInput.value = '';
       modalTitle.textContent = 'เพิ่มพนักงานใหม่';
       passwordInput.required = true;
       passwordHint.textContent = '(จำเป็นสำหรับบัญชีใหม่)';
-      modal.classList.remove('hidden');
+      staffModal.open(fullNameInput);
     }
 
     window.openEditModal = function(id) {
       const target = staffList.find(s => Number(s.staff_id ?? s.id) === Number(id));
       if (!target) return;
 
+      clearFieldErrors();
       staffIdInput.value = id;
       fullNameInput.value = target.full_name || '';
       usernameInput.value = target.username || '';
@@ -388,7 +415,7 @@
       passwordInput.required = false;
       passwordHint.textContent = '(เว้นว่างไว้หากไม่ต้องการเปลี่ยน)';
       modalTitle.textContent = `แก้ไขข้อมูลพนักงาน #${id}`;
-      modal.classList.remove('hidden');
+      staffModal.open(fullNameInput);
     };
 
     window.deleteStaff = async function(id, name) {
@@ -411,7 +438,7 @@
     };
 
     function closeModal() {
-      modal.classList.add('hidden');
+      staffModal.close();
     }
 
     staffForm.addEventListener('submit', async (e) => {
@@ -424,8 +451,13 @@
         role: roleInput.value,
         status: statusInput.value,
       };
-      if (passwordInput.value.trim()) {
-        payload.password = passwordInput.value.trim();
+      const password = passwordInput.value.trim();
+      showFieldError(fullNameInput, payload.full_name ? '' : 'กรุณากรอกชื่อ-นามสกุล');
+      showFieldError(usernameInput, payload.username ? '' : 'กรุณากรอกชื่อผู้ใช้');
+      showFieldError(passwordInput, !id && !password ? 'กรุณากรอกรหัสผ่าน' : '');
+      if (!payload.full_name || !payload.username || (!id && !password)) return;
+      if (password) {
+        payload.password = password;
       }
 
       try {
@@ -437,6 +469,10 @@
           body: JSON.stringify(payload),
         });
         const data = await res.json();
+        if (res.status === 409) {
+          showFieldError(usernameInput, data.message || 'ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว');
+          return;
+        }
         if (!res.ok || data.success === false) {
           throw new Error(data.message || 'บันทึกข้อมูลพนักงานไม่สำเร็จ');
         }
@@ -451,9 +487,6 @@
     document.getElementById('btn-open-create').addEventListener('click', openCreateModal);
     document.getElementById('btn-close-modal').addEventListener('click', closeModal);
     document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
 
     searchInput.addEventListener('input', () => loadStaff(1));
     roleFilter.addEventListener('change', () => loadStaff(1));

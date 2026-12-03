@@ -434,6 +434,21 @@ CREATE TABLE `expense_entries` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `finance_hidden_movements`
+--
+
+DROP TABLE IF EXISTS `finance_hidden_movements`;
+CREATE TABLE `finance_hidden_movements` (
+  `movement_type` enum('income','expense') NOT NULL,
+  `movement_id` bigint unsigned NOT NULL,
+  `hidden_by` int unsigned DEFAULT NULL,
+  `hidden_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`movement_type`, `movement_id`),
+  KEY `fk_finance_hidden_by` (`hidden_by`),
+  CONSTRAINT `fk_finance_hidden_by` FOREIGN KEY (`hidden_by`) REFERENCES `staff` (`staff_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='รายการที่ซ่อนจากหน้าการเงิน';
+
+--
 -- Table structure for table `stock_movements`
 --
 

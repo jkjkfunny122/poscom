@@ -5,7 +5,7 @@ const session = require('express-session');
 const mysql = require('mysql2');
 const MySQLStore = require('express-mysql-session')(session);
 const createApiRouter = require('./routes');
-
+const VERSION = 'BETA 1.3.1 UPDATE FIX';
 const sessionSecret = process.env.SESSION_SECRET;
 if (!sessionSecret || sessionSecret.length < 32) {
   throw new Error('Set SESSION_SECRET in .env to a random value of at least 32 characters.');
@@ -130,6 +130,7 @@ app.use('/', (req, res) => {
 sessionStore.onReady()
   .then(() => {
     app.listen(PORT, () => {
+      console.log(`poscom v${VERSION}`)
       console.log(`SERVER IS RUNNING ON PORT: ${PORT}`);
     });
   })

@@ -496,6 +496,7 @@
     return `<a${id ? ` id="${id}"` : ''} href="${href}" title="${label}" class="side-nav-link side-nav-utility-link${active ? ' is-active' : ''}${hidden ? ' hidden' : ''}" aria-label="${label}"${active ? ' aria-current="page"' : ''}>${linkIcon}<span>${label}</span></a>`;
   }
 
+  const appVersion = 'BETA 1.3.1 UPDATE FIX';
   document.body.classList.add('has-side-navigation');
   document.body.insertAdjacentHTML('afterbegin', `
     <div class="side-nav-mobile-bar">
@@ -504,12 +505,13 @@
         <svg id="icon-close" class="side-nav-icon hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
       </button>
       <span class="side-nav-mobile-title">POSCOM</span>
+      <span class="side-nav-mobile-version">${appVersion}</span>
     </div>
     <div id="side-navigation-backdrop" class="side-navigation-backdrop"></div>
     <aside id="side-navigation" class="side-navigation" aria-label="เมนูหลัก" aria-hidden="true">
-      <div class="side-nav-brand">
+      <div class="side-nav-brand" title="${appVersion}">
         <img src="/favicon.ico?v=2" alt="">
-        <div><strong>POSCOM</strong><span>ระบบจัดการร้าน</span></div>
+        <div><strong>POSCOM</strong><span>ระบบจัดการร้าน</span><span class="side-nav-version">${appVersion}</span></div>
       </div>
       <button id="desktop-collapse-btn" type="button" class="side-nav-collapse-control" aria-label="ย่อเมนู" aria-expanded="true" title="ย่อเมนู">
         <svg id="desktop-collapse-icon" class="side-nav-collapse-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 18l-6-6 6-6" /></svg>
