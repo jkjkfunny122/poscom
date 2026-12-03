@@ -1,5 +1,5 @@
 ﻿# poscom
-# นี้คือเวอร์ชั่น BETA 1.3.2 seperate api update
+# นี้คือเวอร์ชั่น BETA 1.3.2 SERVICES UPDATE (seperate api update)
 + รัน api แต่ละหน้าให้แยกจากกัน
 
 # อัพเดทนี้แก้ไข
