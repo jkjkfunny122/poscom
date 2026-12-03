@@ -8,59 +8,86 @@
   <link href="/asset/css/output.css" rel="stylesheet">
 </head>
 
-<body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6 pt-5 pb-10">
-    <section id="sec-member" class="space-y-6">
-      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row justify-between gap-3">
-        <div class="flex flex-1 gap-2">
-          <input id="customer-search-input" type="text" placeholder="ค้นหาชื่อ, เบอร์โทร, Line ID, รหัสลูกค้า..." class="w-full sm:w-80 bg-slate-950 border border-slate-700 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+  <main class="pos-page customers-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="pos-page-kicker">ลูกค้าสัมพันธ์ / CRM</p>
+        <h1>จัดการสมาชิก</h1>
+        <p>จัดการข้อมูลลูกค้าและติดตามประวัติการซื้อหรือใช้บริการ</p>
+      </div>
+      <div class="pos-page-badge"><span></span>ฐานข้อมูลลูกค้า</div>
+    </header>
+
+    <section id="sec-member" class="pos-panel customers-panel gap-4">
+      <div class="pos-section-heading flex-wrap border-b border-slate-700/60 pb-3">
+        <div>
+          <h2>รายชื่อลูกค้า</h2>
+          <p>ค้นหา ดูประวัติ แก้ไข หรือลบข้อมูลลูกค้า</p>
         </div>
-        <button id="open-add-modal-btn" type="button" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition cursor-pointer">
-          + เพิ่มลูกค้าใหม่
+        <span id="customer-count" class="pos-section-tag">0 รายการ</span>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="pos-search-field min-w-0">
+          <svg class="pos-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="customer-search-input" type="search" aria-label="ค้นหาลูกค้า" placeholder="ค้นหาชื่อ, เบอร์โทร, Line ID, รหัสลูกค้า...">
+        </div>
+        <button id="open-add-modal-btn" type="button" class="inline-flex min-h-[2.85rem] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:cursor-pointer hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70 sm:w-auto">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5" />
+          </svg>
+          เพิ่มลูกค้าใหม่
         </button>
       </div>
 
-      <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[780px] text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-800 bg-slate-950/50 text-xs uppercase text-slate-400">
-                <th class="py-3.5 px-4">รหัส</th>
-                <th class="py-3.5 px-4">ชื่อ-นามสกุล</th>
-                <th class="py-3.5 px-4">เบอร์โทร / Line</th>
-                <th class="py-3.5 px-4">ที่อยู่</th>
-                <th class="py-3.5 px-4 text-right">ยอดใช้จ่ายสะสม</th>
-                <th class="py-3.5 px-4 text-center">จัดการ</th>
-              </tr>
-            </thead>
-            <tbody id="customer-tbody" class="divide-y divide-slate-800/60 text-sm">
-              <tr><td colspan="6" class="py-8 text-center text-slate-400">กำลังโหลดข้อมูลลูกค้า...</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
+        <table class="w-full min-w-[800px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <th class="whitespace-nowrap px-4 py-3.5">รหัส</th>
+              <th class="whitespace-nowrap px-4 py-3.5">ชื่อ-นามสกุล</th>
+              <th class="whitespace-nowrap px-4 py-3.5">เบอร์โทร / Line</th>
+              <th class="whitespace-nowrap px-4 py-3.5">ที่อยู่</th>
+              <th class="whitespace-nowrap px-4 py-3.5 text-right">ยอดใช้จ่ายสะสม</th>
+              <th class="whitespace-nowrap px-4 py-3.5 text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="customer-tbody" class="divide-y divide-slate-800/80 text-sm">
+            <tr><td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดข้อมูลลูกค้า...</td></tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div class="p-4 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3 text-sm text-slate-400">
-          <div id="pagination-summary">แสดง 0 รายการ</div>
-          <div id="pagination-controls" class="flex items-center gap-1.5 flex-wrap"></div>
-        </div>
+      <div class="pos-products-footer mt-auto flex-wrap">
+        <span id="pagination-summary">แสดง 0 รายการ</span>
+        <div id="pagination-controls" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
     </section>
   </main>
 
   <!-- Modal: เพิ่ม / แก้ไขข้อมูลสมาชิก -->
-  <div id="customer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-    <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
-      <div class="px-6 py-4 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h2 id="customer-modal-title" class="text-lg font-semibold text-white">เพิ่มลูกค้าใหม่</h2>
-          <p id="customer-modal-subtitle" class="text-xs text-slate-400 mt-0.5">บันทึกข้อมูลลงตาราง customers</p>
+  <div id="customer-modal" class="customer-modal-overlay fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title" aria-describedby="customer-modal-subtitle">
+    <div class="customer-modal-card flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M10 11a4 4 0 100-8 4 4 0 000 8zm7-7.87a4 4 0 010 7.75" /></svg>
+          </span>
+          <div class="min-w-0">
+            <span class="customer-modal-eyebrow">ข้อมูลสมาชิก</span>
+            <h2 id="customer-modal-title" class="text-lg font-semibold text-white">เพิ่มลูกค้าใหม่</h2>
+            <p id="customer-modal-subtitle" class="mt-0.5 text-xs text-slate-400">กรอกข้อมูลเพื่อลงทะเบียนลูกค้า</p>
+          </div>
         </div>
-        <button id="close-customer-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+        <button id="close-customer-modal-btn" type="button" aria-label="ปิดหน้าต่าง" class="customer-modal-close ml-3 shrink-0 hover:cursor-pointer">✕</button>
       </div>
 
-      <form id="customer-form" class="p-6 space-y-4 overflow-y-auto">
+      <form id="customer-form" class="customer-modal-form min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="cus-code" class="block text-xs font-medium text-slate-300 mb-1.5">รหัสลูกค้า *</label>
@@ -103,26 +130,32 @@
           </div>
         </div>
 
-        <div class="pt-4 border-t border-slate-800 flex items-center justify-end gap-2.5">
-          <button id="cancel-customer-modal-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium cursor-pointer">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium cursor-pointer">บันทึกข้อมูล</button>
+        <div class="customer-modal-footer pt-4">
+          <button id="cancel-customer-modal-btn" type="button" class="customer-modal-secondary hover:cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="customer-modal-primary hover:cursor-pointer">บันทึกข้อมูล</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal: ประวัติการใช้งาน / ซื้อสินค้า / ซ่อม -->
-  <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-    <div class="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-200 max-h-[90vh] flex flex-col">
-      <div class="px-6 py-4 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-semibold text-white">ประวัติลูกค้า</h2>
-          <p id="history-modal-subtitle" class="text-xs text-slate-400 mt-0.5">ข้อมูลประวัติการซื้อสินค้าและส่งซ่อมจริงจากฐานข้อมูล</p>
+  <div id="history-modal" class="customer-modal-overlay fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" aria-describedby="history-modal-subtitle">
+    <div class="customer-modal-card flex w-full max-w-5xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="customer-modal-icon" aria-hidden="true">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </span>
+          <div class="min-w-0">
+            <span class="customer-modal-eyebrow">ประวัติการใช้งาน</span>
+            <h2 id="history-modal-title" class="text-lg font-semibold text-white">ประวัติลูกค้า</h2>
+            <p id="history-modal-subtitle" class="mt-0.5 text-xs text-slate-400">ข้อมูลการซื้อสินค้าและใช้บริการของลูกค้า</p>
+          </div>
         </div>
-        <button id="close-history-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+        <button id="close-history-modal-btn" type="button" aria-label="ปิดหน้าต่าง" class="customer-modal-close ml-3 shrink-0 hover:cursor-pointer">✕</button>
       </div>
 
-      <div class="p-6 space-y-5 overflow-y-auto">
+      <div class="customer-modal-body min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
         <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           <div>
             <div class="text-xs text-slate-400">รหัสสมาชิก</div>
@@ -156,8 +189,8 @@
         </div>
       </div>
 
-      <div class="px-6 py-3.5 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end">
-        <button id="close-history-footer-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium cursor-pointer">ปิดหน้าต่าง</button>
+      <div class="customer-modal-footer border-t px-5 py-3.5 sm:px-6">
+        <button id="close-history-footer-btn" type="button" class="customer-modal-secondary hover:cursor-pointer">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
@@ -201,13 +234,16 @@
     function renderPagination() {
       const summaryEl = document.getElementById('pagination-summary');
       const controlsEl = document.getElementById('pagination-controls');
+      const countEl = document.getElementById('customer-count');
 
       if (totalItems === 0) {
         summaryEl.textContent = 'แสดง 0 รายการ';
+        countEl.textContent = '0 รายการ';
         controlsEl.innerHTML = '';
         return;
       }
 
+      countEl.textContent = `${Number(totalItems).toLocaleString('th-TH')} รายการ`;
       const startItem = (currentPage - 1) * pageLimit + 1;
       const endItem = Math.min(currentPage * pageLimit, totalItems);
       summaryEl.textContent = `แสดง ${startItem}-${endItem} จากทั้งหมด ${totalItems} รายการ (หน้า ${currentPage}/${totalPages})`;
@@ -215,17 +251,18 @@
       const pageButtons = getPageNumbers(currentPage, totalPages)
         .map((p) => {
           if (p === '...') {
-            return `<span class="px-2 py-1 text-slate-500 select-none">...</span>`;
+            return `<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>`;
           }
           const isActive = p === currentPage;
           return `
             <button
               type="button"
               data-page="${p}"
-              class="page-btn min-w-[34px] px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+              aria-current="${isActive ? 'page' : 'false'}"
+              class="page-btn inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition hover:cursor-pointer ${
                 isActive
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                  ? 'border-blue-500/50 bg-blue-600 text-white shadow-sm shadow-blue-950/30'
+                  : 'border-slate-700/80 bg-slate-900 text-slate-300 hover:bg-slate-800'
               }"
             >${p}</button>
           `;
@@ -237,14 +274,14 @@
           type="button"
           data-page="${currentPage - 1}"
           ${currentPage <= 1 ? 'disabled' : ''}
-          class="page-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          class="page-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 px-3 text-xs font-medium text-slate-200 transition hover:cursor-pointer hover:bg-slate-800 disabled:pointer-events-none disabled:opacity-40"
         >ก่อนหน้า</button>
         ${pageButtons}
         <button
           type="button"
           data-page="${currentPage + 1}"
           ${currentPage >= totalPages ? 'disabled' : ''}
-          class="page-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          class="page-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 px-3 text-xs font-medium text-slate-200 transition hover:cursor-pointer hover:bg-slate-800 disabled:pointer-events-none disabled:opacity-40"
         >ถัดไป</button>
       `;
     }
@@ -278,21 +315,30 @@
 
       const tbody = document.getElementById('customer-tbody');
       if (allCustomers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`;
         return;
       }
 
       tbody.innerHTML = allCustomers.map((c) => `
-        <tr class="hover:bg-slate-800/40 transition" data-id="${escapeHtml(c.customer_id)}">
-          <td class="py-3.5 px-4 font-mono text-blue-400">${escapeHtml(c.customer_code)}</td>
-          <td class="py-3.5 px-4 font-medium text-white">${escapeHtml(c.full_name)}</td>
-          <td class="py-3.5 px-4 text-slate-300">${escapeHtml(c.phone)} <span class="text-xs text-slate-500 block">Line: ${escapeHtml(c.line_id || '-')}</span></td>
-          <td class="py-3.5 px-4 text-slate-400 text-xs max-w-xs truncate">${escapeHtml(c.address || '-')}</td>
-          <td class="py-3.5 px-4 text-right font-medium text-emerald-400">${formatCurrency(c.total_spent)}</td>
-          <td class="py-3.5 px-4 text-center space-x-2 min-w-[250px]">
-            <button type="button" class="history-customer-btn text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded cursor-pointer">ประวัติ</button>
-            <button type="button" class="edit-customer-btn text-xs bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 px-2.5 py-1.5 rounded cursor-pointer">แก้ไข</button>
-            <button type="button" class="delete-customer-btn text-xs bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 px-2.5 py-1.5 rounded cursor-pointer">ลบ</button>
+        <tr class="transition-colors hover:bg-slate-800/40" data-id="${escapeHtml(c.customer_id)}">
+          <td class="whitespace-nowrap px-4 py-4">
+            <span class="inline-flex rounded-lg border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-blue-300">${escapeHtml(c.customer_code)}</span>
+          </td>
+          <td class="min-w-48 px-4 py-4 font-medium text-slate-100">${escapeHtml(c.full_name)}</td>
+          <td class="whitespace-nowrap px-4 py-4 text-slate-200">
+            <span>${escapeHtml(c.phone)}</span>
+            <span class="mt-0.5 block text-xs text-slate-500">Line: ${escapeHtml(c.line_id || '-')}</span>
+          </td>
+          <td class="max-w-xs px-4 py-4 text-xs text-slate-400">
+            <span class="block max-w-[16rem] truncate" title="${escapeHtml(c.address || '-')}">${escapeHtml(c.address || '-')}</span>
+          </td>
+          <td class="whitespace-nowrap px-4 py-4 text-right font-semibold text-emerald-300">${formatCurrency(c.total_spent)}</td>
+          <td class="min-w-[250px] px-4 py-4">
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" class="history-customer-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:cursor-pointer hover:bg-slate-700">ประวัติ</button>
+              <button type="button" class="edit-customer-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-600/15 px-3 text-xs font-semibold text-blue-300 transition hover:cursor-pointer hover:bg-blue-600/25">แก้ไข</button>
+              <button type="button" class="delete-customer-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-600/10 px-3 text-xs font-semibold text-rose-300 transition hover:cursor-pointer hover:bg-rose-600/20">ลบ</button>
+            </div>
           </td>
         </tr>
       `).join('');
@@ -308,7 +354,55 @@
     });
 
     const customerModal = document.getElementById('customer-modal');
+    const historyModal = document.getElementById('history-modal');
     const customerForm = document.getElementById('customer-form');
+    let activeCustomerModal = null;
+    let customerModalReturnFocus = null;
+    let customerModalPreviousOverflow = '';
+
+    function showCustomerModal(modal, focusTarget) {
+      if (activeCustomerModal && activeCustomerModal !== modal) {
+        hideCustomerModal(activeCustomerModal);
+      }
+
+      customerModalReturnFocus = document.activeElement;
+      customerModalPreviousOverflow = document.body.style.overflow;
+      activeCustomerModal = modal;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      focusTarget.focus();
+    }
+
+    function hideCustomerModal(modal) {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (activeCustomerModal !== modal) return;
+
+      activeCustomerModal = null;
+      document.body.style.overflow = customerModalPreviousOverflow;
+      if (customerModalReturnFocus instanceof HTMLElement && customerModalReturnFocus.isConnected) {
+        customerModalReturnFocus.focus();
+      }
+      customerModalReturnFocus = null;
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && activeCustomerModal) {
+        event.preventDefault();
+        if (activeCustomerModal === customerModal) closeCustomerModal();
+        else closeHistoryModal();
+      }
+    });
+
+    [customerModal, historyModal].forEach((modal) => {
+      modal.addEventListener('click', (event) => {
+        if (event.target !== modal) return;
+        if (modal === customerModal) closeCustomerModal();
+        else closeHistoryModal();
+      });
+    });
 
     function getNextCustomerCode() {
       let maxNum = 0;
@@ -325,6 +419,7 @@
 
       if (editingCustomerId && cus) {
         document.getElementById('customer-modal-title').textContent = 'แก้ไขข้อมูลสมาชิก';
+        document.getElementById('customer-modal-subtitle').textContent = 'ตรวจสอบและปรับปรุงข้อมูลลูกค้า';
         document.getElementById('cus-code').value = cus.customer_code;
         document.getElementById('cus-tax-id').value = cus.tax_id || '';
         document.getElementById('cus-name').value = cus.full_name;
@@ -335,16 +430,15 @@
         document.getElementById('cus-note').value = cus.note || '';
       } else {
         document.getElementById('customer-modal-title').textContent = 'เพิ่มลูกค้าใหม่';
+        document.getElementById('customer-modal-subtitle').textContent = 'กรอกข้อมูลเพื่อลงทะเบียนลูกค้า';
         document.getElementById('cus-code').value = getNextCustomerCode();
       }
 
-      customerModal.classList.remove('hidden');
-      customerModal.classList.add('flex');
+      showCustomerModal(customerModal, document.getElementById('cus-name'));
     }
 
     function closeCustomerModal() {
-      customerModal.classList.add('hidden');
-      customerModal.classList.remove('flex');
+      hideCustomerModal(customerModal);
       editingCustomerId = null;
     }
 
@@ -374,17 +468,15 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      alert(data.message);
+      window.showAppToast(data.message, data.success ? 'success' : 'error');
       if (data.success) {
         closeCustomerModal();
         loadCustomers(editingCustomerId ? currentPage : 1);
       }
     });
 
-    const historyModal = document.getElementById('history-modal');
     function closeHistoryModal() {
-      historyModal.classList.add('hidden');
-      historyModal.classList.remove('flex');
+      hideCustomerModal(historyModal);
     }
     document.getElementById('close-history-modal-btn').addEventListener('click', closeHistoryModal);
     document.getElementById('close-history-footer-btn').addEventListener('click', closeHistoryModal);
@@ -393,6 +485,7 @@
       document.getElementById('hist-cus-code').textContent = cus.customer_code;
       document.getElementById('hist-cus-name').textContent = cus.full_name;
       document.getElementById('hist-cus-spent').textContent = formatCurrency(cus.total_spent);
+      document.getElementById('history-modal-subtitle').textContent = `ประวัติการซื้อสินค้าและใช้บริการของ ${cus.full_name}`;
 
       const res = await fetch(`/api/customers/${cus.customer_id}/history`);
       const data = await res.json();
@@ -416,8 +509,7 @@
         `).join('');
       }
 
-      historyModal.classList.remove('hidden');
-      historyModal.classList.add('flex');
+      showCustomerModal(historyModal, document.getElementById('close-history-modal-btn'));
     }
 
     document.getElementById('customer-tbody').addEventListener('click', async (e) => {
@@ -431,16 +523,23 @@
       } else if (e.target.closest('.edit-customer-btn')) {
         openCustomerModal('edit', cus);
       } else if (e.target.closest('.delete-customer-btn')) {
-        if (!confirm(`ยืนยันการลบข้อมูลสมาชิก "${cus.full_name}" (${cus.customer_code}) ใช่หรือไม่?`)) return;
+        if (!(await window.showAppConfirm(`ยืนยันการลบข้อมูลสมาชิก "${cus.full_name}" (${cus.customer_code}) ใช่หรือไม่?`, {
+          title: 'ยืนยันการลบสมาชิก',
+          confirmLabel: 'ลบสมาชิก',
+          danger: true,
+        }))) return;
 
         try {
           const res = await fetch(`/api/customers/${cus.customer_id}`, { method: 'DELETE' });
           const data = await res.json();
-          alert(data.message || (data.success ? 'ลบข้อมูลสมาชิกเรียบร้อยแล้ว' : 'ไม่สามารถลบข้อมูลสมาชิกได้'));
+          window.showAppToast(
+            data.message || (data.success ? 'ลบข้อมูลสมาชิกเรียบร้อยแล้ว' : 'ไม่สามารถลบข้อมูลสมาชิกได้'),
+            data.success ? 'success' : 'error'
+          );
           if (data.success) loadCustomers(currentPage);
         } catch (err) {
           console.error('Delete customer error:', err);
-          alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+          window.showAppToast('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'error');
         }
       }
     });

@@ -63,6 +63,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
                s.grand_total AS amount,
                CAST(s.payment_method AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS payment_method,
                st.full_name COLLATE utf8mb4_unicode_ci AS staff_name,
+               s.sale_id AS movement_id,
                CAST(NULL AS UNSIGNED) AS expense_id,
                CAST(NULL AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS updated_by_name,
                CAST(NULL AS DATETIME) AS updated_at
@@ -70,6 +71,10 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         LEFT JOIN staff st ON st.staff_id = s.staff_id
         WHERE s.sale_status = 'completed'
           AND s.sale_date >= ? AND s.sale_date < DATE_ADD(?, INTERVAL 1 DAY)
+          AND NOT EXISTS (
+            SELECT 1 FROM finance_hidden_movements h
+            WHERE h.movement_type = 'income' AND h.movement_id = s.sale_id
+          )
         UNION ALL
         SELECT _utf8mb4'expense' COLLATE utf8mb4_unicode_ci AS type,
                e.created_at,
@@ -79,6 +84,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
                e.amount,
                CAST(NULL AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS payment_method,
                creator.full_name COLLATE utf8mb4_unicode_ci AS staff_name,
+               e.expense_id AS movement_id,
                e.expense_id,
                editor.full_name COLLATE utf8mb4_unicode_ci AS updated_by_name,
                e.updated_at
@@ -86,6 +92,10 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         JOIN staff creator ON creator.staff_id = e.created_by
         LEFT JOIN staff editor ON editor.staff_id = e.updated_by
         WHERE e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)
+          AND NOT EXISTS (
+            SELECT 1 FROM finance_hidden_movements h
+            WHERE h.movement_type = 'expense' AND h.movement_id = e.expense_id
+          )
       )`;
       const filters = [];
       const filterParams = [];
@@ -124,7 +134,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         : [...dateParams, ...filterParams, pageSize, offset];
       const [movements] = await pool.query(
         `SELECT type, created_at, reference_no, description, amount, payment_method,
-                staff_name, expense_id, updated_by_name, updated_at
+                staff_name, movement_id, expense_id, updated_by_name, updated_at
          FROM ${movementUnion} finance_movement
          ${whereClause}
          ORDER BY created_at DESC, reference_no DESC
@@ -136,17 +146,25 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
            (SELECT COALESCE(SUM(s.grand_total), 0)
             FROM sales s
             WHERE s.sale_status = 'completed'
+              AND NOT EXISTS (SELECT 1 FROM finance_hidden_movements h
+                              WHERE h.movement_type = 'income' AND h.movement_id = s.sale_id)
               AND s.sale_date >= ? AND s.sale_date < DATE_ADD(?, INTERVAL 1 DAY)) AS revenue_amount,
            (SELECT COUNT(*)
             FROM sales s
             WHERE s.sale_status = 'completed'
+              AND NOT EXISTS (SELECT 1 FROM finance_hidden_movements h
+                              WHERE h.movement_type = 'income' AND h.movement_id = s.sale_id)
               AND s.sale_date >= ? AND s.sale_date < DATE_ADD(?, INTERVAL 1 DAY)) AS revenue_count,
            (SELECT COALESCE(SUM(e.amount), 0)
             FROM expense_entries e
-            WHERE e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)) AS expense_amount,
+            WHERE NOT EXISTS (SELECT 1 FROM finance_hidden_movements h
+                              WHERE h.movement_type = 'expense' AND h.movement_id = e.expense_id)
+              AND e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)) AS expense_amount,
            (SELECT COUNT(*)
             FROM expense_entries e
-            WHERE e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)) AS expense_count`,
+            WHERE NOT EXISTS (SELECT 1 FROM finance_hidden_movements h
+                              WHERE h.movement_type = 'expense' AND h.movement_id = e.expense_id)
+              AND e.created_at >= ? AND e.created_at < DATE_ADD(?, INTERVAL 1 DAY)) AS expense_count`,
         [
           dateFromStart, dateTo,
           dateFromStart, dateTo,
@@ -178,6 +196,36 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     } catch (err) {
       console.error('GET /api/finance/movements error:', err);
       return res.status(500).json({ success: false, message: 'ไม่สามารถโหลดรายการเคลื่อนไหวทางการเงินได้' });
+    }
+  });
+
+  router.delete('/api/finance/movements/:type/:id', requireAuth, requireAdmin, async (req, res) => {
+    const { type, id } = req.params;
+    const movementId = Number(id);
+    if (!['income', 'expense'].includes(type) || !/^\d+$/.test(id)
+        || !Number.isSafeInteger(movementId) || movementId <= 0) {
+      return res.status(400).json({ success: false, message: 'ประเภทหรือรหัสรายการไม่ถูกต้อง' });
+    }
+
+    const source = type === 'income'
+      ? "SELECT sale_id AS movement_id FROM sales WHERE sale_id = ? AND sale_status = 'completed'"
+      : 'SELECT expense_id AS movement_id FROM expense_entries WHERE expense_id = ?';
+    try {
+      const [result] = await pool.query(
+        `INSERT INTO finance_hidden_movements (movement_type, movement_id, hidden_by)
+         SELECT ?, source.movement_id, ? FROM (${source}) AS source`,
+        [type, req.session.user.staff_id, movementId]
+      );
+      if (!result.affectedRows) {
+        return res.status(404).json({ success: false, message: 'ไม่พบรายการที่ต้องการซ่อน' });
+      }
+      return res.json({ success: true, message: 'ซ่อนรายการจากหน้าการเงินเรียบร้อยแล้ว' });
+    } catch (err) {
+      if (err.code === 'ER_DUP_ENTRY') {
+        return res.status(409).json({ success: false, message: 'รายการถูกซ่อนไปแล้ว' });
+      }
+      console.error('DELETE /api/finance/movements error:', err);
+      return res.status(500).json({ success: false, message: 'ไม่สามารถซ่อนรายการได้' });
     }
   });
 

@@ -12,102 +12,111 @@
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
   <script src="/asset/js/navigation.js"></script>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-    <!-- แถวที่ 1: KPI Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium text-slate-400">ยอดขายวันนี้</span>
-          <span class="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <main class="pos-page dashboard-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="pos-page-kicker">ภาพรวมร้าน</p>
+        <h1>แดชบอร์ด</h1>
+        <p>สรุปยอดขาย งานซ่อม และสถานะสินค้าในที่เดียว</p>
+      </div>
+      <div class="pos-page-badge"><span></span>ข้อมูลประจำวัน</div>
+    </header>
+
+    <section class="dashboard-kpi-grid" aria-label="สรุปข้อมูลประจำวัน">
+      <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-revenue">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">ยอดขายวันนี้</span>
+          <span class="dashboard-kpi-icon">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </span>
         </div>
-        <div class="mt-4 flex items-baseline justify-between">
-          <p id="kpi-today-revenue" class="text-2xl font-bold text-white">฿0</p>
-          <span class="text-xs font-medium text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">วันนี้</span>
+        <div class="dashboard-kpi-value-row">
+          <p id="kpi-today-revenue" class="dashboard-kpi-value">฿0</p>
+          <span class="dashboard-kpi-badge">วันนี้</span>
         </div>
-      </div>
+      </article>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium text-slate-400">กำไรสุทธิวันนี้</span>
-          <span class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-profit">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">กำไรสุทธิวันนี้</span>
+          <span class="dashboard-kpi-icon">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
           </span>
         </div>
-        <div class="mt-4 flex items-baseline justify-between">
-          <p id="kpi-today-profit" class="text-2xl font-bold text-emerald-400">฿0</p>
-          <span id="kpi-margin-badge" class="text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Margin 0%</span>
+        <div class="dashboard-kpi-value-row">
+          <p id="kpi-today-profit" class="dashboard-kpi-value">฿0</p>
+          <span id="kpi-margin-badge" class="dashboard-kpi-badge">Margin 0%</span>
         </div>
-      </div>
+      </article>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium text-slate-400">งานซ่อมค้าง</span>
-          <span class="p-2 bg-amber-500/10 text-amber-400 rounded-lg">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-repairs">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">งานซ่อมค้าง</span>
+          <span class="dashboard-kpi-icon">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
           </span>
         </div>
-        <div class="mt-4 flex items-baseline justify-between">
-          <p class="text-2xl font-bold text-white"><span id="kpi-pending-repairs">0</span> <span class="text-sm font-normal text-slate-400">รายการ</span></p>
-          <span class="text-xs font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">รออะไหล่ <span id="kpi-waiting-parts">0</span></span>
+        <div class="dashboard-kpi-value-row">
+          <p class="dashboard-kpi-value"><span id="kpi-pending-repairs">0</span><span class="dashboard-kpi-unit">รายการ</span></p>
+          <span class="dashboard-kpi-badge">รออะไหล่ <span id="kpi-waiting-parts">0</span></span>
         </div>
-      </div>
+      </article>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium text-slate-400">สินค้า/อะไหล่ใกล้หมด</span>
-          <span class="p-2 bg-rose-500/10 text-rose-400 rounded-lg">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-stock">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">สินค้า/อะไหล่ใกล้หมด</span>
+          <span class="dashboard-kpi-icon">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
           </span>
         </div>
-        <div class="mt-4 flex items-baseline justify-between">
-          <p class="text-2xl font-bold text-rose-400"><span id="kpi-low-stock">0</span> <span class="text-sm font-normal text-slate-400">รายการ</span></p>
-          <a href="./inventory.html" class="text-xs text-slate-400 hover:text-white underline">ดูรายการ</a>
+        <div class="dashboard-kpi-value-row">
+          <p class="dashboard-kpi-value"><span id="kpi-low-stock">0</span><span class="dashboard-kpi-unit">รายการ</span></p>
+          <a href="./inventory.html" class="dashboard-kpi-link">ดูรายการ</a>
         </div>
-      </div>
+      </article>
     </section>
 
-    <!-- แถวที่ 2: กราฟแนวโน้มยอดขาย และ งานเร่งด่วน -->
-    <section class="grid grid-cols-1 lg:grid-cols-10 gap-6">
-      <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <section class="dashboard-content-grid" aria-label="แนวโน้มยอดขายและงานซ่อม">
+      <article class="dashboard-panel dashboard-chart-panel">
+        <header class="dashboard-panel-heading">
           <div>
-            <h2 class="text-lg font-semibold text-white">แนวโน้มยอดขาย</h2>
-            <p id="chart-subtitle" class="text-xs text-slate-400">แสดงข้อมูลยอดขายรายวัน (7 วันล่าสุด)</p>
+            <p class="dashboard-panel-kicker">รายงาน</p>
+            <h2>แนวโน้มยอดขาย</h2>
+            <p id="chart-subtitle" class="dashboard-panel-description">แสดงข้อมูลยอดขายรายวัน (7 วันล่าสุด)</p>
           </div>
-          <div class="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button onclick="loadDashboard('day')" id="btn-day" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white transition cursor-pointer">วัน</button>
-            <button onclick="loadDashboard('month')" id="btn-month" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition cursor-pointer">เดือน</button>
-            <button onclick="loadDashboard('year')" id="btn-year" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition cursor-pointer">ปี</button>
+          <div class="dashboard-period-switch" role="group" aria-label="ช่วงเวลาของกราฟยอดขาย">
+            <button type="button" onclick="loadDashboard('day')" id="btn-day" class="filter-btn is-active">วัน</button>
+            <button type="button" onclick="loadDashboard('month')" id="btn-month" class="filter-btn">เดือน</button>
+            <button type="button" onclick="loadDashboard('year')" id="btn-year" class="filter-btn">ปี</button>
           </div>
-        </div>
-        <div class="relative h-72 w-full">
+        </header>
+        <div class="dashboard-chart-frame">
           <canvas id="salesChart"></canvas>
         </div>
-      </div>
+      </article>
 
-      <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-semibold text-white">งานซ่อมค้าง</h2>
-          <span id="urgent-count-badge" class="px-2.5 py-0.5 text-xs font-medium bg-rose-500/10 text-rose-400 rounded-full">0 งาน</span>
+      <article class="dashboard-panel dashboard-urgent-panel">
+        <header class="dashboard-panel-heading">
+          <div>
+            <p class="dashboard-panel-kicker">ติดตามงาน</p>
+            <h2>งานซ่อมค้าง</h2>
+          </div>
+          <span id="urgent-count-badge" class="dashboard-urgent-count">0 งาน</span>
+        </header>
+        <div id="urgent-jobs-list" class="dashboard-urgent-list">
+          <p class="dashboard-list-empty">กำลังโหลดข้อมูล...</p>
         </div>
-        <div id="urgent-jobs-list" class="space-y-3 flex-1 overflow-y-auto">
-          <p class="text-xs text-slate-400 text-center py-6">กำลังโหลดข้อมูล...</p>
-        </div>
-        <a href="./repair.html" class="mt-4 block text-center text-xs font-medium text-blue-400 hover:text-blue-300 py-2 border-t border-slate-800">
-          ดูใบงานทั้งหมด &rarr;
-        </a>
-      </div>
+        <a href="./repair.html" class="dashboard-panel-link">ดูใบงานทั้งหมด <span aria-hidden="true">&rarr;</span></a>
+      </article>
     </section>
   </main>
 
@@ -200,36 +209,30 @@
 
         document.getElementById('chart-subtitle').textContent = subtitleMap[period] || subtitleMap.day;
         document.querySelectorAll('.filter-btn').forEach((btn) => {
-          btn.classList.remove('bg-blue-600', 'text-white');
-          btn.classList.add('text-slate-400');
+          btn.classList.remove('is-active');
         });
         const activeBtn = document.getElementById(`btn-${period}`);
         if (activeBtn) {
-          activeBtn.classList.remove('text-slate-400');
-          activeBtn.classList.add('bg-blue-600', 'text-white');
+          activeBtn.classList.add('is-active');
         }
 
         const listEl = document.getElementById('urgent-jobs-list');
         document.getElementById('urgent-count-badge').textContent = `${data.urgentJobs.length} งาน`;
 
         if (data.urgentJobs.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ไม่มีงานซ่อมค้างในขณะนี้</p>`;
+          listEl.innerHTML = `<p class="dashboard-list-empty">ไม่มีงานซ่อมค้างในขณะนี้</p>`;
         } else {
           listEl.innerHTML = data.urgentJobs.map((job) => {
             const st = statusBadgeMap[job.status] || { text: job.status, cls: 'bg-slate-700 text-slate-300' };
             const title = `${job.device_type} ${job.device_brand || ''} ${job.device_model || ''}`.trim();
             return `
-              <a href="./repair.html?id=${job.repair_id}" class="block p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-blue-500 transition">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="text-xs text-blue-400 font-mono">#${job.repair_no}</p>
-                    <h3 class="text-sm font-medium text-slate-200 mt-0.5 truncate">${title}</h3>
-                    <p class="text-[11px] text-slate-400 truncate mt-0.5">${job.symptom_reported}</p>
-                  </div>
-                  <span class="shrink-0 px-2 py-1 text-[11px] font-medium rounded-md ${st.cls}">
-                    ${st.text}
-                  </span>
+              <a href="./repair.html?id=${job.repair_id}" class="dashboard-job-card">
+                <div class="dashboard-job-details">
+                  <p class="dashboard-job-number">#${job.repair_no}</p>
+                  <h3 class="dashboard-job-title">${title}</h3>
+                  <p class="dashboard-job-symptom">${job.symptom_reported}</p>
                 </div>
+                <span class="dashboard-job-status ${st.cls}">${st.text}</span>
               </a>
             `;
           }).join('');
