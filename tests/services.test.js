@@ -112,6 +112,15 @@ test('PM2 configuration passes the correct service argument to every process', (
   }
 });
 
+test('Tailwind runs as a separate PM2 watcher and stays active without stdin', () => {
+  const { apps } = require('../ecosystem.tailwind.config.cjs');
+  assert.equal(apps.length, 1);
+  assert.equal(apps[0].name, 'pos-tailwind');
+  assert.ok(apps[0].args.includes('--watch=always'));
+  assert.ok(fs.existsSync(apps[0].script));
+  assert.ok(!require('../ecosystem.config.cjs').apps.some((app) => app.name === 'pos-tailwind'));
+});
+
 test('a service loads only its own route module', () => {
   const script = `
     const createApp = require('./app');

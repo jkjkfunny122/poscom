@@ -72,6 +72,19 @@ pm2 restart pos-dashboard   # เริ่มใหม่หลังแก้�
 pm2 delete pos-dashboard    # หยุดและนำ dashboard ออกจากรายการ PM2
 ```
 
-เปลี่ยน `pos-dashboard` เป็นชื่อ process อื่นจากรายการด้านบนเพื่อจัดการเฉพาะส่วนนั้น เช่น แก้ `routes/expenses.js` แล้วใช้ `pm2 restart pos-finance` หากลบ process ออกจาก PM2 แล้ว ให้ใช้ `pm2 start .\ecosystem.config.cjs --only pos-dashboard` โดยเปลี่ยนชื่อให้ตรงกับ process ที่ต้องการเพิ่มกลับ การแก้ CSS ต้องรัน `npm run build:css` อีกครั้ง
+เปลี่ยน `pos-dashboard` เป็นชื่อ process อื่นจากรายการด้านบนเพื่อจัดการเฉพาะส่วนนั้น เช่น แก้ `routes/expenses.js` แล้วใช้ `pm2 restart pos-finance` หากลบ process ออกจาก PM2 แล้ว ให้ใช้ `pm2 start .\ecosystem.config.cjs --only pos-dashboard` โดยเปลี่ยนชื่อให้ตรงกับ process ที่ต้องการเพิ่มกลับ
+
+### Tailwind watcher สำหรับพัฒนา
+
+สามารถให้ PM2 เฝ้าดูการเปลี่ยนแปลงและ build CSS อัตโนมัติได้ โดยเปิดแยกจาก API:
+
+```powershell
+pm2 start .\ecosystem.tailwind.config.cjs
+pm2 logs pos-tailwind
+pm2 stop pos-tailwind
+pm2 restart pos-tailwind
+```
+
+watcher จะเขียนทับ `asset/css/output.css` ห้ามรัน watcher หรือ build CSS หลายตัวพร้อมกัน หากหยุด watcher แล้วแก้ CSS หรือ class ใน HTML/JS ให้รัน `npm run build:css` ก่อนใช้งาน สำหรับ production ไม่จำเป็นต้องเปิด watcher หาก deploy ไฟล์ CSS ที่ build จากโค้ดล่าสุดแล้ว
 
 PM2 ไม่ได้ตั้งค่าให้เริ่มหลังรีบูต Windows โดยอัตโนมัติ การเริ่มพร้อมเครื่องต้องตั้งค่าเพิ่มเติมตามสภาพแวดล้อมที่ใช้งาน
