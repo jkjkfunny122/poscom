@@ -1,20 +1,17 @@
 'use strict';
 
 const express = require('express');
-const routeModules = [
-  require('./auth'),
-  require('./dashboard'),
-  require('./inventory'),
-  require('./sales'),
-  require('./expenses'),
-  require('./repairs'),
-  require('./warranties'),
-  require('./customers'),
-  require('./staff'),
-];
+const services = require('../services');
 
-module.exports = (dependencies) => {
+module.exports = (dependencies, service = 'all') => {
   const router = express.Router();
-  routeModules.forEach((createRouter) => router.use(createRouter(dependencies)));
+  const selected = service === 'all' ? Object.values(services) : [services[service]];
+  if (selected.some((entry) => !entry)) {
+    throw new Error(`Unknown API service: ${service}`);
+  }
+  selected.forEach(({ route }) => {
+    const createRouter = require(`./${route}`);
+    router.use(createRouter(dependencies));
+  });
   return router;
 };
