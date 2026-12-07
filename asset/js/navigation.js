@@ -1,6 +1,7 @@
 (() => {
   const icon = (path) => `<svg class="side-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
   const iconPaths = {
+    'writes-off': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5" />',
     dashboard: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" />',
     products: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5m-18 5l9 5 9-5M12 13v9" />',
     repair: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a5 5 0 00-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 006.4-6.4L14 12l-2-2 2.7-3.7z" />',
@@ -22,7 +23,9 @@
     { href: '/public/inventory.html', label: 'คลังสินค้า', icon: createIcon('inventory') },
     { href: '/public/lots.html', label: 'จัดการล็อตสินค้า', icon: createIcon('lots') },
     { href: '/public/stock-movements.html', label: 'ประวัติสต็อก', icon: createIcon('movements') },
+    { href: '/public/writes-off.html', label: 'การตัดจ่าย',       icon: createIcon('writes-off') },
     { href: '/public/customers.html', label: 'ข้อมูลสมาชิก', icon: createIcon('customers') },
+
   ];
   const adminStartLinks = [{ href: '/public/index.html', label: 'แดชบอร์ด', icon: createIcon('dashboard') }];
   const adminEndLinks = [{ href: '/public/finance.html', label: 'จัดการเงิน', icon: createIcon('finance') }];

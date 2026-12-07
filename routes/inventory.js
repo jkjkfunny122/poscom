@@ -469,9 +469,278 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
+ const WRITE_OFF_NOTE = 'ตัดจ่ายสินค้าออกจากล็อต';
+  const writeOffNoteCondition = `(
+    TRIM(COALESCE(sm.note, '')) = '${WRITE_OFF_NOTE}'
+    OR COALESCE(sm.note, '') LIKE '%${WRITE_OFF_NOTE}%'
+  )`;
 
+  router.get('/api/inventory/writes-off', requireAuth, async (req, res) => {
+    try {
+      const allowedTypes = ['in_purchase', 'out_sale', 'out_repair', 'in_return', 'adjust'];
+      const type = typeof req.query.type === 'string' ? req.query.type.trim() : '';
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const dateFrom = typeof req.query.date_from === 'string' ? req.query.date_from.trim() : '';
+      const dateTo = typeof req.query.date_to === 'string' ? req.query.date_to.trim() : '';
 
+      if (type && !allowedTypes.includes(type)) {
+        return res.status(400).json({ success: false, message: 'ประเภทการเคลื่อนไหวไม่ถูกต้อง' });
+      }
+      if (dateFrom && !isValidDate(dateFrom)) {
+        return res.status(400).json({ success: false, message: 'วันที่เริ่มต้นไม่ถูกต้อง' });
+      }
+      if (dateTo && !isValidDate(dateTo)) {
+        return res.status(400).json({ success: false, message: 'วันที่สิ้นสุดไม่ถูกต้อง' });
+      }
+      if (dateFrom && dateTo && dateFrom > dateTo) {
+        return res.status(400).json({ success: false, message: 'วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด' });
+      }
+      if (search.length > 100) {
+        return res.status(400).json({ success: false, message: 'คำค้นหาต้องมีความยาวไม่เกิน 100 ตัวอักษร' });
+      }
 
+      const baseSql = `
+        FROM stock_movements sm
+        INNER JOIN products_parts pp ON pp.item_id = sm.item_id
+        LEFT JOIN product_lots pl ON pl.lot_id = sm.lot_id
+        LEFT JOIN staff st ON st.staff_id = sm.staff_id
+        WHERE ${writeOffNoteCondition}
+      `;
+
+      const filters = [];
+      const params = [];
+
+      if (type) {
+        filters.push('sm.movement_type = ?');
+        params.push(type);
+      }
+      if (dateFrom) {
+        filters.push('sm.created_at >= ?');
+        params.push(`${dateFrom} 00:00:00`);
+      }
+      if (dateTo) {
+        filters.push('sm.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+        params.push(`${dateTo} 00:00:00`);
+      }
+      if (search) {
+        filters.push(`(
+          COALESCE(pp.item_name, '') LIKE ?
+          OR COALESCE(pp.sku, '') LIKE ?
+          OR COALESCE(sm.reference_no, '') LIKE ?
+          OR COALESCE(sm.note, '') LIKE ?
+          OR COALESCE(st.full_name, '') LIKE ?
+        )`);
+        const keyword = `%${search}%`;
+        params.push(keyword, keyword, keyword, keyword, keyword);
+      }
+
+      const whereExtra = filters.length ? ` AND ${filters.join(' AND ')}` : '';
+
+      const [[summaryRow]] = await pool.query(
+        `SELECT
+           COUNT(*) AS total_items,
+           SUM(CASE WHEN COALESCE(pl.status, 'active') <> 'cancelled' THEN 1 ELSE 0 END) AS write_off_count,
+           COALESCE(SUM(
+             CASE WHEN pl.lot_id IS NOT NULL AND COALESCE(pl.status, 'active') <> 'cancelled'
+                  THEN ABS(COALESCE(sm.qty_change, 0)) * COALESCE(pl.cost_price, 0)
+                  ELSE 0
+             END
+           ), 0) AS write_off_total
+         ${baseSql}
+         ${whereExtra}`,
+        params
+      );
+
+      const pageSize = 10;
+      const totalItems = Number(summaryRow.total_items || 0);
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const page = Math.min(requestedPage, totalPages);
+      const offset = (page - 1) * pageSize;
+
+      const [movements] = await pool.query(
+        `SELECT
+           sm.movement_id,
+           sm.created_at,
+           pp.item_id,
+           pp.item_name,
+           pp.sku,
+           pl.lot_id,
+           pl.barcode AS lot_code,
+           pl.status AS lot_status,
+           CASE WHEN pl.lot_id IS NOT NULL THEN COALESCE(pl.cost_price, 0) ELSE 0 END AS unit_cost,
+           sm.movement_type,
+           sm.qty_change,
+           CASE WHEN pl.lot_id IS NOT NULL
+                THEN ABS(COALESCE(sm.qty_change, 0)) * COALESCE(pl.cost_price, 0)
+                ELSE 0
+           END AS total_cost,
+           sm.reference_no,
+           sm.note,
+           st.full_name AS staff_name
+         ${baseSql}
+         ${whereExtra}
+         ORDER BY sm.created_at DESC, sm.movement_id DESC
+         LIMIT ? OFFSET ?`,
+        [...params, pageSize, offset]
+      );
+
+      const writeOffCount = Number(summaryRow.write_off_count || 0);
+      const writeOffTotal = Number(summaryRow.write_off_total || 0);
+      const writeOffAvg = writeOffCount > 0 ? writeOffTotal / writeOffCount : 0;
+
+      return res.json({
+        success: true,
+        movements,
+        summary: {
+          write_off_count: writeOffCount,
+          write_off_total: writeOffTotal,
+          write_off_avg: writeOffAvg,
+        },
+        pagination: {
+          page,
+          page_size: pageSize,
+          total_items: totalItems,
+          total_pages: totalPages,
+        },
+      });
+    } catch (err) {
+      console.error('GET /api/inventory/writes-off error:', err);
+      return res.status(500).json({ success: false, message: 'ไม่สามารถโหลดรายการตัดสต็อกได้' });
+    }
+  });
+
+  function isValidDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsedDate = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+  }
+
+ async function processReturnAndDeleteWriteOff(conn, movementId, staffId) {
+    const [[movement]] = await conn.query(
+      `SELECT sm.movement_id, sm.item_id, sm.lot_id, sm.movement_type,
+              sm.qty_change, sm.reference_no, sm.note
+       FROM stock_movements sm
+       WHERE sm.movement_id = ?
+       FOR UPDATE`,
+      [movementId]
+    );
+
+    if (!movement) {
+      return { status: 404, body: { success: false, message: 'ไม่พบรายการตัดสต็อกที่ต้องการคืน' } };
+    }
+    if (!String(movement.note || '').includes(WRITE_OFF_NOTE)) {
+      return { status: 400, body: { success: false, message: 'รายการนี้ไม่ใช่รายการตัดจ่ายสินค้าออกจากล็อต' } };
+    }
+    if (Number(movement.qty_change) >= 0) {
+      return { status: 400, body: { success: false, message: 'รายการนี้ไม่ใช่รายการตัดออกสต็อก' } };
+    }
+
+    const restoreQty = Math.abs(Number(movement.qty_change));
+
+    if (movement.lot_id) {
+      const [[lot]] = await conn.query(
+        'SELECT lot_id, quantity, status FROM product_lots WHERE lot_id = ? FOR UPDATE',
+        [movement.lot_id]
+      );
+      if (!lot) {
+        return { status: 404, body: { success: false, message: 'ไม่พบล็อตสินค้าเดิมเพื่อคืนยอด' } };
+      }
+      await conn.query(
+        'UPDATE product_lots SET quantity = quantity + ? WHERE lot_id = ?',
+        [restoreQty, movement.lot_id]
+      );
+    }
+
+    const [returnInsert] = await conn.query(
+      `INSERT INTO stock_movements
+         (item_id, lot_id, movement_type, qty_change, reference_no, staff_id, note)
+       VALUES (?, ?, 'in_return', ?, ?, ?, ?)`,
+      [
+        movement.item_id,
+        movement.lot_id,
+        restoreQty,
+        movement.reference_no,
+        staffId,
+        `คืนสต็อกจากการตัดจ่าย #${movement.movement_id}`,
+      ]
+    );
+
+    await conn.query(
+      'DELETE FROM stock_movements WHERE movement_id = ?',
+      [movement.movement_id]
+    );
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        deleted_movement_id: movement.movement_id,
+        return_movement_id: returnInsert.insertId,
+        lot_id: movement.lot_id,
+        restored_qty: restoreQty,
+        message: 'คืนสต็อกและลบรายการตัดสต็อกเรียบร้อยแล้ว',
+      },
+    };
+  }
+
+  router.post('/api/inventory/writes-off/:id/return', requireAuth, async (req, res) => {
+    const conn = await pool.getConnection();
+    try {
+      const idText = String(req.params.id || '').trim();
+      const movementId = Number(idText);
+      if (!/^\d+$/.test(idText) || !Number.isSafeInteger(movementId) || movementId <= 0) {
+        return res.status(400).json({ success: false, message: 'รหัสรายการไม่ถูกต้อง' });
+      }
+
+      await conn.beginTransaction();
+      const staffId = req.session?.user?.staff_id ?? null;
+      const result = await processReturnAndDeleteWriteOff(conn, movementId, staffId);
+
+      if (result.status !== 200) {
+        await conn.rollback();
+        return res.status(result.status).json(result.body);
+      }
+
+      await conn.commit();
+      return res.status(200).json(result.body);
+    } catch (err) {
+      await conn.rollback();
+      console.error('POST /api/inventory/writes-off/:id/return error:', err);
+      return res.status(500).json({ success: false, message: 'ไม่สามารถคืนสต็อกได้' });
+    } finally {
+      conn.release();
+    }
+  });
+
+  router.delete('/api/inventory/writes-off/:id', requireAuth, requireAdmin, async (req, res) => {
+    const conn = await pool.getConnection();
+    try {
+      const idText = String(req.params.id || '').trim();
+      const movementId = Number(idText);
+      if (!/^\d+$/.test(idText) || !Number.isSafeInteger(movementId) || movementId <= 0) {
+        return res.status(400).json({ success: false, message: 'รหัสรายการไม่ถูกต้อง' });
+      }
+
+      await conn.beginTransaction();
+      const staffId = req.session?.user?.staff_id ?? null;
+      const result = await processReturnAndDeleteWriteOff(conn, movementId, staffId);
+
+      if (result.status !== 200) {
+        await conn.rollback();
+        return res.status(result.status).json(result.body);
+      }
+
+      await conn.commit();
+      return res.status(200).json(result.body);
+    } catch (err) {
+      await conn.rollback();
+      console.error('DELETE /api/inventory/writes-off/:id error:', err);
+      return res.status(500).json({ success: false, message: 'ไม่สามารถคืนสต็อกได้' });
+    } finally {
+      conn.release();
+    }
+  });
 
   return router;
 };
