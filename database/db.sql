@@ -81,6 +81,7 @@ UNLOCK TABLES;
 -- Table structure for table `products_parts`
 --
 
+DROP TABLE IF EXISTS `product_lots`;
 DROP TABLE IF EXISTS `products_parts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -92,9 +93,7 @@ CREATE TABLE `products_parts` (
   `category_id` int unsigned DEFAULT NULL,
   `brand` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ยี่ห้อ',
   `model_spec` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'รุ่น / สเปค / ค่าพารามิเตอร์ เช่น 100uF 25V, RTX 3070',
-  `cost_price` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT 'ราคาทุนต่อหน่วย',
   `selling_price` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT 'ราคาขายหน้าร้าน หรือ ราคาคิดลูกค้า',
-  `stock_qty` int NOT NULL DEFAULT '0' COMMENT 'จำนวนคงเหลือในคลัง',
   `min_stock_alert` int NOT NULL DEFAULT '3' COMMENT 'จุดแจ้งเตือนสต็อกต่ำ',
   `default_warranty_days` int unsigned NOT NULL DEFAULT '0' COMMENT 'ระยะเวลารับประกันมาตรฐาน (วัน)',
   `location_bin` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ตำแหน่งเก็บของ เช่น ตู้ A ชั้น 2',
@@ -116,9 +115,33 @@ CREATE TABLE `products_parts` (
 
 LOCK TABLES `products_parts` WRITE;
 /*!40000 ALTER TABLE `products_parts` DISABLE KEYS */;
-INSERT INTO `products_parts` VALUES (1,'PRD-001','SSD NVMe 512GB PCIe Gen3','product',1,'Micron','2210 M.2 2280',950.00,1490.00,9,3,1095,'ตู้โชว์ A1',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(2,'PRD-002','ซิลิโคนระบายความร้อน Arctic MX-4 (4g)','product',4,'Arctic','MX-4 4g',180.00,290.00,14,3,0,'ชั้นวาง B2',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(3,'PRT-001','N-Channel MOSFET VCore','spare_part',3,'ON Semi','4C029N / Low RDS(on)',18.00,80.00,48,3,30,'กล่องอะไหล่ SMD-01',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(4,'PRT-002','แผ่นระบายความร้อน Honeywell PTM7950','spare_part',4,'Honeywell','40x40x0.2mm',120.00,250.00,19,3,30,'กล่องอะไหล่ TH-02',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(5,'PRT-003','ชิปควบคุมไฟ Buck Converter IC','spare_part',3,'uPI','uP9511P',65.00,250.00,12,3,30,'กล่องอะไหล่ IC-05',1,'2026-11-22 20:52:04','2026-11-22 20:52:04');
+INSERT INTO `products_parts` VALUES (1,'PRD-001','SSD NVMe 512GB PCIe Gen3','product',1,'Micron','2210 M.2 2280',1490.00,3,1095,'ตู้โชว์ A1',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(2,'PRD-002','ซิลิโคนระบายความร้อน Arctic MX-4 (4g)','product',4,'Arctic','MX-4 4g',290.00,3,0,'ชั้นวาง B2',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(3,'PRT-001','N-Channel MOSFET VCore','spare_part',3,'ON Semi','4C029N / Low RDS(on)',80.00,3,30,'กล่องอะไหล่ SMD-01',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(4,'PRT-002','แผ่นระบายความร้อน Honeywell PTM7950','spare_part',4,'Honeywell','40x40x0.2mm',250.00,3,30,'กล่องอะไหล่ TH-02',1,'2026-11-22 20:52:04','2026-11-22 20:52:04'),(5,'PRT-003','ชิปควบคุมไฟ Buck Converter IC','spare_part',3,'uPI','uP9511P',250.00,3,30,'กล่องอะไหล่ IC-05',1,'2026-11-22 20:52:04','2026-11-22 20:52:04');
 /*!40000 ALTER TABLE `products_parts` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Lots linked to the product barcode (products_parts.sku)
+--
+
+CREATE TABLE `product_lots` (
+  `lot_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `barcode` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `cost_price` decimal(10,2) NOT NULL COMMENT 'ราคาทุนต่อหน่วย',
+  `received_date` date DEFAULT NULL COMMENT 'วันที่รับเข้า; NULL เมื่อไม่ทราบ',
+  `quantity` int NOT NULL COMMENT 'จำนวนสินค้าในล็อต',
+  `expiration_date` date DEFAULT NULL COMMENT 'วันหมดอายุ; NULL เมื่อไม่มีหรือไม่ทราบ',
+  `status` enum('active','cancelled') NOT NULL DEFAULT 'active',
+  PRIMARY KEY (`lot_id`),
+  KEY `idx_lot_barcode` (`barcode`),
+  CONSTRAINT `fk_lot_barcode` FOREIGN KEY (`barcode`) REFERENCES `products_parts` (`sku`) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ล็อตสินค้าและอะไหล่';
+
+INSERT INTO `product_lots` (`barcode`, `cost_price`, `received_date`, `quantity`, `expiration_date`) VALUES
+  ('PRD-001',950.00,NULL,9,NULL),
+  ('PRD-002',180.00,NULL,14,NULL),
+  ('PRT-001',18.00,NULL,48,NULL),
+  ('PRT-002',120.00,NULL,19,NULL),
+  ('PRT-003',65.00,NULL,12,NULL);
 
 --
 -- Table structure for table `repair_orders`
@@ -224,22 +247,7 @@ UNLOCK TABLES;
 /*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_after_repair_part_insert` AFTER INSERT ON `repair_parts` FOR EACH ROW BEGIN
-  UPDATE `products_parts`
-  SET `stock_qty` = `stock_qty` - NEW.qty
-  WHERE `item_id` = NEW.item_id;
-
-  UPDATE `repair_orders`
-  SET `parts_total_cost` = (
-        SELECT COALESCE(SUM(`subtotal`), 0) FROM `repair_parts` WHERE `repair_id` = NEW.repair_id
-      ),
-      `net_total` = `labor_cost` + (
-        SELECT COALESCE(SUM(`subtotal`), 0) FROM `repair_parts` WHERE `repair_id` = NEW.repair_id
-      ) - `discount_amount`
-  WHERE `repair_id` = NEW.repair_id;
-
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
-  SELECT NEW.item_id, 'out_repair', -NEW.qty, r.repair_no, @stock_movement_staff_id, 'เบิกอะไหล่สำหรับงานซ่อม'
-  FROM `repair_orders` r WHERE r.repair_id = NEW.repair_id;
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Repair part stock requires lot support';
 END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -256,22 +264,7 @@ DELIMITER ;
 /*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_after_repair_part_delete` AFTER DELETE ON `repair_parts` FOR EACH ROW BEGIN
-  UPDATE `products_parts`
-  SET `stock_qty` = `stock_qty` + OLD.qty
-  WHERE `item_id` = OLD.item_id;
-
-  UPDATE `repair_orders`
-  SET `parts_total_cost` = (
-        SELECT COALESCE(SUM(`subtotal`), 0) FROM `repair_parts` WHERE `repair_id` = OLD.repair_id
-      ),
-      `net_total` = `labor_cost` + (
-        SELECT COALESCE(SUM(`subtotal`), 0) FROM `repair_parts` WHERE `repair_id` = OLD.repair_id
-      ) - `discount_amount`
-  WHERE `repair_id` = OLD.repair_id;
-
-  INSERT INTO `stock_movements` (`item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`)
-  SELECT OLD.item_id, 'in_return', OLD.qty, r.repair_no, @stock_movement_staff_id, 'คืนสต็อกจากการยกเลิกรายการอะไหล่ในใบซ่อม'
-  FROM `repair_orders` r WHERE r.repair_id = OLD.repair_id;
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Repair part stock requires lot support';
 END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -458,6 +451,7 @@ DROP TABLE IF EXISTS `stock_movements`;
 CREATE TABLE `stock_movements` (
   `movement_id` int unsigned NOT NULL AUTO_INCREMENT,
   `item_id` int unsigned NOT NULL,
+  `lot_id` int unsigned DEFAULT NULL,
   `movement_type` enum('in_purchase','out_sale','out_repair','in_return','adjust') COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ประเภทรายการสต็อก',
   `qty_change` int NOT NULL COMMENT 'จำนวนที่เปลี่ยนแปลง (+ เข้า, - ออก)',
   `reference_no` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'เลขที่เอกสารอ้างอิง เช่น REP-xxx, INV-xxx',
@@ -466,8 +460,10 @@ CREATE TABLE `stock_movements` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`movement_id`),
   KEY `fk_sm_item` (`item_id`),
+  KEY `fk_sm_lot` (`lot_id`),
   KEY `fk_sm_staff` (`staff_id`),
   CONSTRAINT `fk_sm_item` FOREIGN KEY (`item_id`) REFERENCES `products_parts` (`item_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_sm_lot` FOREIGN KEY (`lot_id`) REFERENCES `product_lots` (`lot_id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_sm_staff` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`staff_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ประวัติการรับเข้า-เบิกออกสต็อก';
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -478,7 +474,7 @@ CREATE TABLE `stock_movements` (
 
 LOCK TABLES `stock_movements` WRITE;
 /*!40000 ALTER TABLE `stock_movements` DISABLE KEYS */;
-INSERT INTO `stock_movements` VALUES (1,3,'out_repair',-2,'REP-202611-0001',NULL,'เบิกอะไหล่สำหรับงานซ่อม','2026-11-22 20:52:04'),(2,4,'out_repair',-1,'REP-202611-0001',NULL,'เบิกอะไหล่สำหรับงานซ่อม','2026-11-22 20:52:04'),(3,1,'out_sale',-1,'INV-202611-0001',NULL,'ตัดสต็อกจากการขายหน้าร้าน','2026-11-22 20:52:04'),(4,2,'out_sale',-1,'INV-202611-0001',NULL,'ตัดสต็อกจากการขายหน้าร้าน','2026-11-22 20:52:04');
+INSERT INTO `stock_movements` (`movement_id`, `item_id`, `movement_type`, `qty_change`, `reference_no`, `staff_id`, `note`, `created_at`) VALUES (1,3,'out_repair',-2,'REP-202611-0001',NULL,'เบิกอะไหล่สำหรับงานซ่อม','2026-11-22 20:52:04'),(2,4,'out_repair',-1,'REP-202611-0001',NULL,'เบิกอะไหล่สำหรับงานซ่อม','2026-11-22 20:52:04'),(3,1,'out_sale',-1,'INV-202611-0001',NULL,'ตัดสต็อกจากการขายหน้าร้าน','2026-11-22 20:52:04'),(4,2,'out_sale',-1,'INV-202611-0001',NULL,'ตัดสต็อกจากการขายหน้าร้าน','2026-11-22 20:52:04');
 /*!40000 ALTER TABLE `stock_movements` ENABLE KEYS */;
 UNLOCK TABLES;
 

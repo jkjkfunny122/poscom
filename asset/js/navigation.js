@@ -6,6 +6,7 @@
     repair: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a5 5 0 00-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 006.4-6.4L14 12l-2-2 2.7-3.7z" />',
     warranty: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4" />',
     inventory: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10" />',
+    lots: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16v14H4zM7 8v8m3-8v8m4-8v8m3-8v8" />',
     movements: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3v12m0 0l-4-4m4 4l4-4m6 10V9m0 0l-4 4m4-4l4 4" />',
     customers: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M10 11a4 4 0 100-8 4 4 0 000 8zm7-7.87a4 4 0 010 7.75" />',
     finance: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 14l4-4 4 4 6-7" />',
@@ -19,6 +20,7 @@
     { href: '/public/repair.html', label: 'งานซ่อม', icon: createIcon('repair') },
     { href: '/public/warranty.html', label: 'การรับประกัน', icon: createIcon('warranty') },
     { href: '/public/inventory.html', label: 'คลังสินค้า', icon: createIcon('inventory') },
+    { href: '/public/lots.html', label: 'จัดการล็อตสินค้า', icon: createIcon('lots') },
     { href: '/public/stock-movements.html', label: 'ประวัติสต็อก', icon: createIcon('movements') },
     { href: '/public/customers.html', label: 'ข้อมูลสมาชิก', icon: createIcon('customers') },
   ];

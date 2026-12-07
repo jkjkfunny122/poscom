@@ -8,7 +8,8 @@
     "express-session": "^1.19.0",
     "mysql2": "^3.24.6",
     "path": "^0.12.7",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zxing-wasm": "^3.1.8"
   },
   "name": "poscom_project",
   "version": "1.0.0",

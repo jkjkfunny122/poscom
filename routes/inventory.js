@@ -4,6 +4,7 @@ const express = require('express');
 
 module.exports = ({ pool, requireAuth, requireAdmin }) => {
   const router = express.Router();
+  router.use(require('./lots')({ pool, requireAuth }));
 
   // ==================== CATEGORIES & INVENTORY API ====================
   router.get('/api/categories', requireAuth, async (req, res) => {
@@ -35,6 +36,12 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       const targetActive = inactive === '1' ? 0 : 1;
       const conditions = ['p.is_active = ?'];
       const params = [targetActive];
+      const lotStockJoin = `LEFT JOIN (
+           SELECT barcode, SUM(quantity) AS stock_qty
+           FROM product_lots
+           WHERE status = 'active'
+           GROUP BY barcode
+         ) lots ON lots.barcode = p.sku`;
 
       if (search.trim()) {
         conditions.push('(p.sku LIKE ? OR p.item_name LIKE ? OR p.brand LIKE ? OR p.model_spec LIKE ?)');
@@ -50,7 +57,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         params.push(item_type);
       }
       if (low_stock === '1' && targetActive === 1) {
-        conditions.push('p.stock_qty <= p.min_stock_alert');
+        conditions.push('COALESCE(lots.stock_qty, 0) <= p.min_stock_alert');
       }
 
       const whereClause = conditions.join(' AND ');
@@ -59,6 +66,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       const [[{ total_filtered }]] = await pool.query(
         `SELECT COUNT(*) AS total_filtered
          FROM products_parts p
+         ${lotStockJoin}
          WHERE ${whereClause}`,
         params
       );
@@ -68,8 +76,12 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
 
       // ดึงรายการเฉพาะหน้านั้นๆ (ไม่เกิน 10 รายการ)
       const [items] = await pool.query(
-        `SELECT p.*, c.category_name
+        `SELECT p.item_id, p.sku, p.item_name, p.item_type, p.category_id, p.brand, p.model_spec,
+                p.selling_price, p.min_stock_alert, p.default_warranty_days, p.location_bin,
+                p.is_active, p.created_at, p.updated_at, COALESCE(lots.stock_qty, 0) AS stock_qty,
+                c.category_name
          FROM products_parts p
+         ${lotStockJoin}
          LEFT JOIN categories c ON p.category_id = c.category_id
          WHERE ${whereClause}
          ORDER BY p.item_id DESC
@@ -86,15 +98,16 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
 
       const [[summary]] = await pool.query(
         `SELECT
-           SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS total_items,
-           SUM(CASE WHEN is_active = 1 AND stock_qty <= min_stock_alert THEN 1 ELSE 0 END) AS low_stock_items,
-           SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS inactive_items
-         FROM products_parts`
+           SUM(CASE WHEN p.is_active = 1 THEN 1 ELSE 0 END) AS total_items,
+           SUM(CASE WHEN p.is_active = 1 AND COALESCE(lots.stock_qty, 0) <= p.min_stock_alert THEN 1 ELSE 0 END) AS low_stock_items,
+           SUM(CASE WHEN p.is_active = 0 THEN 1 ELSE 0 END) AS inactive_items
+         FROM products_parts p
+         ${lotStockJoin}`
       );
 
       res.json({
         success: true,
-        items,
+        items: items.map((item) => ({ ...item, stock_qty: Number(item.stock_qty) })),
         categories,
         pagination: {
           page: currentPage,
@@ -164,10 +177,12 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const [[summary]] = await pool.query(
         `SELECT COUNT(*) AS total_items,
-                COALESCE(SUM(CASE WHEN m.qty_change > 0 THEN m.qty_change ELSE 0 END), 0) AS total_in,
-                COALESCE(SUM(CASE WHEN m.qty_change < 0 THEN ABS(m.qty_change) ELSE 0 END), 0) AS total_out
+                COALESCE(SUM(CASE WHEN m.lot_id IS NULL OR l.status = 'active' THEN 1 ELSE 0 END), 0) AS active_items,
+                COALESCE(SUM(CASE WHEN (m.lot_id IS NULL OR l.status = 'active') AND m.qty_change > 0 THEN m.qty_change ELSE 0 END), 0) AS total_in,
+                COALESCE(SUM(CASE WHEN (m.lot_id IS NULL OR l.status = 'active') AND m.qty_change < 0 THEN ABS(m.qty_change) ELSE 0 END), 0) AS total_out
          FROM stock_movements m
          LEFT JOIN products_parts p ON p.item_id = m.item_id
+         LEFT JOIN product_lots l ON l.lot_id = m.lot_id
          LEFT JOIN staff st ON st.staff_id = m.staff_id
          ${whereClause}`,
         params
@@ -181,9 +196,11 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       const offset = (page - 1) * pageSize;
       const [movements] = await pool.query(
         `SELECT m.movement_id, m.movement_type, m.qty_change, m.reference_no, m.note, m.created_at,
+                m.lot_id, l.status AS lot_status,
                 p.item_name, p.sku, st.full_name AS staff_name
          FROM stock_movements m
          LEFT JOIN products_parts p ON p.item_id = m.item_id
+         LEFT JOIN product_lots l ON l.lot_id = m.lot_id
          LEFT JOIN staff st ON st.staff_id = m.staff_id
          ${whereClause}
          ORDER BY m.created_at DESC, m.movement_id DESC
@@ -196,6 +213,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         movements,
         summary: {
           total_items: totalItems,
+          active_items: Number(summary.active_items || 0),
           total_in: Number(summary.total_in || 0),
           total_out: Number(summary.total_out || 0),
         },
@@ -208,6 +226,9 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   });
 
   router.post('/api/inventory', requireAuth, async (req, res) => {
+    if (Object.hasOwn(req.body, 'cost_price') || Object.hasOwn(req.body, 'stock_qty')) {
+      return res.status(400).json({ success: false, message: 'ไม่สามารถระบุต้นทุนหรือจำนวนสต็อกในรายการสินค้าได้' });
+    }
     const conn = await pool.getConnection();
     try {
       const {
@@ -217,9 +238,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         category_id = null,
         brand = '',
         model_spec = '',
-        cost_price = 0,
         selling_price = 0,
-        stock_qty = 0,
         min_stock_alert = 3,
         default_warranty_days = 0,
         location_bin = '',
@@ -232,8 +251,8 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       await conn.beginTransaction();
       const [result] = await conn.query(
         `INSERT INTO products_parts
-         (sku, item_name, item_type, category_id, brand, model_spec, cost_price, selling_price, stock_qty, min_stock_alert, default_warranty_days, location_bin)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (sku, item_name, item_type, category_id, brand, model_spec, selling_price, min_stock_alert, default_warranty_days, location_bin)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           sku.trim(),
           item_name.trim(),
@@ -241,22 +260,12 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           category_id || null,
           brand.trim() || null,
           model_spec.trim() || null,
-          Number(cost_price) || 0,
           Number(selling_price) || 0,
-          Number(stock_qty) || 0,
           Number(min_stock_alert) || 3,
           Number(default_warranty_days) || 0,
           location_bin.trim() || null,
         ]
       );
-
-      if (Number(stock_qty) > 0) {
-        await conn.query(
-          `INSERT INTO stock_movements (item_id, movement_type, qty_change, staff_id, note)
-           VALUES (?, 'in_purchase', ?, ?, 'เพิ่มรายการสินค้า/อะไหล่ใหม่เข้าคลัง')`,
-          [result.insertId, Number(stock_qty), req.session.user.staff_id]
-        );
-      }
 
       await conn.commit();
       res.status(201).json({ success: true, message: 'เพิ่มรายการเข้าคลังเรียบร้อยแล้ว', item_id: result.insertId });
@@ -273,6 +282,9 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   });
 
   router.put('/api/inventory/:id', requireAuth, async (req, res) => {
+    if (Object.hasOwn(req.body, 'cost_price') || Object.hasOwn(req.body, 'stock_qty')) {
+      return res.status(400).json({ success: false, message: 'ไม่สามารถระบุต้นทุนหรือจำนวนสต็อกในรายการสินค้าได้' });
+    }
     const conn = await pool.getConnection();
     try {
       const itemId = Number(req.params.id);
@@ -282,23 +294,18 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         category_id,
         brand,
         model_spec,
-        cost_price,
         selling_price,
-        stock_qty,
         min_stock_alert,
         default_warranty_days,
         location_bin,
       } = req.body;
 
       await conn.beginTransaction();
-      const [[oldItem]] = await conn.query('SELECT stock_qty, sku FROM products_parts WHERE item_id = ?', [itemId]);
+      const [[oldItem]] = await conn.query('SELECT item_id FROM products_parts WHERE item_id = ?', [itemId]);
       if (!oldItem) {
         await conn.rollback();
         return res.status(404).json({ success: false, message: 'ไม่พบรายการสินค้า' });
       }
-
-      const newStock = Number(stock_qty);
-      const diff = newStock - Number(oldItem.stock_qty);
 
       await conn.query(
         `UPDATE products_parts
@@ -307,9 +314,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
              category_id = ?,
              brand = ?,
              model_spec = ?,
-             cost_price = ?,
              selling_price = ?,
-             stock_qty = ?,
              min_stock_alert = ?,
              default_warranty_days = ?,
              location_bin = ?
@@ -320,23 +325,13 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           category_id || null,
           (brand || '').trim() || null,
           (model_spec || '').trim() || null,
-          Number(cost_price) || 0,
           Number(selling_price) || 0,
-          newStock,
           Number(min_stock_alert) || 3,
           Number(default_warranty_days) || 0,
           (location_bin || '').trim() || null,
           itemId,
         ]
       );
-
-      if (diff !== 0) {
-        await conn.query(
-          `INSERT INTO stock_movements (item_id, movement_type, qty_change, reference_no, staff_id, note)
-           VALUES (?, 'adjust', ?, ?, ?, 'ปรับปรุงยอดสต็อกสินค้าในหน้าคลัง')`,
-          [itemId, diff, oldItem.sku, req.session.user.staff_id]
-        );
-      }
 
       await conn.commit();
       res.json({ success: true, message: 'บันทึกการแก้ไขสินค้าเรียบร้อยแล้ว' });
