@@ -16,6 +16,7 @@
   "main": "main.js",
   "scripts": {
     "start": "npm run build:css && node main.js",
+    "start:split": "npm run build:css && concurrently -n web,auth,dashboard,inventory,finance,sales,repairs,warranties,customers,staff \"node main.js web\" \"node main.js auth\" \"node main.js dashboard\" \"node main.js inventory\" \"node main.js finance\" \"node main.js sales\" \"node main.js repairs\" \"node main.js warranties\" \"node main.js customers\" \"node main.js staff\"",
     "build:css": "npx @tailwindcss/cli -i ./asset/src/input.css -o ./asset/css/output.css",
     "tailwind": "npx @tailwindcss/cli -i ./asset/src/input.css -o ./asset/css/output.css --watch",
     "dev": "concurrently \"npm run start\" \"npm run tailwind\""
