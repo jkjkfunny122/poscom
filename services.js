@@ -10,6 +10,7 @@ const services = Object.freeze({
   warranties: { port: 3007, route: 'warranties' },
   customers: { port: 3008, route: 'customers' },
   staff: { port: 3009, route: 'staff' },
+  receipts: { port: 3010, route: 'receipts' },
 });
 
 module.exports = services;
