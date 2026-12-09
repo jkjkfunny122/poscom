@@ -8,12 +8,15 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   // ==================== RECEIPTS / SALES API ====================
 
   // 1. ดูรายการใบเสร็จ + ระบบกรอง + สรุปยอด + แบ่งหน้า
-  router.get('/api/receipts', requireAuth, async (req, res) => {
+router.get('/api/receipts', requireAuth, async (req, res) => {
     try {
       const {
         search = '',
+        customer_name = '',  // กรองเฉพาะชื่อลูกค้า
+        date = '',           // กรองวันเดียว YYYY-MM-DD (ถ้าไม่ได้ส่ง start_date / end_date)
         status = '',         // 'completed' หรือ 'voided'
-        payment_method = '', // 'cash', 'transfer', 'qr_promptpay', 'credit_card'
+        payment_method = '', // 'cash', 'transfer', 'qr_promptpay', 'credit_card' (รองรับคั่นด้วย ,)
+        payment_type = '',   // alias ของ payment_method
         start_date = '',     // YYYY-MM-DD
         end_date = '',       // YYYY-MM-DD
       } = req.query;
@@ -24,33 +27,65 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       const conditions = ['1=1'];
       const params = [];
 
-      if (search.trim()) {
+      if (String(search).trim()) {
         conditions.push(
           `(s.invoice_no LIKE ? OR c.full_name LIKE ? OR c.phone LIKE ? OR c.customer_code LIKE ?
-            OR EXISTS (SELECT 1 FROM sale_items si WHERE si.sale_id = s.sale_id AND si.serial_number LIKE ?))`
+            OR EXISTS (SELECT 1 FROM sale_items si WHERE si.sale_id = s.sale_id AND si.serial_number LIKE ?)
+            OR EXISTS (SELECT 1 FROM repair_orders ro WHERE ro.receipt_no = s.invoice_no AND ro.repair_no LIKE ?))`
         );
-        const kw = `%${search.trim()}%`;
-        params.push(kw, kw, kw, kw, kw);
+        const kw = `%${String(search).trim()}%`;
+        params.push(kw, kw, kw, kw, kw, kw);
       }
 
-      if (status.trim()) {
+      // กรองเฉพาะชื่อลูกค้า
+      if (String(customer_name).trim()) {
+        conditions.push('c.full_name LIKE ?');
+        params.push(`%${String(customer_name).trim()}%`);
+      }
+
+      if (String(status).trim()) {
         conditions.push('s.sale_status = ?');
-        params.push(status.trim());
+        params.push(String(status).trim());
       }
 
-      if (payment_method.trim()) {
-        conditions.push('s.payment_method = ?');
-        params.push(payment_method.trim());
+      // กรองประเภทการจ่ายเงิน (รองรับค่าเดียว หรือหลายค่าคั่นด้วย comma)
+      const ALLOWED_PAYMENT_METHODS = ['cash', 'transfer', 'qr_promptpay', 'credit_card'];
+      const rawPayment = String(payment_method || payment_type || '').trim();
+      if (rawPayment) {
+        const methods = rawPayment
+          .split(',')
+          .map((m) => m.trim().toLowerCase())
+          .filter((m) => ALLOWED_PAYMENT_METHODS.includes(m));
+
+        if (methods.length === 1) {
+          conditions.push('s.payment_method = ?');
+          params.push(methods[0]);
+        } else if (methods.length > 1) {
+          conditions.push(`s.payment_method IN (${methods.map(() => '?').join(', ')})`);
+          params.push(...methods);
+        } else {
+          // ส่งค่าที่ไม่ตรงกับ ENUM ใดๆ เลย -> คืนรายการว่าง
+          conditions.push('1=0');
+        }
       }
 
-      if (start_date.trim()) {
+      // กรองตามวันที่ (รองรับ start_date, end_date หรือ date วันเดียว)
+      const isValidDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim());
+      const effectiveStartDate = isValidDate(start_date)
+        ? String(start_date).trim()
+        : (isValidDate(date) ? String(date).trim() : '');
+      const effectiveEndDate = isValidDate(end_date)
+        ? String(end_date).trim()
+        : (isValidDate(date) ? String(date).trim() : '');
+
+      if (effectiveStartDate) {
         conditions.push('DATE(s.sale_date) >= ?');
-        params.push(start_date.trim());
+        params.push(effectiveStartDate);
       }
 
-      if (end_date.trim()) {
+      if (effectiveEndDate) {
         conditions.push('DATE(s.sale_date) <= ?');
-        params.push(end_date.trim());
+        params.push(effectiveEndDate);
       }
 
       const whereSql = conditions.join(' AND ');
@@ -112,7 +147,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  // 2. ดูรายละเอียดใบเสร็จ (หัวบิล + ลูกค้า + พนักงาน + รายการสินค้า & ประกัน/SN)
+  // 2. ดูรายละเอียดใบเสร็จ (หัวบิล + ลูกค้า + พนักงาน + รายการสินค้า & ใบงานซ่อมรวมใน items)
   router.get('/api/receipts/:id', requireAuth, async (req, res) => {
     try {
       const saleId = parseInt(req.params.id, 10);
@@ -140,10 +175,15 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลใบเสร็จนี้' });
       }
 
-      const [items] = await pool.query(
+      const [saleItems] = await pool.query(
         `SELECT
            si.*,
-           pp.*,
+           pp.sku,
+           pp.item_name,
+           pp.item_type AS product_item_type,
+           pp.brand,
+           pp.model_spec,
+           'product' AS item_type,
            CASE
              WHEN si.warranty_expire_at IS NULL THEN 'no_warranty'
              WHEN si.warranty_expire_at >= NOW() THEN 'active'
@@ -156,6 +196,42 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         [saleId]
       );
 
+      const [repairRows] = await pool.query(
+        `SELECT
+           ro.repair_id,
+           ro.repair_no,
+           ro.receipt_no,
+           ro.serial_number,
+           ro.net_total,
+           ro.warranty_days,
+           ro.warranty_expire_at,
+           CASE
+             WHEN ro.warranty_expire_at IS NULL THEN 'no_warranty'
+             WHEN ro.warranty_expire_at >= NOW() THEN 'active'
+             ELSE 'expired'
+           END AS warranty_status
+         FROM repair_orders ro
+         WHERE ro.receipt_no = ?
+         ORDER BY ro.repair_id ASC`,
+        [saleId]
+      );
+
+      const repairItems = repairRows.map((ro) => ({
+        item_type: 'repair',
+        repair_id: ro.repair_id,
+        repair_no: ro.repair_no,
+        item_name: ro.repair_no,
+        qty: 1,
+        unit_price: Number(ro.net_total) || 0,
+        subtotal: Number(ro.net_total) || 0,
+        serial_number: ro.serial_number,
+        warranty_days: ro.warranty_days,
+        warranty_expire_at: ro.warranty_expire_at,
+        warranty_status: ro.warranty_status,
+      }));
+
+      const items = [...saleItems, ...repairItems];
+
       res.json({
         success: true,
         receipt,
@@ -167,7 +243,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  // 3. ยกเลิกใบเสร็จ (เปลี่ยน sale_status เป็น 'voided' และเลือก 'restock' = คืนสต็อก หรือ 'write_off' = ตัดจ่าย)
+  // 3. ยกเลิกใบเสร็จ (เปลี่ยน sale_status เป็น 'voided', ล้างเลขใบเสร็จใน repair_orders และเลือก 'restock' = คืนสต็อก หรือ 'write_off' = ตัดจ่าย)
   router.post('/api/receipts/:id/cancel', requireAuth, async (req, res) => {
     const saleId = parseInt(req.params.id, 10);
     const { action, reason = '' } = req.body || {};
@@ -224,15 +300,6 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         if (!item.item_id || qty <= 0) continue;
 
         if (action === 'restock') {
-          // คืนจำนวนกลับเข้า products_parts
-          // *หมายเหตุ: เปลี่ยนชื่อคอลัมน์ stock_qty ให้ตรงกับตาราง products_parts ของคุณ (เช่น stock_qty หรือ qty_in_stock)
-          await conn.query(
-            `UPDATE products_parts
-             SET stock_qty = stock_qty + ?
-             WHERE item_id = ?`,
-            [qty, item.item_id]
-          );
-
           await conn.query(
             `INSERT INTO stock_movements (item_id, movement_type, qty_change, reference_no, staff_id, note)
              VALUES (?, 'in_return', ?, ?, ?, ?)`,
@@ -245,7 +312,6 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
             ]
           );
         } else if (action === 'write_off') {
-          // ตัดจ่าย: ไม่บวกจำนวนกลับเข้าสต็อก แต่บันทึกเหตุผลตัดจ่ายใน stock_movements
           await conn.query(
             `INSERT INTO stock_movements (item_id, movement_type, qty_change, reference_no, staff_id, note)
              VALUES (?, 'write_off', 0, ?, ?, ?)`,
@@ -258,6 +324,15 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           );
         }
       }
+
+      // ล้างเลขใบเสร็จที่ผูกกับใบงานซ่อม (ถ้ามี payment_status ให้ปรับเป็น 'unpaid' ได้ตามต้องการ)
+      const [unlinkedRepairs] = await conn.query(
+        `UPDATE repair_orders
+         SET receipt_no = NULL,
+             payment_status = 'unpaid'
+         WHERE receipt_no = ?`,
+        [sale.invoice_no]
+      );
 
       const actionLabel = action === 'restock' ? 'คืนสต็อก' : 'ตัดจ่าย';
       const voidNote = `[VOID/${actionLabel}] ${cleanReason}`;
@@ -285,6 +360,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           sale_status: 'voided',
           action,
           reason: cleanReason,
+          unlinked_repairs: unlinkedRepairs.affectedRows || 0,
         },
       });
     } catch (err) {

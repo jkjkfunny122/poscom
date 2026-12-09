@@ -168,6 +168,7 @@ CREATE TABLE `repair_orders` (
   `parts_total_cost` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT 'รวมค่าอะไหล่ (คำนวณจาก repair_parts)',
   `discount_amount` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT 'ส่วนลดงานซ่อม',
   `net_total` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT 'ยอดสุทธิที่ลูกค้าต้องชำระ',
+  `receipt_no` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'เลขใบเสร็จ',
   `payment_status` enum('unpaid','deposit','paid') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unpaid' COMMENT 'สถานะการชำระเงิน',
   `received_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'วัน-เวลารับเครื่องซ่อม',
   `repaired_at` datetime DEFAULT NULL COMMENT 'วัน-เวลาที่ช่างซ่อมเสร็จ',
