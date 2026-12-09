@@ -14,10 +14,12 @@
     profile: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />',
     settings: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 002.5 1.1c1.6-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 00-1 2.5c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 00-2.5 1c-.5 1.8-3 1.8-3.4 0a1.7 1.7 0 00-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1.1-2.5c-1.7-.5-1.7-3 0-3.4a1.7 1.7 0 001.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 002.5-1.1z" /><circle cx="12" cy="12" r="3" stroke-width="2" />',
     logout: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 012 2v14a2 2 0 01-2 2h-6" />',
+    bills: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h10l3 3v15H4V3h3zm3 6h4m-4 4h7m-7 4h7M14 3v4h6" />',
   };
   const createIcon = (name) => icon(iconPaths[name]);
   const sharedLinks = [
     { href: '/public/products.html', label: 'สินค้า', icon: createIcon('products') },
+    { href: '/public/bills.html', label: 'จัดการบิล', icon: createIcon('bills') },
     { href: '/public/repair.html', label: 'งานซ่อม', icon: createIcon('repair') },
     { href: '/public/warranty.html', label: 'การรับประกัน', icon: createIcon('warranty') },
     { href: '/public/inventory.html', label: 'คลังสินค้า', icon: createIcon('inventory') },
@@ -25,6 +27,7 @@
     { href: '/public/stock-movements.html', label: 'ประวัติสต็อก', icon: createIcon('movements') },
     { href: '/public/writes-off.html', label: 'การตัดจ่าย',       icon: createIcon('writes-off') },
     { href: '/public/customers.html', label: 'ข้อมูลสมาชิก', icon: createIcon('customers') },
+    
 
   ];
   const adminStartLinks = [{ href: '/public/index.html', label: 'แดชบอร์ด', icon: createIcon('dashboard') }];
