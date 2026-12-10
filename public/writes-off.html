@@ -20,12 +20,12 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 sm:justify-end">
         <div class="pos-page-badge"><span></span>รายการตัดสต็อก</div>
-        <button id="open-write-off-form" type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-500/50 bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
+        <!-- <button id="open-write-off-form" type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-500/50 bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
           บันทึกตัดสต็อก
-        </button>
+        </button> -->
         <a href="/public/stock-movements.html" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7 7-7m-7 7h18" />
@@ -625,11 +625,11 @@
       loadMovements();
     }
 
-    document.getElementById('open-write-off-form').addEventListener('click', () => {
-      formPanel.classList.remove('hidden');
-      formPanel.classList.add('flex');
-      loadLotsForForm();
-    });
+    // document.getElementById('open-write-off-form').addEventListener('click', () => {
+    //   formPanel.classList.remove('hidden');
+    //   formPanel.classList.add('flex');
+    //   loadLotsForForm();
+    // });
 
     document.getElementById('close-write-off-form').addEventListener('click', () => {
       formPanel.classList.add('hidden');

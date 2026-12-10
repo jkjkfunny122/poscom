@@ -31,7 +31,8 @@
 
   ];
   const adminStartLinks = [{ href: '/public/index.html', label: 'แดชบอร์ด', icon: createIcon('dashboard') }];
-  const adminEndLinks = [{ href: '/public/finance.html', label: 'จัดการเงิน', icon: createIcon('finance') }];
+  // const adminEndLinks = [{ href: '/public/finance.html', label: 'จัดการเงิน', icon: createIcon('finance') }];
+  const adminEndLinks = [];
   const currentPage = window.location.pathname.split('/').pop();
   const profileIsActive = currentPage === 'profile.html';
   const settingsIsActive = currentPage === 'settings.html';

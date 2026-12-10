@@ -160,7 +160,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   });
 
   // ชำระเงินหน้า POS (รองรับทั้งขายสินค้าและปิดยอดบิลซ่อม)
-  router.post('/api/sales', requireAuth, async (req, res) => {
+router.post('/api/sales', requireAuth, async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const {
@@ -306,7 +306,8 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       });
     }
 
-    // 3. ตรวจสอบยอดบิลซ่อมที่แนบมาคิดเงินด้วย
+    // 3. ตรวจสอบยอดบิลซ่อมที่แนบมาคิดเงินด้วย (ยังไม่ UPDATE จนกว่าจะได้ saleId)
+    const validatedRepairs = [];
     for (const rId of repair_ids) {
       const [[rep]] = await conn.query(
         'SELECT repair_id, repair_no, labor_cost, parts_total_cost, discount_amount, net_total, payment_status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
@@ -321,24 +322,18 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           : Number(rep.labor_cost) + Number(rep.parts_total_cost) - Number(rep.discount_amount);
 
       subtotalAmount += repairPayable;
-
-      await conn.query(
-        `UPDATE repair_orders
-         SET payment_status = 'paid',
-             net_total = ?,
-             status = CASE WHEN status IN ('received', 'diagnosing', 'waiting_quote', 'waiting_parts', 'repairing') THEN 'completed' ELSE status END,
-             repaired_at = COALESCE(repaired_at, NOW())
-         WHERE repair_id = ?`,
-        [repairPayable, rId]
-      );
+      validatedRepairs.push({
+        repair_id: rep.repair_id,
+        repairPayable,
+      });
     }
 
     const discount = Math.max(0, Number(discount_amount) || 0);
     const grandTotal = Math.max(0, subtotalAmount - discount);
 
-    // 4. ออกใบเสร็จ (บันทึกหัวบิลขาย)
+    // 4. ออกใบเสร็จ (บันทึกหัวบิลขาย) เพื่อให้ได้ saleId ก่อน
     let saleId = null;
-    if (validatedItems.length > 0 || repair_ids.length > 0) {
+    if (validatedItems.length > 0 || validatedRepairs.length > 0) {
       const [saleRes] = await conn.query(
         `INSERT INTO sales (invoice_no, customer_id, staff_id, subtotal_amount, discount_amount, vat_amount, grand_total, payment_method, sale_status, note)
          VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'completed', ?)`,
@@ -350,10 +345,23 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           discount,
           grandTotal,
           payment_method,
-          repair_ids.length > 0 ? `รวมชำระบิลซ่อม (${repair_ids.join(',')}) ${note}`.trim() : note || null,
+          validatedRepairs.length > 0 ? `รวมชำระบิลซ่อม (${validatedRepairs.map((r) => r.repair_id).join(',')}) ${note}`.trim() : note || null,
         ]
       );
       saleId = saleRes.insertId;
+
+      // อัปเดตใบงานซ่อมด้วย saleId ที่สร้างแล้ว
+      for (const vRep of validatedRepairs) {
+        await conn.query(
+          `UPDATE repair_orders
+           SET payment_status = 'paid',
+               receipt_no = ?,
+               status = CASE WHEN status IN ('received', 'diagnosing', 'waiting_quote', 'waiting_parts', 'repairing') THEN 'completed' ELSE status END,
+               repaired_at = COALESCE(repaired_at, NOW())
+           WHERE repair_id = ?`,
+          [saleId, vRep.repair_id]
+        );
+      }
 
       // 5. ตัดสต็อกใน product_lots เท่านั้น และบันทึก lot_id ลง sale_items + stock_movements
       for (const vItem of validatedItems) {

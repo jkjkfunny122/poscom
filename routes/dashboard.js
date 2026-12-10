@@ -10,18 +10,66 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     try {
       const period = ['day', 'month', 'year'].includes(req.query.period) ? req.query.period : 'day';
 
-      // 1. ยอดขายวันนี้ (เฉพาะ 1 วัน จาก sale_items รวมกับ selling_price ที่ products_parts)
+      // 1. ยอดขายวันนี้ (นับรายรับจากตาราง sales คอลัมน์ grand_total)
       const [[todaySalesRow]] = await pool.query(
-        `SELECT COALESCE(SUM(COALESCE(pp.selling_price, si.unit_price, 0) * si.qty), 0) AS total
-         FROM sale_items si
-         INNER JOIN sales s ON s.sale_id = si.sale_id
-         INNER JOIN products_parts pp ON pp.item_id = si.item_id
-         WHERE s.sale_status = 'completed' AND DATE(s.sale_date) = CURDATE()`
+        `SELECT COALESCE(SUM(grand_total), 0) AS total
+         FROM sales
+         WHERE sale_status = 'completed' AND DATE(sale_date) = CURDATE()`
       );
       const todayRevenue = Number(todaySalesRow.total || 0);
 
-      // 2. กำไรสุทธิวันนี้ (ปล่อย null ไว้ก่อน)
-      const todayProfit = null;
+      // 2. กำไรสุทธิวันนี้: รวม (cost_price * qty) ของแต่ละ lot_id จาก sale_items และ repair_parts แล้วลบออกจาก todayRevenue
+      const [saleLotItems] = await pool.query(
+        `SELECT sm.lot_id,
+                SUM(si.qty) AS qty,
+                COALESCE(pl.cost_price, si.unit_cost, 0) AS cost_price
+         FROM sale_items si
+         INNER JOIN sales s ON s.sale_id = si.sale_id
+         LEFT JOIN stock_movements sm
+           ON sm.item_id = si.item_id
+          AND sm.reference_no = s.invoice_no
+          AND sm.movement_type = 'out_sale'
+          AND sm.lot_id IS NOT NULL
+         LEFT JOIN product_lots pl ON pl.lot_id = sm.lot_id
+         WHERE s.sale_status = 'completed' AND DATE(s.sale_date) = CURDATE()
+         GROUP BY sm.lot_id, COALESCE(pl.cost_price, si.unit_cost, 0)`
+      );
+
+      const [repairLotItems] = await pool.query(
+        `SELECT sm.lot_id,
+                SUM(rp.qty) AS qty,
+                COALESCE(pl.cost_price, rp.unit_cost, 0) AS cost_price
+         FROM repair_parts rp
+         INNER JOIN repair_orders ro ON ro.repair_id = rp.repair_id
+         LEFT JOIN stock_movements sm
+           ON sm.item_id = rp.item_id
+          AND sm.reference_no = ro.repair_no
+          AND sm.movement_type = 'out_repair'
+          AND sm.lot_id IS NOT NULL
+         LEFT JOIN product_lots pl ON pl.lot_id = sm.lot_id
+         WHERE DATE(rp.created_at) = CURDATE()
+         GROUP BY sm.lot_id, COALESCE(pl.cost_price, rp.unit_cost, 0)`
+      );
+
+      const lotSummaryMap = new Map();
+      for (const row of [...saleLotItems, ...repairLotItems]) {
+        const key = row.lot_id !== null && row.lot_id !== undefined ? `lot:${row.lot_id}` : `unlinked:${Math.random()}`;
+        const qty = Number(row.qty || 0);
+        const unitCost = Number(row.cost_price || 0);
+        const prev = lotSummaryMap.get(key) || {
+          lot_id: row.lot_id ?? null,
+          qty: 0,
+          cost_price: unitCost,
+          total_cost: 0,
+        };
+        prev.qty += qty;
+        prev.total_cost += qty * unitCost;
+        lotSummaryMap.set(key, prev);
+      }
+
+      const todayCostItems = Array.from(lotSummaryMap.values());
+      const todayCost = todayCostItems.reduce((sum, item) => sum + item.total_cost, 0);
+      const todayProfit = Number((todayRevenue - todayCost).toFixed(2));
 
       // 3. งานซ่อมค้าง (ของเดิม)
       const [[pendingRepairsRow]] = await pool.query(
@@ -151,6 +199,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         success: true,
         kpi: {
           todayRevenue,
+          todayCost,
           todayProfit,
           pendingRepairs: Number(pendingRepairsRow.total_pending || 0),
           waitingParts: Number(pendingRepairsRow.waiting_parts || 0),

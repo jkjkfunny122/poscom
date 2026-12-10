@@ -196,6 +196,10 @@ router.get('/api/receipts', requireAuth, async (req, res) => {
         [saleId]
       );
 
+      const receiptKeys = Array.from(
+        new Set([String(saleId), receipt.invoice_no].filter(Boolean))
+      );
+
       const [repairRows] = await pool.query(
         `SELECT
            ro.repair_id,
@@ -216,19 +220,23 @@ router.get('/api/receipts', requireAuth, async (req, res) => {
         [saleId]
       );
 
-      const repairItems = repairRows.map((ro) => ({
-        item_type: 'repair',
-        repair_id: ro.repair_id,
-        repair_no: ro.repair_no,
-        item_name: ro.repair_no,
-        qty: 1,
-        unit_price: Number(ro.net_total) || 0,
-        subtotal: Number(ro.net_total) || 0,
-        serial_number: ro.serial_number,
-        warranty_days: ro.warranty_days,
-        warranty_expire_at: ro.warranty_expire_at,
-        warranty_status: ro.warranty_status,
-      }));
+      const repairItems = repairRows.map((ro) => {
+        const netTotal = Number(ro.net_total) || 0;
+        return {
+          item_type: 'repair',
+          repair_id: ro.repair_id,
+          repair_no: ro.repair_no,
+          receipt_no: ro.receipt_no,
+          item_name: ro.repair_no,
+          qty: 1,
+          unit_price: netTotal,
+          subtotal: netTotal,
+          serial_number: ro.serial_number,
+          warranty_days: ro.warranty_days,
+          warranty_expire_at: ro.warranty_expire_at,
+          warranty_status: ro.warranty_status,
+        };
+      });
 
       const items = [...saleItems, ...repairItems];
 
@@ -244,133 +252,167 @@ router.get('/api/receipts', requireAuth, async (req, res) => {
   });
 
   // 3. ยกเลิกใบเสร็จ (เปลี่ยน sale_status เป็น 'voided', ล้างเลขใบเสร็จใน repair_orders และเลือก 'restock' = คืนสต็อก หรือ 'write_off' = ตัดจ่าย)
-  router.post('/api/receipts/:id/cancel', requireAuth, async (req, res) => {
-    const saleId = parseInt(req.params.id, 10);
-    const { action, reason = '' } = req.body || {};
+router.post('/api/receipts/:id/cancel', requireAuth, async (req, res) => {
+  const saleId = parseInt(req.params.id, 10);
+  const { action, reason = '' } = req.body || {};
 
-    if (!saleId || saleId <= 0) {
-      return res.status(400).json({ success: false, message: 'รหัสใบเสร็จไม่ถูกต้อง' });
-    }
+  if (!saleId || saleId <= 0) {
+    return res.status(400).json({ success: false, message: 'รหัสใบเสร็จไม่ถูกต้อง' });
+  }
 
-    if (!['restock', 'write_off'].includes(action)) {
-      return res.status(400).json({
-        success: false,
-        message: "กรุณาเลือกรูปแบบการยกเลิก ('restock' = คืนสต็อก หรือ 'write_off' = ตัดจ่าย)",
-      });
-    }
+  if (!['restock', 'write_off'].includes(action)) {
+    return res.status(400).json({
+      success: false,
+      message: "กรุณาเลือกรูปแบบการยกเลิก ('restock' = คืนสต็อก หรือ 'write_off' = ตัดจ่าย)",
+    });
+  }
 
-    if (!String(reason).trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'กรุณาระบุเหตุผลการยกเลิกใบเสร็จ',
-      });
-    }
+  if (!String(reason).trim()) {
+    return res.status(400).json({
+      success: false,
+      message: 'กรุณาระบุเหตุผลการยกเลิกใบเสร็จ',
+    });
+  }
 
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
 
-      const [[sale]] = await conn.query(
-        `SELECT * FROM sales WHERE sale_id = ? FOR UPDATE`,
-        [saleId]
-      );
+    const [[sale]] = await conn.query(
+      `SELECT * FROM sales WHERE sale_id = ? FOR UPDATE`,
+      [saleId]
+    );
 
-      if (!sale) {
-        await conn.rollback();
-        return res.status(404).json({ success: false, message: 'ไม่พบใบเสร็จที่ต้องการยกเลิก' });
-      }
-
-      if (sale.sale_status === 'voided') {
-        await conn.rollback();
-        return res.status(409).json({ success: false, message: 'ใบเสร็จนี้ถูกยกเลิกไปแล้ว' });
-      }
-
-      const [items] = await conn.query(
-        `SELECT sale_item_id, item_id, qty, unit_cost, unit_price, serial_number
-         FROM sale_items
-         WHERE sale_id = ?`,
-        [saleId]
-      );
-
-      const staffId = req.user?.staff_id || req.session?.user?.staff_id || sale.staff_id || null;
-      const cleanReason = String(reason).trim();
-
-      for (const item of items) {
-        const qty = Number(item.qty) || 0;
-        if (!item.item_id || qty <= 0) continue;
-
-        if (action === 'restock') {
-          await conn.query(
-            `INSERT INTO stock_movements (item_id, movement_type, qty_change, reference_no, staff_id, note)
-             VALUES (?, 'in_return', ?, ?, ?, ?)`,
-            [
-              item.item_id,
-              qty,
-              sale.invoice_no,
-              staffId,
-              `ยกเลิกบิล ${sale.invoice_no} (คืนสต็อก)${item.serial_number ? ` [S/N: ${item.serial_number}]` : ''}: ${cleanReason}`,
-            ]
-          );
-        } else if (action === 'write_off') {
-          await conn.query(
-            `INSERT INTO stock_movements (item_id, movement_type, qty_change, reference_no, staff_id, note)
-             VALUES (?, 'write_off', 0, ?, ?, ?)`,
-            [
-              item.item_id,
-              sale.invoice_no,
-              staffId,
-              `ยกเลิกบิล ${sale.invoice_no} (ตัดจ่าย ${qty} ชิ้น)${item.serial_number ? ` [S/N: ${item.serial_number}]` : ''}: ${cleanReason}`,
-            ]
-          );
-        }
-      }
-
-      // ล้างเลขใบเสร็จที่ผูกกับใบงานซ่อม (ถ้ามี payment_status ให้ปรับเป็น 'unpaid' ได้ตามต้องการ)
-      const [unlinkedRepairs] = await conn.query(
-        `UPDATE repair_orders
-         SET receipt_no = NULL,
-             payment_status = 'unpaid'
-         WHERE receipt_no = ?`,
-        [sale.invoice_no]
-      );
-
-      const actionLabel = action === 'restock' ? 'คืนสต็อก' : 'ตัดจ่าย';
-      const voidNote = `[VOID/${actionLabel}] ${cleanReason}`;
-      const nextNote = sale.note ? `${sale.note} | ${voidNote}` : voidNote;
-
-      await conn.query(
-        `UPDATE sales
-         SET sale_status = 'voided',
-             note = ?
-         WHERE sale_id = ?`,
-        [nextNote.slice(0, 255), saleId]
-      );
-
-      await conn.commit();
-
-      res.json({
-        success: true,
-        message:
-          action === 'restock'
-            ? `ยกเลิกใบเสร็จ ${sale.invoice_no} และคืนสต็อกเรียบร้อยแล้ว`
-            : `ยกเลิกใบเสร็จ ${sale.invoice_no} และบันทึกตัดจ่ายเรียบร้อยแล้ว`,
-        data: {
-          sale_id: saleId,
-          invoice_no: sale.invoice_no,
-          sale_status: 'voided',
-          action,
-          reason: cleanReason,
-          unlinked_repairs: unlinkedRepairs.affectedRows || 0,
-        },
-      });
-    } catch (err) {
+    if (!sale) {
       await conn.rollback();
-      console.error('Receipt cancel error:', err);
-      res.status(500).json({ success: false, message: 'ไม่สามารถยกเลิกใบเสร็จได้' });
-    } finally {
-      conn.release();
+      return res.status(404).json({ success: false, message: 'ไม่พบใบเสร็จที่ต้องการยกเลิก' });
     }
-  });
+
+    if (sale.sale_status === 'voided') {
+      await conn.rollback();
+      return res.status(409).json({ success: false, message: 'ใบเสร็จนี้ถูกยกเลิกไปแล้ว' });
+    }
+
+    const [items] = await conn.query(
+      `SELECT si.sale_item_id,
+              si.item_id,
+              si.lot_id,
+              si.qty,
+              si.unit_cost,
+              si.unit_price,
+              si.serial_number,
+              (
+                SELECT sm.lot_id
+                FROM stock_movements sm
+                WHERE sm.item_id = si.item_id
+                  AND sm.reference_no = ?
+                  AND sm.movement_type = 'out_sale'
+                  AND sm.lot_id IS NOT NULL
+                ORDER BY sm.movement_id ASC
+                LIMIT 1
+              ) AS movement_lot_id
+       FROM sale_items si
+       WHERE si.sale_id = ?`,
+      [sale.invoice_no, saleId]
+    );
+
+    const staffId = req.user?.staff_id || req.session?.user?.staff_id || sale.staff_id || null;
+    const cleanReason = String(reason).trim();
+
+    for (const item of items) {
+      const qty = Number(item.qty) || 0;
+      if (!item.item_id || qty <= 0) continue;
+
+      const resolvedLotId = item.lot_id || item.movement_lot_id || null;
+
+      if (action === 'restock') {
+        if (resolvedLotId) {
+          const [[lot]] = await conn.query(
+            `SELECT lot_id FROM product_lots WHERE lot_id = ? FOR UPDATE`,
+            [resolvedLotId]
+          );
+          if (lot) {
+            await conn.query(
+              `UPDATE product_lots SET quantity = quantity + ? WHERE lot_id = ?`,
+              [qty, resolvedLotId]
+            );
+          }
+        }
+
+        await conn.query(
+          `INSERT INTO stock_movements (item_id, lot_id, movement_type, qty_change, reference_no, staff_id, note)
+           VALUES (?, ?, 'in_return', ?, ?, ?, ?)`,
+          [
+            item.item_id,
+            resolvedLotId,
+            qty,
+            sale.invoice_no,
+            staffId,
+            `ยกเลิกบิล ${sale.invoice_no} (คืนสต็อก)${resolvedLotId ? ` [LOT-${resolvedLotId}]` : ''}${item.serial_number ? ` [S/N: ${item.serial_number}]` : ''}: ${cleanReason}`,
+          ]
+        );
+      } else if (action === 'write_off') {
+        await conn.query(
+          `INSERT INTO stock_movements (item_id, lot_id, movement_type, qty_change, reference_no, staff_id, note)
+           VALUES (?, ?, 'adjust', ?, ?, ?, ?)`,
+          [
+            item.item_id,
+            resolvedLotId,
+            -qty,
+            sale.invoice_no,
+            staffId,
+            `ตัดจ่ายสินค้าออกจากล็อต - ยกเลิกบิล ${sale.invoice_no} (${qty} ชิ้น)${resolvedLotId ? ` [LOT-${resolvedLotId}]` : ''}${item.serial_number ? ` [S/N: ${item.serial_number}]` : ''}: ${cleanReason}`,
+          ]
+        );
+      }
+    }
+
+    // ล้างเลขใบเสร็จที่ผูกกับใบงานซ่อม (รองรับทั้งกรณีเก็บ sale_id หรือ invoice_no)
+    const [unlinkedRepairs] = await conn.query(
+      `UPDATE repair_orders
+       SET receipt_no = NULL,
+           payment_status = 'unpaid'
+       WHERE receipt_no IN (?, ?)`,
+      [String(saleId), sale.invoice_no]
+    );
+
+    const actionLabel = action === 'restock' ? 'คืนสต็อก' : 'ตัดจ่าย';
+    const voidNote = `[VOID/${actionLabel}] ${cleanReason}`;
+    const nextNote = sale.note ? `${sale.note} | ${voidNote}` : voidNote;
+
+    await conn.query(
+      `UPDATE sales
+       SET sale_status = 'voided',
+           note = ?
+       WHERE sale_id = ?`,
+      [nextNote.slice(0, 255), saleId]
+    );
+
+    await conn.commit();
+
+    res.json({
+      success: true,
+      message:
+        action === 'restock'
+          ? `ยกเลิกใบเสร็จ ${sale.invoice_no} และคืนสต็อกเรียบร้อยแล้ว`
+          : `ยกเลิกใบเสร็จ ${sale.invoice_no} และบันทึกตัดจ่ายเรียบร้อยแล้ว`,
+      data: {
+        sale_id: saleId,
+        invoice_no: sale.invoice_no,
+        sale_status: 'voided',
+        action,
+        reason: cleanReason,
+        unlinked_repairs: unlinkedRepairs.affectedRows || 0,
+      },
+    });
+  } catch (err) {
+    await conn.rollback();
+    console.error('Receipt cancel error:', err);
+    res.status(500).json({ success: false, message: 'ไม่สามารถยกเลิกใบเสร็จได้' });
+  } finally {
+    conn.release();
+  }
+});
 
   return router;
 };
