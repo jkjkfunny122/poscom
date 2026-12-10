@@ -19,70 +19,6 @@
     .bill-detail-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.75rem; align-items:center; border-bottom:1px solid rgba(51,65,85,.65); padding:.7rem 0; font-size:.8rem; }
     #bill-print-area { display:none; }
 
-    /* ลูกเล่นตารางบนมือถือ */
-    .mobile-expand-btn { display:none; }
-    @media (max-width: 767px) {
-      .receipts-table thead { display:none; }
-      .receipts-table,
-      .receipts-table tbody,
-      .receipts-table tr,
-      .receipts-table td { display:block; width:100%; }
-      .receipts-table tbody { display:flex; flex-direction:column; gap:.75rem; padding:.75rem; }
-      .receipts-table tr {
-        border:1px solid #1e293b;
-        border-radius:1rem;
-        background:rgba(2,6,23,.85);
-        padding:.85rem;
-        box-shadow:0 8px 20px -12px rgba(0,0,0,.7);
-      }
-      .receipts-table td {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:.75rem;
-        padding:.4rem 0 !important;
-        border-bottom:1px dashed rgba(51,65,85,.5);
-        text-align:left !important;
-      }
-      .receipts-table td::before {
-        content:attr(data-label);
-        font-size:.72rem;
-        font-weight:600;
-        color:#94a3b8;
-        flex-shrink:0;
-      }
-      .receipts-table tr:not(.is-expanded) td[data-mobile-collapsible="true"] {
-        display:none;
-      }
-      .receipts-table td[data-label="จัดการ"] {
-        border-bottom:none;
-        padding-top:.7rem !important;
-        flex-direction:column;
-        align-items:stretch;
-      }
-      .receipts-table td[data-label="จัดการ"]::before { display:none; }
-      .receipts-table-actions {
-        display:grid;
-        grid-template-columns:repeat(2, minmax(0, 1fr));
-        gap:.5rem;
-        width:100%;
-      }
-      .mobile-expand-btn {
-        display:inline-flex;
-        align-items:center;
-        justify-content:center;
-        gap:.35rem;
-        width:100%;
-        border:1px solid #334155;
-        border-radius:.65rem;
-        background:rgba(15,23,42,.9);
-        padding:.45rem .65rem;
-        font-size:.75rem;
-        color:#93c5fd;
-        cursor:pointer;
-      }
-    }
-
     @media print {
       @page { size:A4; margin:12mm; }
       html,body { background:#fff!important; color:#111827!important; margin:0!important; padding:0!important; }
@@ -234,7 +170,7 @@
       </div>
 
       <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40" aria-live="polite">
-        <table class="receipts-table w-full min-w-[780px] border-collapse text-left">
+        <table class="responsive-card-table w-full min-w-[900px] border-collapse text-left">
           <thead>
             <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               <th class="py-3.5 px-4">เลขที่บิล</th>
