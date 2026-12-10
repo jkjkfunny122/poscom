@@ -6,6 +6,66 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
   <title>จัดการสมาชิก</title>
   <link href="/asset/css/output.css" rel="stylesheet">
+  <style>
+    /* ปรับตารางให้แสดงผลแบบการ์ดบนหน้าจอมือถือ (< 768px) */
+    @media (max-width: 767px) {
+      .responsive-card-table thead {
+        display: none;
+      }
+      .responsive-card-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 0.75rem;
+      }
+      .responsive-card-table tr {
+        display: block;
+        border: 1px solid rgba(51, 65, 85, 0.7);
+        border-radius: 0.75rem;
+        background-color: rgba(15, 23, 42, 0.65);
+        padding: 0.75rem 1rem;
+      }
+      .responsive-card-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 0.45rem 0;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+        text-align: right;
+        white-space: normal !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+      .responsive-card-table td:last-child {
+        border-bottom: none;
+        padding-bottom: 0.15rem;
+        padding-top: 0.75rem;
+        justify-content: stretch;
+      }
+      .responsive-card-table td::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #94a3b8;
+        text-align: left;
+        flex-shrink: 0;
+      }
+      /* ซ่อน label สำหรับช่องปุ่มจัดการ หรือข้อความว่าง */
+      .responsive-card-table td[data-label=""]::before,
+      .responsive-card-table td.no-label::before {
+        display: none;
+      }
+      .responsive-card-table td.empty-row {
+        display: block;
+        text-align: center;
+        padding: 2rem 1rem;
+      }
+      .responsive-card-table td.empty-row::before {
+        display: none;
+      }
+    }
+  </style>
 </head>
 
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
@@ -45,8 +105,9 @@
         </button>
       </div>
 
-      <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
-        <table class="w-full min-w-[800px] border-collapse text-left">
+      <!-- ลบ min-w-[900px] ออกเพื่อให้ตารางยืดหยุ่นตามหน้าจอ -->
+      <div class="overflow-hidden rounded-xl border border-slate-800/80 bg-slate-950/40 md:overflow-x-auto">
+        <table class="responsive-card-table w-full border-collapse text-left">
           <thead>
             <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               <th class="whitespace-nowrap px-4 py-3.5">รหัส</th>
@@ -58,13 +119,13 @@
             </tr>
           </thead>
           <tbody id="customer-tbody" class="divide-y divide-slate-800/80 text-sm">
-            <tr><td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดข้อมูลลูกค้า...</td></tr>
+            <tr><td colspan="6" class="empty-row px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดข้อมูลลูกค้า...</td></tr>
           </tbody>
         </table>
       </div>
 
-      <div class="pos-products-footer mt-auto flex-wrap">
-        <span id="pagination-summary">แสดง 0 รายการ</span>
+      <div class="pos-products-footer mt-auto flex-wrap gap-2">
+        <span id="pagination-summary" class="text-xs sm:text-sm">แสดง 0 รายการ</span>
         <div id="pagination-controls" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
     </section>
@@ -156,7 +217,7 @@
       </div>
 
       <div class="customer-modal-body min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
-        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
           <div>
             <div class="text-xs text-slate-400">รหัสสมาชิก</div>
             <div id="hist-cus-code" class="font-mono font-semibold text-blue-400 mt-0.5">-</div>
@@ -171,9 +232,10 @@
           </div>
         </div>
 
+        <!-- ปรับตารางประวัติให้รองรับมือถือด้วยเช่นกัน -->
         <div class="border border-slate-800 rounded-xl overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[650px] text-left border-collapse">
+          <div class="md:overflow-x-auto">
+            <table class="responsive-card-table w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-800 bg-slate-950/70 text-xs uppercase text-slate-400">
                   <th class="py-3 px-4">วันที่</th>
@@ -315,26 +377,28 @@
 
       const tbody = document.getElementById('customer-tbody');
       if (allCustomers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row px-4 py-10 text-center text-sm text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`;
         return;
       }
 
       tbody.innerHTML = allCustomers.map((c) => `
         <tr class="transition-colors hover:bg-slate-800/40" data-id="${escapeHtml(c.customer_id)}">
-          <td class="whitespace-nowrap px-4 py-4">
+          <td data-label="รหัสสมาชิก" class="whitespace-nowrap px-4 py-4">
             <span class="inline-flex rounded-lg border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-blue-300">${escapeHtml(c.customer_code)}</span>
           </td>
-          <td class="min-w-48 px-4 py-4 font-medium text-slate-100">${escapeHtml(c.full_name)}</td>
-          <td class="whitespace-nowrap px-4 py-4 text-slate-200">
-            <span>${escapeHtml(c.phone)}</span>
-            <span class="mt-0.5 block text-xs text-slate-500">Line: ${escapeHtml(c.line_id || '-')}</span>
+          <td data-label="ชื่อ-นามสกุล" class="min-w-48 px-4 py-4 font-medium text-slate-100">${escapeHtml(c.full_name)}</td>
+          <td data-label="เบอร์โทร / Line" class="whitespace-nowrap px-4 py-4 text-slate-200">
+            <div>
+              <span>${escapeHtml(c.phone)}</span>
+              <span class="mt-0.5 block text-xs text-slate-400">Line: ${escapeHtml(c.line_id || '-')}</span>
+            </div>
           </td>
-          <td class="max-w-xs px-4 py-4 text-xs text-slate-400">
-            <span class="block max-w-[16rem] truncate" title="${escapeHtml(c.address || '-')}">${escapeHtml(c.address || '-')}</span>
+          <td data-label="ที่อยู่" class="max-w-xs px-4 py-4 text-xs text-slate-400">
+            <span class="block break-words md:max-w-[16rem] md:truncate" title="${escapeHtml(c.address || '-')}">${escapeHtml(c.address || '-')}</span>
           </td>
-          <td class="whitespace-nowrap px-4 py-4 text-right font-semibold text-emerald-300">${formatCurrency(c.total_spent)}</td>
-          <td class="min-w-[250px] px-4 py-4">
-            <div class="flex items-center justify-center gap-2">
+          <td data-label="ยอดใช้จ่ายสะสม" class="whitespace-nowrap px-4 py-4 text-right font-semibold text-emerald-300">${formatCurrency(c.total_spent)}</td>
+          <td data-label="" class="no-label min-w-[250px] px-4 py-4">
+            <div class="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:items-center md:justify-center">
               <button type="button" class="history-customer-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:cursor-pointer hover:bg-slate-700">ประวัติ</button>
               <button type="button" class="edit-customer-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-600/15 px-3 text-xs font-semibold text-blue-300 transition hover:cursor-pointer hover:bg-blue-600/25">แก้ไข</button>
               <button type="button" class="delete-customer-btn inline-flex min-h-9 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-600/10 px-3 text-xs font-semibold text-rose-300 transition hover:cursor-pointer hover:bg-rose-600/20">ลบ</button>
@@ -492,19 +556,19 @@
       const tbody = document.getElementById('history-tbody');
 
       if (!data.success || data.history.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการซื้อสินค้าหรือส่งซ่อม</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-row py-8 text-center text-slate-400">ยังไม่มีรายการซื้อสินค้าหรือส่งซ่อม</td></tr>`;
       } else {
         tbody.innerHTML = data.history.map((h) => `
           <tr class="hover:bg-slate-800/30 transition">
-            <td class="py-3 px-4 font-mono text-xs text-slate-300 whitespace-nowrap">${escapeHtml(h.date)}</td>
-            <td class="py-3 px-4 whitespace-nowrap">
+            <td data-label="วันที่" class="py-3 px-4 font-mono text-xs text-slate-300 whitespace-nowrap">${escapeHtml(h.date)}</td>
+            <td data-label="ประเภท" class="py-3 px-4 whitespace-nowrap">
               <span class="px-2 py-0.5 text-xs rounded-md ${h.type === 'purchase' ? 'bg-blue-500/10 text-blue-400' : h.type === 'warranty' ? 'bg-sky-500/10 text-sky-400' : 'bg-purple-500/10 text-purple-400'}">
                 ${h.type === 'purchase' ? 'ซื้อสินค้า' : h.type === 'warranty' ? 'เคลมประกัน' : 'งานซ่อม'}
               </span>
             </td>
-            <td class="py-3 px-4 text-white">${escapeHtml(h.detail)}</td>
-            <td class="py-3 px-4 text-right font-medium text-emerald-400 whitespace-nowrap">${formatCurrency(h.amount)}</td>
-            <td class="py-3 px-4 text-center whitespace-nowrap text-xs text-slate-300">${escapeHtml(h.status)}</td>
+            <td data-label="รายละเอียด" class="py-3 px-4 text-white">${escapeHtml(h.detail)}</td>
+            <td data-label="ยอดเงิน" class="py-3 px-4 text-right font-medium text-emerald-400 whitespace-nowrap">${formatCurrency(h.amount)}</td>
+            <td data-label="สถานะ" class="py-3 px-4 text-center whitespace-nowrap text-xs text-slate-300">${escapeHtml(h.status)}</td>
           </tr>
         `).join('');
       }
