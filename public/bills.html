@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <title>จัดการบิลขายสินค้า / ใบเสร็จ</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+  <style>
+    .bill-status { display:inline-flex; align-items:center; border-radius:999px; padding:.2rem .65rem; font-size:.7rem; font-weight:600; }
+    .bill-status-paid { color:#86efac; background:rgba(20,83,45,.35); border:1px solid rgba(74,222,128,.25); }
+    .bill-status-pending { color:#fcd34d; background:rgba(120,53,15,.3); border:1px solid rgba(251,191,36,.25); }
+    .bill-status-cancelled { color:#fda4af; background:rgba(136,19,55,.3); border:1px solid rgba(251,113,133,.25); }
+    .bill-action { border:1px solid #334155; border-radius:.65rem; padding:.45rem .7rem; font-size:.75rem; color:#cbd5e1; transition:background .15s, transform .15s; cursor:pointer; }
+    .bill-action:hover { background:#1e293b; }
+    .bill-action:active { transform:scale(.97); }
+    .bill-action:disabled { opacity:.45; cursor:not-allowed; }
+    .bill-field { width:100%; border:1px solid #334155; border-radius:.65rem; background:#020617; color:#f8fafc; padding:.6rem .75rem; font-size:.85rem; }
+    .bill-detail-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.75rem; align-items:center; border-bottom:1px solid rgba(51,65,85,.65); padding:.7rem 0; font-size:.8rem; }
+    #bill-print-area { display:none; }
+
+    /* ลูกเล่นตารางบนมือถือ */
+    .mobile-expand-btn { display:none; }
+    @media (max-width: 767px) {
+      .receipts-table thead { display:none; }
+      .receipts-table,
+      .receipts-table tbody,
+      .receipts-table tr,
+      .receipts-table td { display:block; width:100%; }
+      .receipts-table tbody { display:flex; flex-direction:column; gap:.75rem; padding:.75rem; }
+      .receipts-table tr {
+        border:1px solid #1e293b;
+        border-radius:1rem;
+        background:rgba(2,6,23,.85);
+        padding:.85rem;
+        box-shadow:0 8px 20px -12px rgba(0,0,0,.7);
+      }
+      .receipts-table td {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:.75rem;
+        padding:.4rem 0 !important;
+        border-bottom:1px dashed rgba(51,65,85,.5);
+        text-align:left !important;
+      }
+      .receipts-table td::before {
+        content:attr(data-label);
+        font-size:.72rem;
+        font-weight:600;
+        color:#94a3b8;
+        flex-shrink:0;
+      }
+      .receipts-table tr:not(.is-expanded) td[data-mobile-collapsible="true"] {
+        display:none;
+      }
+      .receipts-table td[data-label="จัดการ"] {
+        border-bottom:none;
+        padding-top:.7rem !important;
+        flex-direction:column;
+        align-items:stretch;
+      }
+      .receipts-table td[data-label="จัดการ"]::before { display:none; }
+      .receipts-table-actions {
+        display:grid;
+        grid-template-columns:repeat(2, minmax(0, 1fr));
+        gap:.5rem;
+        width:100%;
+      }
+      .mobile-expand-btn {
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:.35rem;
+        width:100%;
+        border:1px solid #334155;
+        border-radius:.65rem;
+        background:rgba(15,23,42,.9);
+        padding:.45rem .65rem;
+        font-size:.75rem;
+        color:#93c5fd;
+        cursor:pointer;
+      }
+    }
+
+    @media print {
+      @page { size:A4; margin:12mm; }
+      html,body { background:#fff!important; color:#111827!important; margin:0!important; padding:0!important; }
+      body > *:not(#bill-print-area) { display:none!important; }
+      #bill-print-area { display:block!important; color:#111827!important; font:12px/1.5 Arial,sans-serif; }
+      #bill-print-area table { width:100%; border-collapse:collapse; margin-top:18px; }
+      #bill-print-area th,#bill-print-area td { border-bottom:1px solid #d1d5db; padding:8px 5px; text-align:left; }
+      #bill-print-area .print-right { text-align:right; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/modal.js"></script>
+  <main class="pos-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="pos-page-kicker">คลังสินค้า / Receipts & Sales Bills</p>
+        <h1>จัดการบิลขายสินค้า</h1>
+        <p>ตรวจสอบรายการขาย ค้นหาบิล ดูรายละเอียด พิมพ์ และยกเลิกใบเสร็จ (คืนสต็อกหรือตัดจ่าย)</p>
+      </div>
+      <div class="pos-page-badge"><span></span>ระบบจัดการใบเสร็จ</div>
+    </header>
+
+    <section class="pos-panel gap-4">
+      <div class="pos-section-heading flex-wrap border-b border-slate-700/60 pb-3">
+        <div>
+          <h2>รายการบิลขายสินค้า</h2>
+          <p>แสดงบิลขายทั้งหมด พร้อมสถานะบิลและช่องทางการชำระเงิน</p>
+        </div>
+        <button id="refresh-bills" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 cursor-pointer">รีเฟรชรายการ</button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="pos-search-field min-w-0 sm:col-span-2">
+          <label for="bill-search" class="block text-xs font-medium text-slate-300 mb-1">ค้นหาใบเสร็จ / ลูกค้า / S/N</label>
+          <input id="bill-search" type="search" aria-label="ค้นหาบิลขาย" placeholder="ค้นหาเลขที่ใบเสร็จ ชื่อลูกค้า เบอร์โทร หรือ S/N...">
+        </div>
+        <div>
+          <label for="bill-status" class="block text-xs font-medium text-slate-300 mb-1">สถานะบิล</label>
+          <select id="bill-status" class="bill-field">
+            <option value="">ทุกสถานะ</option>
+            <option value="completed">ปกติ (เสร็จสมบูรณ์)</option>
+            <option value="voided">ยกเลิกแล้ว</option>
+          </select>
+        </div>
+        <div>
+          <label for="payment-method" class="block text-xs font-medium text-slate-300 mb-1">ช่องทางชำระเงิน</label>
+          <select id="payment-method" class="bill-field">
+            <option value="">ทุกช่องทาง</option>
+            <option value="cash">เงินสด</option>
+            <option value="transfer">โอนเงิน</option>
+            <option value="qr_promptpay">QR พร้อมเพย์</option>
+            <option value="credit_card">บัตรเครดิต</option>
+          </select>
+        </div>
+        <div class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">วันที่เริ่มต้น</span>
+          <div class="stock-date-picker" data-date-picker="start">
+            <input id="date-from" class="stock-date-native" type="date" aria-hidden="true" tabindex="-1">
+            <button type="button" class="stock-date-trigger" aria-label="เลือกวันที่เริ่มต้น" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-from-calendar">
+              <svg class="stock-date-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3v3m8-3v3M4.5 9.5h15M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" />
+              </svg>
+              <span class="stock-date-trigger-label" data-date-display>เลือกวันที่</span>
+              <svg class="stock-date-trigger-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="date-from-calendar" class="stock-date-popover" data-date-popover role="dialog" aria-label="เลือกวันที่เริ่มต้น" hidden>
+              <div class="stock-date-calendar-header">
+                <button type="button" class="stock-date-month-button" data-month-shift="-1" aria-label="เดือนก่อนหน้า">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-label" data-toggle-years aria-label="เลือกปี" aria-expanded="false">
+                  <span data-month-label></span>
+                  <svg class="stock-date-year-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-button" data-month-shift="1" aria-label="เดือนถัดไป">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div class="stock-date-weekdays" aria-hidden="true">
+                <span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span>
+              </div>
+              <div class="stock-date-days" data-date-days role="group" aria-label="เลือกวัน"></div>
+              <div class="stock-date-years" data-date-years role="group" aria-label="เลือกปี" hidden></div>
+              <div class="stock-date-calendar-footer">
+                <span data-selected-date-label>เลือกวันที่</span>
+                <button type="button" data-select-today>วันนี้</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">วันที่สิ้นสุด</span>
+          <div class="stock-date-picker" data-date-picker="end">
+            <input id="date-to" class="stock-date-native" type="date" aria-hidden="true" tabindex="-1">
+            <button type="button" class="stock-date-trigger" aria-label="เลือกวันที่สิ้นสุด" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-to-calendar">
+              <svg class="stock-date-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3v3m8-3v3M4.5 9.5h15M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" />
+              </svg>
+              <span class="stock-date-trigger-label" data-date-display>เลือกวันที่</span>
+              <svg class="stock-date-trigger-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="date-to-calendar" class="stock-date-popover" data-date-popover role="dialog" aria-label="เลือกวันที่สิ้นสุด" hidden>
+              <div class="stock-date-calendar-header">
+                <button type="button" class="stock-date-month-button" data-month-shift="-1" aria-label="เดือนก่อนหน้า">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-label" data-toggle-years aria-label="เลือกปี" aria-expanded="false">
+                  <span data-month-label></span>
+                  <svg class="stock-date-year-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-button" data-month-shift="1" aria-label="เดือนถัดไป">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div class="stock-date-weekdays" aria-hidden="true">
+                <span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span>
+              </div>
+              <div class="stock-date-days" data-date-days role="group" aria-label="เลือกวัน"></div>
+              <div class="stock-date-years" data-date-years role="group" aria-label="เลือกปี" hidden></div>
+              <div class="stock-date-calendar-footer">
+                <span data-selected-date-label>เลือกวันที่</span>
+                <button type="button" data-select-today>วันนี้</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-end gap-2 sm:col-span-2">
+          <button id="apply-filters" type="button" class="min-h-10 flex-1 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-500 cursor-pointer">ค้นหา</button>
+          <button id="clear-filters" type="button" class="min-h-10 rounded-xl border border-slate-700 px-4 text-sm text-slate-300 hover:bg-slate-800 cursor-pointer">ล้างตัวกรอง</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40" aria-live="polite">
+        <table class="receipts-table w-full min-w-[780px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <th class="py-3.5 px-4">เลขที่บิล</th>
+              <th class="py-3.5 px-4">ลูกค้า</th>
+              <th class="py-3.5 px-4">วันที่ขาย</th>
+              <th class="py-3.5 px-4">การชำระเงิน</th>
+              <th class="py-3.5 px-4">สถานะ</th>
+              <th class="py-3.5 px-4 text-right">ยอดสุทธิ</th>
+              <th class="py-3.5 px-4 text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="bill-list" class="divide-y divide-slate-800/80 text-sm">
+            <tr><td colspan="7" class="py-8 px-4 text-center text-xs text-slate-400">กำลังโหลดบิลขายสินค้า...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pos-products-footer flex-wrap">
+        <span id="bill-page-info">แสดง 0 รายการ</span>
+        <div id="bill-pagination" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal ดูรายละเอียดใบเสร็จ -->
+  <div id="bill-detail-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="bill-detail-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4">
+        <div><span class="customer-modal-eyebrow">รายละเอียดการขาย</span><h2 id="bill-detail-title" class="text-lg font-semibold text-white">รายละเอียดบิล</h2></div>
+        <button id="close-detail" type="button" class="customer-modal-close" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-sm">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><p class="text-xs text-slate-400">เลขที่บิล</p><p id="detail-number" class="mt-1 font-semibold text-white">-</p></div>
+          <div><p class="text-xs text-slate-400">วันที่ขาย</p><p id="detail-date" class="mt-1 text-white">-</p></div>
+          <div><p class="text-xs text-slate-400">ลูกค้า</p><p id="detail-customer" class="mt-1 text-white">-</p></div>
+          <div><p class="text-xs text-slate-400">การชำระเงิน</p><p id="detail-payment" class="mt-1 text-white">-</p></div>
+        </div>
+        <div class="border-t border-slate-700 pt-3">
+          <h3 class="font-semibold text-white">รายการสินค้า / ใบงานซ่อม</h3>
+          <div id="detail-items" class="mt-2"><p class="text-xs text-slate-400">กำลังโหลดรายละเอียด...</p></div>
+        </div>
+        <div class="ml-auto max-w-xs space-y-1 border-t border-slate-700 pt-3 text-right">
+          <p class="text-xs text-slate-400">ยอดรวมก่อนหักส่วนลด <strong id="detail-subtotal" class="ml-3 text-sm text-slate-200">฿0.00</strong></p>
+          <p class="text-xs text-slate-400">ส่วนลด <strong id="detail-discount" class="ml-3 text-sm text-rose-300">฿0.00</strong></p>
+          <p class="text-xs text-slate-400">ยอดสุทธิ <strong id="detail-total" class="ml-3 text-base text-white">฿0.00</strong></p>
+        </div>
+      </div>
+      <div class="customer-modal-footer border-t px-5 py-4">
+        <button id="detail-print" type="button" class="customer-modal-primary">พิมพ์บิล</button>
+        <button id="dismiss-detail" type="button" class="customer-modal-secondary">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ยกเลิกใบเสร็จ (คืนสต็อก / ตัดจ่าย) -->
+  <div id="bill-cancel-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="bill-cancel-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-md flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4">
+        <div>
+          <span class="customer-modal-eyebrow">ยกเลิกใบเสร็จ</span>
+          <h2 id="bill-cancel-title" class="text-lg font-semibold text-white">ยืนยันการยกเลิกบิล</h2>
+        </div>
+        <button id="close-cancel" type="button" class="customer-modal-close" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+      <form id="bill-cancel-form" class="space-y-4 p-5 text-sm">
+        <p class="text-xs text-slate-300">ใบเสร็จ: <strong id="cancel-bill-no" class="font-mono text-rose-300">-</strong></p>
+        <div>
+          <label for="cancel-action" class="block text-xs font-medium text-slate-300 mb-1">การจัดการสินค้าในบิล</label>
+          <select id="cancel-action" class="bill-field" required>
+            <option value="restock">คืนสต็อก (Restock)</option>
+            <option value="write_off">ตัดจ่าย (Write-off / ไม่คืนสต็อก)</option>
+          </select>
+        </div>
+        <div>
+          <label for="cancel-reason" class="block text-xs font-medium text-slate-300 mb-1">เหตุผลการยกเลิก</label>
+          <textarea id="cancel-reason" rows="3" class="bill-field" placeholder="ระบุเหตุผลการยกเลิกใบเสร็จ..." required></textarea>
+        </div>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="submit-cancel" type="submit" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500">ยืนยันยกเลิกบิล</button>
+          <button id="dismiss-cancel" type="button" class="customer-modal-secondary">ปิด</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="bill-print-area" aria-hidden="true"></div>
+
+  <script src="/asset/js/stock-date-picker.js"></script>
+  <script src="/asset/js/pagination.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const API_BASE = '/api/receipts';
+      const list = document.getElementById('bill-list');
+      const detailModal = document.getElementById('bill-detail-modal');
+      const cancelModal = document.getElementById('bill-cancel-modal');
+      const detailController = window.createSiteModal(detailModal, () => detailController.close());
+      const cancelController = window.createSiteModal(cancelModal, () => cancelController.close());
+      const datePickers = typeof window.createStockDatePickers === 'function' ? window.createStockDatePickers() : null;
+
+      let bills = [], page = 1, totalPages = 1, requestSequence = 0, selectedBill = null, cancellingBill = null, cancellingButton = null, searchTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+      const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const money = (value) => Number(value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const first = (...values) => values.find((v) => v !== undefined && v !== null && v !== '');
+      const billId = (bill) => first(bill.sale_id, bill.bill_id, bill.id, bill.invoice_id);
+      const billNo = (bill) => first(bill.invoice_no, bill.bill_number, bill.invoice_number, bill.receipt_no, `BILL-${billId(bill) ?? '-'}`);
+      const billDate = (bill) => first(bill.sale_date, bill.bill_date, bill.created_at, bill.date, '-');
+      const customerName = (bill) => first(bill.customer_name, bill.customer?.full_name, bill.customer?.name, bill.customer, 'ลูกค้าทั่วไป');
+      const subtotalVal = (bill) => Number(first(bill.subtotal_amount, bill.subtotal, total(bill)));
+      const discountVal = (bill) => Number(first(bill.discount_amount, bill.discount, 0));
+      const total = (bill) => Number(first(bill.grand_total, bill.total_amount, bill.total, bill.net_total, 0));
+      const paymentMethod = (bill) => String(first(bill.payment_method, bill.payment?.method, '')).toLowerCase();
+      const paymentLabel = (method) => ({
+        cash: 'เงินสด',
+        transfer: 'โอนเงิน',
+        qr_promptpay: 'QR พร้อมเพย์',
+        credit_card: 'บัตรเครดิต',
+        paid: 'ชำระแล้ว',
+        pending: 'ค้างชำระ',
+        partial: 'ชำระบางส่วน',
+        unpaid: 'ค้างชำระ',
+      }[method] || method || 'ไม่ระบุ');
+      const isCancelled = (bill) => ['cancelled', 'canceled', 'void', 'voided'].includes(String(first(bill.sale_status, bill.status, bill.bill_status, '')).toLowerCase());
+      const statusLabel = (bill) => isCancelled(bill) ? 'ยกเลิก' : 'ปกติ';
+
+      async function request(url, options = {}) {
+        const response = await fetch(url, {
+          headers: { 'Accept': 'application/json', ...(options.headers || {}) },
+          ...options,
+        });
+        let data;
+        try { data = await response.json(); } catch { throw new Error(`เซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON (HTTP ${response.status})`); }
+        if (!response.ok || data.success === false) throw new Error(data.message || `เกิดข้อผิดพลาด (HTTP ${response.status})`);
+        return data;
+      }
+
+      function filters() {
+        return new URLSearchParams({
+          page: String(page),
+          search: $('bill-search').value.trim(),
+          status: $('bill-status').value,
+          payment_method: $('payment-method').value,
+          start_date: $('date-from').value,
+          end_date: $('date-to').value,
+        });
+      }
+
+      function render() {
+        if (!bills.length) {
+          list.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-xs text-slate-400">ไม่พบบิลขายสินค้าตามเงื่อนไข</td></tr>';
+          return;
+        }
+        list.innerHTML = bills.map((bill) => {
+          const id = billId(bill);
+          const cancelled = isCancelled(bill);
+          const pay = paymentMethod(bill);
+          return `<tr class="transition hover:bg-slate-800/50">
+            <td data-label="เลขที่บิล" class="py-3.5 px-4 font-mono text-xs font-semibold text-blue-300"><span>${escapeHtml(billNo(bill))}</span></td>
+            <td data-label="ลูกค้า" class="py-3.5 px-4 font-medium text-white"><span>${escapeHtml(customerName(bill))}</span></td>
+            <td data-label="วันที่ขาย" data-mobile-collapsible="true" class="py-3.5 px-4 text-xs text-slate-400"><span>${escapeHtml(billDate(bill))}</span></td>
+            <td data-label="การชำระเงิน" class="py-3.5 px-4"><span><span class="bill-status bill-status-pending">${escapeHtml(paymentLabel(pay))}</span></span></td>
+            <td data-label="สถานะ" class="py-3.5 px-4"><span><span class="bill-status ${cancelled ? 'bill-status-cancelled' : 'bill-status-paid'}">${statusLabel(bill)}</span></span></td>
+            <td data-label="ยอดสุทธิ" data-mobile-collapsible="true" class="py-3.5 px-4 text-right font-semibold text-white"><span>฿${money(total(bill))}</span></td>
+            <td data-label="จัดการ" class="py-3.5 px-4 text-right">
+              <div class="receipts-table-actions flex flex-wrap justify-end gap-2">
+                <button type="button" data-expand="${escapeHtml(id)}" class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+                <button type="button" data-view="${escapeHtml(id)}" class="bill-action text-blue-300">ดูรายละเอียด</button>
+                <button type="button" data-print="${escapeHtml(id)}" class="bill-action text-sky-300">พิมพ์</button>
+                ${cancelled ? '' : `<button type="button" data-cancel="${escapeHtml(id)}" class="bill-action text-rose-300">ยกเลิกบิล</button>`}
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderPagination(meta = {}) {
+        const totalItems = Number(first(meta.total, meta.total_items, bills.length));
+        const size = Number(first(meta.limit, meta.page_size, meta.per_page, 10));
+        page = Number(first(meta.page, page));
+        totalPages = Math.max(1, Number(first(meta.totalPages, meta.total_pages, Math.ceil(totalItems / size), 1)));
+        $('bill-page-info').textContent = totalItems
+          ? `แสดง ${(page - 1) * size + 1}-${Math.min(page * size, totalItems)} จากทั้งหมด ${totalItems} รายการ (หน้า ${page}/${totalPages})`
+          : 'แสดง 0 รายการ';
+        const pages = typeof window.getPaginationPages === 'function'
+          ? window.getPaginationPages(page, totalPages)
+          : Array.from({ length: totalPages }, (_, i) => i + 1).filter((p) => Math.abs(p - page) <= 2 || p === 1 || p === totalPages);
+        $('bill-pagination').innerHTML = totalItems
+          ? `<button type="button" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} class="page-btn">ก่อนหน้า</button>${pages.map((p) => p === '...'
+              ? '<span class="px-2 text-slate-500">...</span>'
+              : `<button type="button" data-page="${p}" aria-current="${p === page ? 'page' : 'false'}" class="page-btn ${p === page ? 'bg-blue-600' : ''}">${p}</button>`).join('')}<button type="button" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''} class="page-btn">ถัดไป</button>`
+          : '';
+      }
+
+      async function loadBills() {
+        const seq = ++requestSequence;
+        list.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-xs text-slate-400">กำลังโหลดบิลขายสินค้า...</td></tr>';
+        try {
+          const data = await request(`${API_BASE}?${filters()}`);
+          if (seq !== requestSequence) return;
+          bills = Array.isArray(data) ? data : first(data.receipts, data.bills, data.items, data.data?.receipts, data.data?.bills, []);
+          if (!Array.isArray(bills)) bills = [];
+          renderPagination(first(data.pagination, data.meta, data.data?.pagination, {}));
+          render();
+        } catch (error) {
+          if (seq !== requestSequence) return;
+          bills = [];
+          list.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-xs text-rose-400">${escapeHtml(error.message)}<br><span class="text-slate-500">ตรวจสอบ API: ${escapeHtml(API_BASE)}</span></td></tr>`;
+          if (window.showAppToast) window.showAppToast(error.message, 'error');
+        }
+      }
+
+      function setText(id, value) { $(id).textContent = value ?? '-'; }
+
+      function getItems(payload) {
+        if (Array.isArray(payload?.items)) return payload.items;
+        const bill = first(payload?.receipt, payload?.bill, payload);
+        return first(bill?.items, bill?.details, bill?.products, bill?.sale_items, []);
+      }
+
+      function itemMarkup(item) {
+        const name = first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการ');
+        const qty = Number(first(item.qty, item.quantity, 0));
+        const price = Number(first(item.unit_price, item.price, item.net_total, 0));
+        const line = Number(first(item.subtotal, item.line_total, item.total, qty * price));
+        const snText = item.serial_number ? ` · S/N: ${escapeHtml(item.serial_number)}` : '';
+        return `<div class="bill-detail-row"><div class="min-w-0"><p class="font-medium text-slate-200">${escapeHtml(name)}</p><p class="text-xs text-slate-500">฿${money(price)} / หน่วย${snText}</p></div><span class="text-slate-300">× ${qty.toLocaleString('th-TH')}</span><strong class="text-white">฿${money(line)}</strong></div>`;
+      }
+
+      function applyDetailView(fullBill, items) {
+        setText('detail-number', billNo(fullBill));
+        setText('detail-date', billDate(fullBill));
+        setText('detail-customer', customerName(fullBill));
+        setText('detail-payment', paymentLabel(paymentMethod(fullBill)));
+        setText('detail-subtotal', `฿${money(subtotalVal(fullBill))}`);
+        setText('detail-discount', `฿${money(discountVal(fullBill))}`);
+        setText('detail-total', `฿${money(total(fullBill))}`);
+        $('detail-items').innerHTML = Array.isArray(items) && items.length
+          ? items.map(itemMarkup).join('')
+          : '<p class="py-3 text-xs text-slate-400">ไม่มีข้อมูลรายการในบิลนี้</p>';
+      }
+
+      async function openDetail(bill) {
+        selectedBill = { bill, items: [] };
+        applyDetailView(bill, []);
+        detailController.open($('close-detail'));
+        try {
+          const id = billId(bill);
+          const data = await request(`${API_BASE}/${encodeURIComponent(id)}`);
+          const fullBill = first(data.receipt, data.bill, data.data?.receipt, data.data, bill);
+          const items = getItems(data);
+          selectedBill = { bill: fullBill, items };
+          applyDetailView(fullBill, items);
+        } catch (error) {
+          $('detail-items').innerHTML = `<p class="py-3 text-xs text-rose-400">${escapeHtml(error.message)}</p>`;
+        }
+      }
+
+      function printBill(fullBill, items) {
+        const rows = Array.isArray(items) ? items.map((item) => {
+          const name = first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการ');
+          const qty = Number(first(item.qty, item.quantity, 0));
+          const price = Number(first(item.unit_price, item.price, item.net_total, 0));
+          return `<tr><td>${escapeHtml(name)}</td><td class="print-right">${qty.toLocaleString('th-TH')}</td><td class="print-right">${money(price)}</td><td class="print-right">${money(first(item.subtotal, item.line_total, item.total, qty * price))}</td></tr>`;
+        }).join('') : '';
+        $('bill-print-area').innerHTML = `<div style="text-align:center"><h1 style="font-size:22px;font-weight:bold">ใบเสร็จรับเงิน / บิลขายสินค้า</h1><p>เลขที่บิล: ${escapeHtml(billNo(fullBill))}</p></div><div style="margin-top:18px"><p>วันที่: ${escapeHtml(billDate(fullBill))}</p><p>ลูกค้า: ${escapeHtml(customerName(fullBill))}</p><p>ช่องทางชำระเงิน: ${escapeHtml(paymentLabel(paymentMethod(fullBill)))}</p></div><table><thead><tr><th>รายการ</th><th class="print-right">จำนวน</th><th class="print-right">ราคา/หน่วย</th><th class="print-right">รวม</th></tr></thead><tbody>${rows || '<tr><td colspan="4">ไม่มีข้อมูลรายการ</td></tr>'}</tbody></table><div style="margin-top:18px;text-align:right;font-size:16px;font-weight:bold">ยอดสุทธิ ฿${money(total(fullBill))}</div><p style="margin-top:36px;text-align:center">ขอบคุณที่ใช้บริการ</p>`;
+        window.print();
+      }
+
+      function openCancelModal(bill, button) {
+        cancellingBill = bill;
+        cancellingButton = button;
+        setText('cancel-bill-no', billNo(bill));
+        $('cancel-action').value = 'restock';
+        $('cancel-reason').value = '';
+        cancelController.open($('cancel-action'));
+      }
+
+      $('bill-cancel-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!cancellingBill) return;
+        const id = billId(cancellingBill);
+        const action = $('cancel-action').value;
+        const reason = $('cancel-reason').value.trim();
+        if (!reason) {
+          if (window.showAppToast) window.showAppToast('กรุณาระบุเหตุผลการยกเลิกใบเสร็จ', 'error');
+          return;
+        }
+        const submitBtn = $('submit-cancel');
+        submitBtn.disabled = true;
+        if (cancellingButton) cancellingButton.disabled = true;
+        try {
+          const result = await request(`${API_BASE}/${encodeURIComponent(id)}/cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, reason }),
+          });
+          cancelController.close();
+          if (window.showAppToast) window.showAppToast(result.message || 'ยกเลิกใบเสร็จเรียบร้อย', 'success');
+          await loadBills();
+        } catch (error) {
+          if (window.showAppToast) window.showAppToast(error.message, 'error');
+          else alert(error.message);
+          if (cancellingButton) cancellingButton.disabled = false;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      $('refresh-bills').addEventListener('click', loadBills);
+      $('apply-filters').addEventListener('click', () => { page = 1; loadBills(); });
+      $('clear-filters').addEventListener('click', () => {
+        ['bill-search', 'bill-status', 'payment-method', 'date-from', 'date-to'].forEach((id) => { $(id).value = ''; });
+        if (datePickers && typeof datePickers.refresh === 'function') datePickers.refresh();
+        page = 1;
+        loadBills();
+      });
+      $('bill-search').addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => { page = 1; loadBills(); }, 300);
+      });
+      ['bill-status', 'payment-method', 'date-from', 'date-to'].forEach((id) => {
+        $(id).addEventListener('change', () => { page = 1; loadBills(); });
+      });
+      $('bill-pagination').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-page]:not([disabled])');
+        if (!button) return;
+        const next = Number(button.dataset.page);
+        if (next >= 1 && next <= totalPages && next !== page) { page = next; loadBills(); }
+      });
+      list.addEventListener('click', async (event) => {
+        const expand = event.target.closest('[data-expand]');
+        if (expand) {
+          const row = expand.closest('tr');
+          if (!row) return;
+          const expanded = row.classList.toggle('is-expanded');
+          expand.setAttribute('aria-expanded', String(expanded));
+          expand.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+          return;
+        }
+
+        const view = event.target.closest('[data-view]');
+        const print = event.target.closest('[data-print]');
+        const cancel = event.target.closest('[data-cancel]');
+        const id = first(view?.dataset.view, print?.dataset.print, cancel?.dataset.cancel);
+        if (id === undefined) return;
+        const bill = bills.find((item) => String(billId(item)) === String(id));
+        if (!bill) return;
+        if (view) return openDetail(bill);
+        if (print) {
+          try {
+            const data = await request(`${API_BASE}/${encodeURIComponent(id)}`);
+            printBill(first(data.receipt, data.bill, data.data?.receipt, data.data, bill), getItems(data));
+          } catch (error) {
+            if (window.showAppToast) window.showAppToast(error.message, 'error');
+            else alert(error.message);
+          }
+        }
+        if (cancel) return openCancelModal(bill, cancel);
+      });
+      $('detail-print').addEventListener('click', () => {
+        if (selectedBill) printBill(selectedBill.bill, selectedBill.items);
+      });
+      $('close-detail').addEventListener('click', () => detailController.close());
+      $('dismiss-detail').addEventListener('click', () => detailController.close());
+      $('close-cancel').addEventListener('click', () => cancelController.close());
+      $('dismiss-cancel').addEventListener('click', () => cancelController.close());
+      loadBills();
+    })();
+  </script>
+</body>
+</html>

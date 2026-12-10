@@ -1,3 +1,4 @@
+-- Legacy migration: requires products_parts.stock_qty. Do not run after removing it.
 DROP TRIGGER IF EXISTS `trg_after_repair_part_insert`;
 DROP TRIGGER IF EXISTS `trg_after_repair_part_delete`;
 DROP TRIGGER IF EXISTS `trg_after_sale_item_insert`;

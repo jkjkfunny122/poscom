@@ -1,29 +1,38 @@
 (() => {
   const icon = (path) => `<svg class="side-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
   const iconPaths = {
+    'writes-off': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5" />',
     dashboard: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" />',
     products: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5m-18 5l9 5 9-5M12 13v9" />',
     repair: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a5 5 0 00-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 006.4-6.4L14 12l-2-2 2.7-3.7z" />',
     warranty: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4" />',
     inventory: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10" />',
+    lots: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16v14H4zM7 8v8m3-8v8m4-8v8m3-8v8" />',
     movements: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3v12m0 0l-4-4m4 4l4-4m6 10V9m0 0l-4 4m4-4l4 4" />',
     customers: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M10 11a4 4 0 100-8 4 4 0 000 8zm7-7.87a4 4 0 010 7.75" />',
     finance: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 14l4-4 4 4 6-7" />',
     profile: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />',
     settings: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 002.5 1.1c1.6-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 00-1 2.5c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 00-2.5 1c-.5 1.8-3 1.8-3.4 0a1.7 1.7 0 00-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1.1-2.5c-1.7-.5-1.7-3 0-3.4a1.7 1.7 0 001.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 002.5-1.1z" /><circle cx="12" cy="12" r="3" stroke-width="2" />',
     logout: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 012 2v14a2 2 0 01-2 2h-6" />',
+    bills: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h10l3 3v15H4V3h3zm3 6h4m-4 4h7m-7 4h7M14 3v4h6" />',
   };
   const createIcon = (name) => icon(iconPaths[name]);
   const sharedLinks = [
     { href: '/public/products.html', label: 'สินค้า', icon: createIcon('products') },
+    { href: '/public/bills.html', label: 'จัดการบิล', icon: createIcon('bills') },
     { href: '/public/repair.html', label: 'งานซ่อม', icon: createIcon('repair') },
     { href: '/public/warranty.html', label: 'การรับประกัน', icon: createIcon('warranty') },
     { href: '/public/inventory.html', label: 'คลังสินค้า', icon: createIcon('inventory') },
+    { href: '/public/lots.html', label: 'จัดการล็อตสินค้า', icon: createIcon('lots') },
     { href: '/public/stock-movements.html', label: 'ประวัติสต็อก', icon: createIcon('movements') },
+    { href: '/public/writes-off.html', label: 'การตัดจ่าย',       icon: createIcon('writes-off') },
     { href: '/public/customers.html', label: 'ข้อมูลสมาชิก', icon: createIcon('customers') },
+    
+
   ];
   const adminStartLinks = [{ href: '/public/index.html', label: 'แดชบอร์ด', icon: createIcon('dashboard') }];
-  const adminEndLinks = [{ href: '/public/finance.html', label: 'จัดการเงิน', icon: createIcon('finance') }];
+  // const adminEndLinks = [{ href: '/public/finance.html', label: 'จัดการเงิน', icon: createIcon('finance') }];
+  const adminEndLinks = [];
   const currentPage = window.location.pathname.split('/').pop();
   const profileIsActive = currentPage === 'profile.html';
   const settingsIsActive = currentPage === 'settings.html';

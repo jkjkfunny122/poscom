@@ -10,33 +10,68 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     try {
       const period = ['day', 'month', 'year'].includes(req.query.period) ? req.query.period : 'day';
 
-      // 1. ยอดขายวันนี้ (บิลขายรวมยอดงานซ่อมที่ชำระผ่าน POS แล้ว)
+      // 1. ยอดขายวันนี้ (นับรายรับจากตาราง sales คอลัมน์ grand_total)
       const [[todaySalesRow]] = await pool.query(
         `SELECT COALESCE(SUM(grand_total), 0) AS total
          FROM sales
          WHERE sale_status = 'completed' AND DATE(sale_date) = CURDATE()`
       );
-      const todayRevenue = Number(todaySalesRow.total);
+      const todayRevenue = Number(todaySalesRow.total || 0);
 
-      // 2. กำไรสุทธิวันนี้
-      const [[todaySaleProfitRow]] = await pool.query(
-        `SELECT COALESCE(SUM((si.unit_price - si.unit_cost) * si.qty), 0) - COALESCE(SUM(DISTINCT s.discount_amount), 0) AS profit
-         FROM sales s
-         JOIN sale_items si ON s.sale_id = si.sale_id
-         WHERE s.sale_status = 'completed' AND DATE(s.sale_date) = CURDATE()`
+      // 2. กำไรสุทธิวันนี้: รวม (cost_price * qty) ของแต่ละ lot_id จาก sale_items และ repair_parts แล้วลบออกจาก todayRevenue
+      const [saleLotItems] = await pool.query(
+        `SELECT sm.lot_id,
+                SUM(si.qty) AS qty,
+                COALESCE(pl.cost_price, si.unit_cost, 0) AS cost_price
+         FROM sale_items si
+         INNER JOIN sales s ON s.sale_id = si.sale_id
+         LEFT JOIN stock_movements sm
+           ON sm.item_id = si.item_id
+          AND sm.reference_no = s.invoice_no
+          AND sm.movement_type = 'out_sale'
+          AND sm.lot_id IS NOT NULL
+         LEFT JOIN product_lots pl ON pl.lot_id = sm.lot_id
+         WHERE s.sale_status = 'completed' AND DATE(s.sale_date) = CURDATE()
+         GROUP BY sm.lot_id, COALESCE(pl.cost_price, si.unit_cost, 0)`
       );
-      const [[todayRepairProfitRow]] = await pool.query(
-        `SELECT COALESCE(SUM(r.labor_cost - r.discount_amount), 0) +
-                COALESCE((SELECT SUM((rp.unit_price - rp.unit_cost) * rp.qty)
-                          FROM repair_parts rp
-                          JOIN repair_orders r2 ON rp.repair_id = r2.repair_id
-                          WHERE r2.payment_status = 'paid' AND DATE(r2.updated_at) = CURDATE()), 0) AS profit
-         FROM repair_orders r
-         WHERE r.payment_status = 'paid' AND DATE(r.updated_at) = CURDATE()`
-      );
-      const todayProfit = Number(todaySaleProfitRow.profit) + Number(todayRepairProfitRow.profit);
 
-      // 3. งานซ่อมค้าง
+      const [repairLotItems] = await pool.query(
+        `SELECT sm.lot_id,
+                SUM(rp.qty) AS qty,
+                COALESCE(pl.cost_price, rp.unit_cost, 0) AS cost_price
+         FROM repair_parts rp
+         INNER JOIN repair_orders ro ON ro.repair_id = rp.repair_id
+         LEFT JOIN stock_movements sm
+           ON sm.item_id = rp.item_id
+          AND sm.reference_no = ro.repair_no
+          AND sm.movement_type = 'out_repair'
+          AND sm.lot_id IS NOT NULL
+         LEFT JOIN product_lots pl ON pl.lot_id = sm.lot_id
+         WHERE DATE(rp.created_at) = CURDATE()
+         GROUP BY sm.lot_id, COALESCE(pl.cost_price, rp.unit_cost, 0)`
+      );
+
+      const lotSummaryMap = new Map();
+      for (const row of [...saleLotItems, ...repairLotItems]) {
+        const key = row.lot_id !== null && row.lot_id !== undefined ? `lot:${row.lot_id}` : `unlinked:${Math.random()}`;
+        const qty = Number(row.qty || 0);
+        const unitCost = Number(row.cost_price || 0);
+        const prev = lotSummaryMap.get(key) || {
+          lot_id: row.lot_id ?? null,
+          qty: 0,
+          cost_price: unitCost,
+          total_cost: 0,
+        };
+        prev.qty += qty;
+        prev.total_cost += qty * unitCost;
+        lotSummaryMap.set(key, prev);
+      }
+
+      const todayCostItems = Array.from(lotSummaryMap.values());
+      const todayCost = todayCostItems.reduce((sum, item) => sum + item.total_cost, 0);
+      const todayProfit = Number((todayRevenue - todayCost).toFixed(2));
+
+      // 3. งานซ่อมค้าง (ของเดิม)
       const [[pendingRepairsRow]] = await pool.query(
         `SELECT
            COUNT(*) AS total_pending,
@@ -45,12 +80,63 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
          WHERE status NOT IN ('delivered', 'cancelled')`
       );
 
-      // 4. สินค้า/อะไหล่ใกล้หมด
-      const [[lowStockRow]] = await pool.query(
-        `SELECT COUNT(*) AS low_count
+      // 4. สินค้า/อะไหล่ใกล้หมด: list รายการสินค้ามาก่อน แล้วไล่หา lot ตาม sku = barcode
+      const [products] = await pool.query(
+        `SELECT item_id, sku, item_name, selling_price, min_stock_alert
          FROM products_parts
-         WHERE is_active = 1 AND stock_qty <= min_stock_alert`
+         WHERE is_active = 1
+         ORDER BY item_id ASC`
       );
+
+      let lowStockCount = 0;
+      const lowStockItems = [];
+
+      if (products.length > 0) {
+        const skus = products.map((p) => p.sku).filter(Boolean);
+
+        const [lotRows] = await pool.query(
+          `SELECT pl.barcode,
+                  COALESCE(SUM(pl.quantity), 0) AS lot_qty,
+                  COUNT(pl.lot_id) AS lot_count
+           FROM product_lots pl
+           WHERE pl.status = 'active'
+             AND pl.barcode IN (?)
+           GROUP BY pl.barcode`,
+          [skus.length ? skus : ['']]
+        );
+
+        const lotBySku = new Map(
+          lotRows.map((row) => [
+            String(row.barcode),
+            {
+              lotQty: Number(row.lot_qty || 0),
+              lotCount: Number(row.lot_count || 0),
+            },
+          ])
+        );
+
+        for (const product of products) {
+          const threshold = Number(product.min_stock_alert ?? 0);
+          const matchedLot = product.sku ? lotBySku.get(String(product.sku)) : null;
+          const lotQty = matchedLot ? matchedLot.lotQty : 0;
+          const isOutOfStock = lotQty <= 0;
+          const isLowStock = lotQty <= threshold;
+
+          if (isOutOfStock || isLowStock) {
+            lowStockCount += 1;
+            lowStockItems.push({
+              item_id: product.item_id,
+              sku: product.sku,
+              item_name: product.item_name,
+              selling_price: Number(product.selling_price || 0),
+              min_stock_alert: threshold,
+              lot_qty: lotQty,
+              lot_count: matchedLot ? matchedLot.lotCount : 0,
+              stock_status: isOutOfStock ? 'out_of_stock' : 'low_stock',
+            });
+          }
+        }
+      }
 
       // 5. กราฟแนวโน้มยอดขาย
       let chartLabels = [];
@@ -100,7 +186,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         chartValues = rows.length ? rows.map((r) => Number(r.total)) : [0];
       }
 
-      // 6. รายการงานซ่อมค้าง / เร่งด่วน
+      // 6. รายการงานซ่อมค้าง / เร่งด่วน (ของเดิม)
       const [urgentJobs] = await pool.query(
         `SELECT repair_id, repair_no, device_type, device_brand, device_model, symptom_reported, status, received_at
          FROM repair_orders
@@ -113,11 +199,13 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         success: true,
         kpi: {
           todayRevenue,
+          todayCost,
           todayProfit,
           pendingRepairs: Number(pendingRepairsRow.total_pending || 0),
           waitingParts: Number(pendingRepairsRow.waiting_parts || 0),
-          lowStockCount: Number(lowStockRow.low_count || 0),
+          lowStockCount,
         },
+        lowStockItems,
         chart: {
           labels: chartLabels,
           values: chartValues,
@@ -129,10 +217,6 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       res.status(500).json({ success: false, message: 'ไม่สามารถโหลดข้อมูลแดชบอร์ดได้' });
     }
   });
-
-
-
-
 
   return router;
 };

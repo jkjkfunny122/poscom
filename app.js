@@ -65,6 +65,7 @@ module.exports = ({ service, pool, sessionMiddleware }) => {
   }, express.static(path.join(__dirname, 'public')));
 
   app.use('/asset', express.static(path.join(__dirname, 'asset')));
+  app.use('/vendor/zxing-wasm', express.static(path.join(__dirname, 'node_modules', 'zxing-wasm', 'dist')));
 
   app.get('/login.html', (req, res) => {
     if (req.session && req.session.user) {

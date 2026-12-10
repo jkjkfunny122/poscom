@@ -70,17 +70,38 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       );
       if (!repair) return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อม' });
 
-      let parts = [];
-      if (repair.status !== 'cancelled') {
-        [parts] = await pool.query(
-          `SELECT rp.*, p.sku, p.item_name
-           FROM repair_parts rp
-           JOIN products_parts p ON rp.item_id = p.item_id
-           WHERE rp.repair_id = ?
-           ORDER BY rp.repair_part_id ASC`,
-          [repairId]
-        );
-      }
+
+let parts = [];
+if (repair.status !== 'cancelled') {
+  [parts] = await pool.query(
+    `SELECT
+       rp.repair_part_id,
+       rp.repair_id,
+       rp.item_id,
+       rp.lot_id,
+       rp.qty,
+       rp.unit_cost,
+       rp.unit_price,
+       rp.subtotal,
+       rp.part_serial_no,
+       rp.created_at,
+       pl.barcode AS lot_barcode,
+       pl.cost_price AS lot_cost_price,
+       pl.expiration_date,
+       pl.status AS lot_status,
+       p.sku,
+       p.item_name,
+       p.brand,
+       p.model_spec,
+       p.selling_price
+     FROM repair_parts rp
+     INNER JOIN products_parts p ON p.item_id = rp.item_id
+     LEFT JOIN product_lots pl ON rp.lot_id = pl.lot_id
+     WHERE rp.repair_id = ?
+     ORDER BY rp.repair_part_id ASC`,
+    [repairId]
+  );
+}
 
       res.json({ success: true, repair, parts });
     } catch (err) {
@@ -455,176 +476,416 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  // เบิกอะไหล่เข้าใบงานซ่อม (Trigger trg_after_repair_part_insert จะตัดสต็อกและอัปเดตยอดรวมให้อัตโนมัติ)
-  router.post('/api/repairs/:id/parts', requireAuth, async (req, res) => {
-    const conn = await pool.getConnection();
-    let stockMovementStaffIdSet = false;
-    try {
-      const repairId = Number(req.params.id);
-      const { items = [], remark = '' } = req.body;
+  async function recalculateRepairTotals(conn, repairId) {
+    const [[sumRow]] = await conn.query(
+      `SELECT COALESCE(SUM(qty * unit_price), 0) AS parts_total
+       FROM repair_parts
+       WHERE repair_id = ?`,
+      [repairId]
+    );
+    const partsTotal = Number(sumRow.parts_total || 0);
 
-      if (!items || items.length === 0) {
-        return res.status(400).json({ success: false, message: 'กรุณาเลือกรายการอะไหล่อย่างน้อย 1 รายการ' });
+    const [[order]] = await conn.query(
+      'SELECT labor_cost, discount_amount FROM repair_orders WHERE repair_id = ?',
+      [repairId]
+    );
+    const laborCost = Number(order?.labor_cost || 0);
+    const discountAmount = Number(order?.discount_amount || 0);
+    const netTotal = Math.max(0, laborCost + partsTotal - discountAmount);
+
+    await conn.query(
+      `UPDATE repair_orders
+       SET parts_total_cost = ?,
+           net_total = ?
+       WHERE repair_id = ?`,
+      [partsTotal, netTotal, repairId]
+    );
+  }
+
+  // เบิกอะไหล่เข้าใบงานซ่อม (หักจาก product_lots และบันทึกจับคู่ใน repair_order_lots)
+  router.post('/api/repairs/:id/parts', requireAuth, async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const repairId = Number(req.params.id);
+    const { items = [], remark = '' } = req.body;
+
+    if (!Number.isInteger(repairId) || repairId <= 0) {
+      return res.status(400).json({ success: false, message: 'รหัสใบงานไม่ถูกต้อง' });
+    }
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: 'กรุณาเลือกรายการอะไหล่อย่างน้อย 1 รายการ' });
+    }
+
+    await conn.beginTransaction();
+
+    const [[repair]] = await conn.query(
+      'SELECT repair_id, repair_no, diagnosis_detail, status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
+      [repairId]
+    );
+    if (!repair) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อมที่ระบุ' });
+    }
+    if (repair.status === 'cancelled') {
+      await conn.rollback();
+      return res.status(400).json({ success: false, message: 'ใบงานที่ยกเลิกแล้วไม่สามารถเบิกอะไหล่ได้' });
+    }
+
+    const staffId = req.session?.user?.staff_id ?? null;
+
+    for (const item of items) {
+      const itemId = Number(item.item_id);
+      const requestedQty = Math.max(1, Number(item.qty) || 1);
+      const requestedLotId =
+        item.lot_id !== undefined && item.lot_id !== null && String(item.lot_id).trim() !== ''
+          ? Number(item.lot_id)
+          : null;
+
+      if (!Number.isInteger(itemId) || itemId <= 0) {
+        throw new Error('รหัสอะไหล่ไม่ถูกต้อง');
+      }
+      if (requestedLotId !== null && (!Number.isInteger(requestedLotId) || requestedLotId <= 0)) {
+        throw new Error('รหัส lot_id ไม่ถูกต้อง');
       }
 
-      await conn.beginTransaction();
-      await conn.query('SET @stock_movement_staff_id = ?', [req.session.user.staff_id]);
-      stockMovementStaffIdSet = true;
-
-      const [[repair]] = await conn.query(
-        'SELECT repair_id, diagnosis_detail, status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
-        [repairId]
+      const [[part]] = await conn.query(
+        `SELECT item_id, sku, item_name, selling_price
+         FROM products_parts
+         WHERE item_id = ?
+         FOR UPDATE`,
+        [itemId]
       );
-      if (!repair) throw new Error('ไม่พบใบงานซ่อมที่ระบุ');
-      if (repair.status === 'cancelled') throw new Error('ใบงานที่ยกเลิกแล้วไม่สามารถเบิกอะไหล่ได้');
+      if (!part) {
+        throw new Error(`ไม่พบอะไหล่ ID: ${item.item_id}`);
+      }
 
-      for (const item of items) {
-        const [[part]] = await conn.query(
-          'SELECT item_id, item_name, cost_price, selling_price, stock_qty FROM products_parts WHERE item_id = ? FOR UPDATE',
-          [item.item_id]
+      const unitPrice =
+        item.unit_price !== undefined && item.unit_price !== null && !Number.isNaN(Number(item.unit_price))
+          ? Math.max(0, Number(item.unit_price))
+          : Number(part.selling_price || 0);
+
+      // เลือกล็อตตาม lot_id ที่ระบุ หรือตัดแบบ FEFO จากล็อตที่ active
+      const lotSql = requestedLotId !== null
+        ? `SELECT lot_id, barcode, cost_price, quantity
+           FROM product_lots
+           WHERE lot_id = ? AND barcode = ? AND status = 'active' AND quantity > 0
+           FOR UPDATE`
+        : `SELECT lot_id, barcode, cost_price, quantity
+           FROM product_lots
+           WHERE barcode = ? AND status = 'active' AND quantity > 0
+           ORDER BY (expiration_date IS NULL) ASC, expiration_date ASC, lot_id ASC
+           FOR UPDATE`;
+      const lotParams = requestedLotId !== null ? [requestedLotId, part.sku] : [part.sku];
+      const [lots] = await conn.query(lotSql, lotParams);
+
+      if (requestedLotId !== null && lots.length === 0) {
+        throw new Error(`ไม่พบล็อต LOT-${requestedLotId} ที่พร้อมใช้งานสำหรับอะไหล่ "${part.item_name}"`);
+      }
+
+      const totalAvailable = lots.reduce((sum, l) => sum + Number(l.quantity || 0), 0);
+      if (totalAvailable < requestedQty) {
+        throw new Error(`อะไหล่ "${part.item_name}" ในล็อตไม่เพียงพอ (คงเหลือ ${totalAvailable} ชิ้น)`);
+      }
+
+      let remainingToDeduct = requestedQty;
+      const allocations = [];
+
+      for (const lot of lots) {
+        if (remainingToDeduct <= 0) break;
+        const lotQty = Number(lot.quantity || 0);
+        if (lotQty <= 0) continue;
+
+        const takeQty = Math.min(lotQty, remainingToDeduct);
+        await conn.query(
+          'UPDATE product_lots SET quantity = quantity - ? WHERE lot_id = ?',
+          [takeQty, lot.lot_id]
         );
-        if (!part) throw new Error(`ไม่พบอะไหล่ ID: ${item.item_id}`);
-        const qty = Math.max(1, Number(item.qty) || 1);
-        if (part.stock_qty < qty) {
-          throw new Error(`อะไหล่ "${part.item_name}" คงเหลือไม่เพียงพอ (เหลือ ${part.stock_qty})`);
-        }
+
+        allocations.push({
+          lot_id: Number(lot.lot_id),
+          qty: takeQty,
+          unit_cost: Number(lot.cost_price || 0),
+          unit_price: unitPrice,
+        });
+
+        remainingToDeduct -= takeQty;
+      }
+
+      const weightedUnitCost = allocations.reduce((sum, a) => sum + (a.qty * a.unit_cost), 0) / requestedQty;
+      const primaryLotId = allocations.length === 1 ? allocations[0].lot_id : (requestedLotId ?? allocations[0]?.lot_id ?? null);
+
+      const [rpInsert] = await conn.query(
+        `INSERT INTO repair_parts (repair_id, item_id, lot_id, qty, unit_cost, unit_price)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [repairId, part.item_id, primaryLotId, requestedQty, weightedUnitCost, unitPrice]
+      );
+
+      for (const alloc of allocations) {
+        await conn.query(
+          `INSERT INTO repair_order_lots
+             (repair_id, repair_part_id, item_id, lot_id, qty, unit_cost, unit_price)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [repairId, rpInsert.insertId, part.item_id, alloc.lot_id, alloc.qty, alloc.unit_cost, alloc.unit_price]
+        );
 
         await conn.query(
-          `INSERT INTO repair_parts (repair_id, item_id, qty, unit_cost, unit_price)
-           VALUES (?, ?, ?, ?, ?)`,
-          [repairId, part.item_id, qty, part.cost_price, part.selling_price]
+          `INSERT INTO stock_movements
+             (item_id, lot_id, movement_type, qty_change, reference_no, staff_id, note)
+           VALUES (?, ?, 'out_repair', ?, ?, ?, ?)`,
+          [part.item_id, alloc.lot_id, -alloc.qty, repair.repair_no, staffId, 'เบิกอะไหล่สำหรับงานซ่อม']
         );
       }
+    }
 
-      if (remark && remark.trim()) {
-        const updatedNote = [repair.diagnosis_detail, `[เบิกอะไหล่]: ${remark.trim()}`].filter(Boolean).join('\n');
-        await conn.query('UPDATE repair_orders SET diagnosis_detail = ? WHERE repair_id = ?', [updatedNote, repairId]);
-      }
+    await recalculateRepairTotals(conn, repairId);
 
-      await conn.commit();
-      res.status(201).json({ success: true, message: 'เบิกอะไหล่และตัดสต็อกเรียบร้อยแล้ว' });
-    } catch (err) {
+    if (remark && String(remark).trim()) {
+      const updatedNote = [repair.diagnosis_detail, `[เบิกอะไหล่]: ${String(remark).trim()}`]
+        .filter(Boolean)
+        .join('\n');
+      await conn.query('UPDATE repair_orders SET diagnosis_detail = ? WHERE repair_id = ?', [updatedNote, repairId]);
+    }
+
+    await conn.commit();
+    return res.status(201).json({ success: true, message: 'เบิกอะไหล่และตัดสต็อกตามล็อตเรียบร้อยแล้ว' });
+  } catch (err) {
+    await conn.rollback();
+    console.error('Add repair parts error:', err);
+    return res.status(400).json({ success: false, message: err.message || 'ไม่สามารถเบิกอะไหล่ได้' });
+  } finally {
+    conn.release();
+  }
+});
+
+router.delete('/api/repairs/:repairId/lot/:lotId', requireAuth, async (req, res) => {
+  const conn = await pool.getConnection();
+  let transactionStarted = false;
+
+  try {
+    const repairId = Number(req.params.repairId);
+    const lotId = Number(req.params.lotId);
+    const staffId = req.session?.user?.staff_id ?? null;
+
+    if (!Number.isInteger(repairId) || repairId <= 0 || !Number.isInteger(lotId) || lotId <= 0) {
+      return res.status(400).json({ success: false, message: 'รหัสใบงานหรือรหัส lotId ไม่ถูกต้อง' });
+    }
+
+    await conn.beginTransaction();
+    transactionStarted = true;
+
+    const [[repair]] = await conn.query(
+      'SELECT repair_id, repair_no, status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
+      [repairId]
+    );
+    if (!repair) {
       await conn.rollback();
-      console.error('Add repair parts error:', err);
-      res.status(400).json({ success: false, message: err.message || 'ไม่สามารถเบิกอะไหล่ได้' });
-    } finally {
-      await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
-    }
-  });
-
-  router.delete('/api/repairs/:repairId/parts/:partId', requireAuth, async (req, res) => {
-    const conn = await pool.getConnection();
-    let transactionStarted = false;
-    let stockMovementStaffIdSet = false;
-    try {
-      const repairId = Number(req.params.repairId);
-      const partId = Number(req.params.partId);
-      await conn.beginTransaction();
-      transactionStarted = true;
-      await conn.query('SET @stock_movement_staff_id = ?', [req.session.user.staff_id]);
-      stockMovementStaffIdSet = true;
-
-      const [[repair]] = await conn.query(
-        'SELECT status FROM repair_orders WHERE repair_id = ? FOR UPDATE',
-        [repairId]
-      );
-      if (!repair) {
-        await conn.rollback();
-        transactionStarted = false;
-        return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อม' });
-      }
-      if (repair.status === 'cancelled') {
-        await conn.rollback();
-        transactionStarted = false;
-        return res.status(400).json({ success: false, message: 'ใบงานที่ยกเลิกแล้วไม่สามารถคืนอะไหล่ซ้ำได้' });
-      }
-
-      // The delete trigger restores stock and records the return exactly once.
-      const [result] = await conn.query(
-        'DELETE FROM repair_parts WHERE repair_part_id = ? AND repair_id = ?',
-        [partId, repairId]
-      );
-      if (result.affectedRows === 0) {
-        await conn.rollback();
-        transactionStarted = false;
-        return res.status(404).json({ success: false, message: 'ไม่พบรายการอะไหล่ในใบงานนี้' });
-      }
-
-      await conn.commit();
       transactionStarted = false;
-      res.json({ success: true, message: 'ลบรายการอะไหล่และคืนสต็อกแล้ว' });
-    } catch (err) {
-      if (transactionStarted) await conn.rollback();
-      console.error('Delete repair part error:', err);
-      res.status(500).json({ success: false, message: 'ไม่สามารถลบรายการอะไหล่ได้' });
-    } finally {
-      await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
+      return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อม' });
     }
-  });
+    if (repair.status === 'cancelled') {
+      await conn.rollback();
+      transactionStarted = false;
+      return res.status(400).json({ success: false, message: 'ใบงานที่ยกเลิกแล้วไม่สามารถคืนอะไหล่ซ้ำได้' });
+    }
+
+    const [[lotRow]] = await conn.query(
+      'SELECT * FROM product_lots WHERE lot_id = ? FOR UPDATE',
+      [lotId]
+    );
+    if (!lotRow) {
+      await conn.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ success: false, message: `ไม่พบข้อมูล LOT-${lotId}` });
+    }
+
+    const [partRows] = await conn.query(
+      'SELECT * FROM repair_parts WHERE repair_id = ? AND lot_id = ? FOR UPDATE',
+      [repairId, lotId]
+    );
+    if (!partRows.length) {
+      await conn.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ success: false, message: `ไม่พบรายการอะไหล่ LOT-${lotId} ในใบงานนี้` });
+    }
+
+    const totalReturnQty = partRows.reduce((sum, row) => sum + Number(row.qty || 0), 0);
+    const [[partItem]] = await conn.query(
+      'SELECT item_id FROM products_parts WHERE sku = ? LIMIT 1',
+      [lotRow.barcode]
+    );
+    const itemId = Number(partItem?.item_id || partRows[0].item_id);
+
+    const [delResult] = await conn.query(
+      'DELETE FROM repair_parts WHERE repair_id = ? AND lot_id = ?',
+      [repairId, lotId]
+    );
+    if (delResult.affectedRows === 0) {
+      await conn.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ success: false, message: `ไม่พบรายการอะไหล่ LOT-${lotId} ในใบงานนี้` });
+    }
+
+    if (totalReturnQty > 0) {
+      await conn.query(
+        'UPDATE product_lots SET quantity = quantity + ? WHERE lot_id = ?',
+        [totalReturnQty, lotId]
+      );
+
+      await conn.query(
+        `INSERT INTO stock_movements
+          (item_id, lot_id, movement_type, qty_change, reference_no, staff_id, note)
+         VALUES (?, ?, 'in_return', ?, ?, ?, ?)`,
+        [
+          itemId,
+          lotId,
+          totalReturnQty,
+          repair.repair_no,
+          staffId,
+          `คืนอะไหล่เข้า LOT-${lotId} จากใบงาน #${repair.repair_no || repairId}`,
+        ]
+      );
+    }
+
+    await recalculateRepairTotals(conn, repairId);
+
+    await conn.commit();
+    transactionStarted = false;
+    res.json({
+      success: true,
+      message: `ลบรายการอะไหล่ คืนสต็อกเข้า LOT-${lotId} และบันทึกความเคลื่อนไหวสต็อกแล้ว`,
+      lot_id: lotId,
+      returned_qty: totalReturnQty,
+    });
+  } catch (err) {
+    if (transactionStarted) await conn.rollback();
+    console.error('Delete repair part by lot error:', err);
+    res.status(500).json({ success: false, message: err.sqlMessage || 'ไม่สามารถลบรายการอะไหล่ได้' });
+  } finally {
+    conn.release();
+  }
+});
 
   // ==================== CANCEL REPAIR ORDER ====================
   router.post('/api/repairs/:id/cancel', requireAuth, async (req, res) => {
-    const repairId = Number(req.params.id);
-    const { reason = 'ยกเลิกรายการโดยเจ้าหน้าที่' } = req.body;
-    const conn = await pool.getConnection();
-    let stockMovementStaffIdSet = false;
+  const repairId = Number(req.params.id);
+  if (!Number.isInteger(repairId) || repairId <= 0) {
+    return res.status(400).json({ success: false, message: 'รหัสใบงานซ่อมไม่ถูกต้อง' });
+  }
 
-    try {
-      await conn.beginTransaction();
-      await conn.query('SET @stock_movement_staff_id = ?', [req.session.user.staff_id]);
+  const { reason = 'ยกเลิกรายการโดยเจ้าหน้าที่' } = req.body || {};
+  const conn = await pool.getConnection();
+  let stockMovementStaffIdSet = false;
+
+  try {
+    const staffId = req.session?.user?.staff_id ?? null;
+
+    await conn.beginTransaction();
+    if (staffId !== null) {
+      await conn.query('SET @stock_movement_staff_id = ?', [staffId]);
       stockMovementStaffIdSet = true;
-
-      const [[repair]] = await conn.query(
-        'SELECT repair_id, repair_no, status, diagnosis_detail FROM repair_orders WHERE repair_id = ? FOR UPDATE',
-        [repairId]
-      );
-
-      if (!repair) {
-        await conn.rollback();
-        return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อมที่ต้องการยกเลิก' });
-      }
-
-      if (repair.status === 'cancelled') {
-        await conn.rollback();
-        return res.status(400).json({ success: false, message: `ใบงาน ${repair.repair_no} ถูกยกเลิกไปแล้ว` });
-      }
-
-      if (repair.status === 'delivered') {
-        await conn.rollback();
-        return res.status(400).json({ success: false, message: 'ใบงานที่ส่งมอบเครื่องแล้วไม่สามารถยกเลิกได้' });
-      }
-
-      const updatedDiag = [
-        repair.diagnosis_detail,
-        `[ยกเลิกใบงาน]: ${String(reason).trim() || 'ยกเลิกรายการ'}`,
-      ]
-        .filter(Boolean)
-        .join('\n');
-
-      await conn.query(
-        `UPDATE repair_orders
-         SET status = 'cancelled',
-             diagnosis_detail = ?
-         WHERE repair_id = ?`,
-        [updatedDiag, repairId]
-      );
-
-      // Deleting the parts lets the database trigger restore stock and remove them from the job.
-      await conn.query('DELETE FROM repair_parts WHERE repair_id = ?', [repairId]);
-
-      await conn.commit();
-      return res.json({
-        success: true,
-        message: `ยกเลิกใบงาน ${repair.repair_no} และคืนอะไหล่เข้าคลังเรียบร้อยแล้ว`,
-      });
-    } catch (err) {
-      await conn.rollback();
-      console.error('Cancel repair error:', err);
-      return res.status(500).json({ success: false, message: 'ไม่สามารถยกเลิกใบงานได้' });
-    } finally {
-      await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
     }
-  });
+
+    const [[repair]] = await conn.query(
+      'SELECT repair_id, repair_no, status, diagnosis_detail FROM repair_orders WHERE repair_id = ? FOR UPDATE',
+      [repairId]
+    );
+
+    if (!repair) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: 'ไม่พบใบงานซ่อมที่ต้องการยกเลิก' });
+    }
+
+    if (repair.status === 'cancelled') {
+      await conn.rollback();
+      return res.status(400).json({ success: false, message: `ใบงาน ${repair.repair_no} ถูกยกเลิกไปแล้ว` });
+    }
+
+    if (repair.status === 'delivered') {
+      await conn.rollback();
+      return res.status(400).json({ success: false, message: 'ใบงานที่ส่งมอบเครื่องแล้วไม่สามารถยกเลิกได้' });
+    }
+
+    // 1. ดึงรายการอะไหล่ที่ผูกกับใบงานนี้ก่อน เพื่อคืนสต็อกและบันทึก stock_movements ให้ครบทุกรายการ
+    const [usedParts] = await conn.query(
+      `SELECT repair_part_id, item_id, lot_id, qty
+       FROM repair_parts
+       WHERE repair_id = ?
+       FOR UPDATE`,
+      [repairId]
+    );
+
+    let restoredQtyTotal = 0;
+    const cleanReason = String(reason).trim() || 'ยกเลิกรายการ';
+
+    for (const part of usedParts) {
+      const qty = Number(part.qty || 0);
+      if (qty <= 0) continue;
+      restoredQtyTotal += qty;
+
+      const lotId = part.lot_id ? Number(part.lot_id) : null;
+
+      // คืนจำนวนกลับเข้าล็อต (ถ้ามีการผูก lot_id ไว้)
+      if (lotId) {
+        await conn.query(
+          `UPDATE product_lots
+           SET quantity = quantity + ?
+           WHERE lot_id = ?`,
+          [qty, lotId]
+        );
+      }
+
+      // บันทึกประวัติการคืนสต็อกเข้า stock_movements
+      await conn.query(
+        `INSERT INTO stock_movements
+          (item_id, lot_id, movement_type, qty_change, reference_no, staff_id, note)
+         VALUES (?, ?, 'in_return', ?, ?, ?, ?)`,
+        [
+          part.item_id,
+          lotId,
+          qty,
+          repair.repair_no,
+          staffId,
+          lotId
+            ? `คืนอะไหล่เข้า LOT-${lotId} จากการยกเลิกใบงาน ${repair.repair_no} (${cleanReason})`
+            : `คืนอะไหล่จากการยกเลิกใบงาน ${repair.repair_no} (${cleanReason})`,
+        ]
+      );
+    }
+
+    // 2. อัปเดตสถานะใบงานเป็น cancelled
+    const updatedDiag = [
+      repair.diagnosis_detail,
+      `[ยกเลิกใบงาน]: ${cleanReason}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    await conn.query(
+      `UPDATE repair_orders
+       SET status = 'cancelled',
+           diagnosis_detail = ?
+       WHERE repair_id = ?`,
+      [updatedDiag, repairId]
+    );
+
+    // 3. ลบรายการอะไหล่ที่ผูกกับใบงานออก
+    await conn.query('DELETE FROM repair_parts WHERE repair_id = ?', [repairId]);
+
+    await conn.commit();
+    return res.json({
+      success: true,
+      message: `ยกเลิกใบงาน ${repair.repair_no} และคืนอะไหล่เข้าคลังเรียบร้อยแล้ว (${usedParts.length} รายการ, รวม ${restoredQtyTotal} ชิ้น)`,
+      restored_items: usedParts.length,
+      restored_qty: restoredQtyTotal,
+    });
+  } catch (err) {
+    await conn.rollback();
+    console.error('Cancel repair error:', err);
+    return res.status(500).json({ success: false, message: err.sqlMessage || 'ไม่สามารถยกเลิกใบงานได้' });
+  } finally {
+    await releaseStockMovementConnection(conn, stockMovementStaffIdSet);
+  }
+});
 
 
 
