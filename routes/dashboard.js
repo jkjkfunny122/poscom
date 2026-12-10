@@ -138,6 +138,38 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
         }
       }
 
+      // 4.1 มูลค่าสต็อกเฉพาะที่มีอยู่ (จาก product_lots ที่ status = 'active' และ quantity > 0)
+      const [[stockValuationRow]] = await pool.query(
+        `SELECT COALESCE(SUM(COALESCE(cost_price, 0) * COALESCE(quantity, 0)), 0) AS total_stock_value
+         FROM product_lots
+         WHERE status = 'active' AND quantity > 0`
+      );
+      const totalStockValue = Number(stockValuationRow.total_stock_value || 0);
+
+      // 4.2 มูลค่าการตัดจ่ายรายวัน (อิง logic เดียวกับ /api/inventory/writes-off เฉพาะวันนี้)
+      const WRITE_OFF_NOTE = 'ตัดจ่ายสินค้าออกจากล็อต';
+      const [[todayWriteOffRow]] = await pool.query(
+        `SELECT
+           SUM(CASE WHEN COALESCE(pl.status, 'active') <> 'cancelled' THEN 1 ELSE 0 END) AS write_off_count,
+           COALESCE(SUM(
+             CASE WHEN pl.lot_id IS NOT NULL AND COALESCE(pl.status, 'active') <> 'cancelled'
+                  THEN ABS(COALESCE(sm.qty_change, 0)) * COALESCE(pl.cost_price, 0)
+                  ELSE 0
+             END
+           ), 0) AS write_off_total
+         FROM stock_movements sm
+         INNER JOIN products_parts pp ON pp.item_id = sm.item_id
+         LEFT JOIN product_lots pl ON pl.lot_id = sm.lot_id
+         WHERE (
+           TRIM(COALESCE(sm.note, '')) = ?
+           OR COALESCE(sm.note, '') LIKE ?
+         )
+         AND DATE(sm.created_at) = CURDATE()`,
+        [WRITE_OFF_NOTE, `%${WRITE_OFF_NOTE}%`]
+      );
+      const todayWriteOffTotal = Number(todayWriteOffRow.write_off_total || 0);
+      const todayWriteOffCount = Number(todayWriteOffRow.write_off_count || 0);
+
       // 5. กราฟแนวโน้มยอดขาย
       let chartLabels = [];
       let chartValues = [];
@@ -147,11 +179,11 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
                   COALESCE(SUM(s.grand_total), 0) AS total
            FROM (
              SELECT CURDATE() - INTERVAL 6 DAY AS dt UNION ALL
-             SELECT CURDATE() - INTERVAL 5 DAY UNION ALL
-             SELECT CURDATE() - INTERVAL 4 DAY UNION ALL
-             SELECT CURDATE() - INTERVAL 3 DAY UNION ALL
-             SELECT CURDATE() - INTERVAL 2 DAY UNION ALL
-             SELECT CURDATE() - INTERVAL 1 DAY UNION ALL
+             SELECT CURDATE() - INTERVAL 5 DAY AS dt UNION ALL
+             SELECT CURDATE() - INTERVAL 4 DAY AS dt UNION ALL
+             SELECT CURDATE() - INTERVAL 3 DAY AS dt UNION ALL
+             SELECT CURDATE() - INTERVAL 2 DAY AS dt UNION ALL
+             SELECT CURDATE() - INTERVAL 1 DAY AS dt UNION ALL
              SELECT CURDATE()
            ) d
            LEFT JOIN sales s ON DATE(s.sale_date) = d.dt AND s.sale_status = 'completed'
@@ -204,6 +236,9 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
           pendingRepairs: Number(pendingRepairsRow.total_pending || 0),
           waitingParts: Number(pendingRepairsRow.waiting_parts || 0),
           lowStockCount,
+          totalStockValue,
+          todayWriteOffTotal,
+          todayWriteOffCount,
         },
         lowStockItems,
         chart: {

@@ -211,7 +211,7 @@
         <span class="pos-section-tag">ประวัติรายการ</span>
       </div>
       <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
-        <table class="w-full min-w-[900px] border-collapse text-left">
+        <table class="responsive-card-table w-full min-w-[900px] border-collapse text-left">
           <thead>
             <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               <th class="whitespace-nowrap px-4 py-3.5">วันและเวลา</th>
@@ -221,10 +221,12 @@
               <th class="whitespace-nowrap px-4 py-3.5">เอกสารอ้างอิง</th>
               <th class="whitespace-nowrap px-4 py-3.5">หมายเหตุ</th>
               <th class="whitespace-nowrap px-4 py-3.5">ผู้ทำรายการ</th>
+              <!-- เพิ่ม <th> สุดท้ายใน thead ของตารางใน stock-movements.html -->
+              <th class="whitespace-nowrap px-4 py-3.5 text-right md:hidden">จัดการ</th>
             </tr>
           </thead>
           <tbody id="movement-tbody" class="divide-y divide-slate-800/80 text-sm">
-            <tr><td colspan="7" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดรายการ...</td></tr>
+            <tr><td colspan="8" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดรายการ...</td></tr>
           </tbody>
         </table>
       </div>
@@ -270,40 +272,57 @@
         : escapeHtml(date.toLocaleString('th-TH'));
     }
 
-    function renderMovements(movements) {
-      if (!movements.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการเคลื่อนไหวสต็อก</td></tr>';
-        return;
-      }
+    // แทนที่ renderMovements ใน stock-movements.html
+function renderMovements(movements) {
+  if (!movements.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการเคลื่อนไหวสต็อก</td></tr>';
+    return;
+  }
 
-      tbody.innerHTML = movements.map((movement) => {
-        const quantity = Number(movement.qty_change || 0);
-        const quantityClass = quantity > 0 ? 'text-emerald-400' : quantity < 0 ? 'text-rose-400' : 'text-slate-300';
-        const movementClass = quantity > 0
-          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-          : quantity < 0
-            ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-            : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
-        const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
-        const sku = movement.sku ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>` : '';
-        return `
-          <tr class="transition-colors hover:bg-slate-800/40">
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-400">${formatDateTime(movement.created_at)}</td>
-            <td class="min-w-48 px-4 py-4 text-slate-200">
-              <p class="font-medium">${escapeHtml(itemName)}</p>${sku}
-            </td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs">
-              <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
-              ${movement.lot_status === 'cancelled' ? '<span class="block mt-1 text-rose-300">ล็อตยกเลิก (ไม่นับในสรุป)</span>' : ''}
-            </td>
-            <td class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}">${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(movement.reference_no || '-')}</td>
-            <td class="min-w-48 px-4 py-4 text-xs text-slate-400">${escapeHtml(movement.note || '-')}</td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(movement.staff_name || '-')}</td>
-          </tr>
-        `;
-      }).join('');
-    }
+  tbody.innerHTML = movements.map((movement) => {
+    const quantity = Number(movement.qty_change || 0);
+    const quantityClass = quantity > 0 ? 'text-emerald-400' : quantity < 0 ? 'text-rose-400' : 'text-slate-300';
+    const movementClass = quantity > 0
+      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      : quantity < 0
+        ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+        : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
+    const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
+    const sku = movement.sku ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>` : '';
+    return `
+      <tr class="transition-colors hover:bg-slate-800/40">
+        <td data-label="วันและเวลา" class="whitespace-nowrap px-4 py-4 text-xs text-slate-400"><span>${formatDateTime(movement.created_at)}</span></td>
+        <td data-label="สินค้า / อะไหล่" class="min-w-48 px-4 py-4 text-slate-200">
+          <div><p class="font-medium">${escapeHtml(itemName)}</p>${sku}</div>
+        </td>
+        <td data-label="ประเภท" class="whitespace-nowrap px-4 py-4 text-xs">
+          <div>
+            <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
+            ${movement.lot_status === 'cancelled' ? '<span class="block mt-1 text-rose-300">ล็อตยกเลิก (ไม่นับในสรุป)</span>' : ''}
+          </div>
+        </td>
+        <td data-label="จำนวน" class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}"><span>${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</span></td>
+        <td data-label="เอกสารอ้างอิง" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.reference_no || '-')}</span></td>
+        <td data-label="หมายเหตุ" data-mobile-collapsible="true" class="min-w-48 px-4 py-4 text-xs text-slate-400"><span>${escapeHtml(movement.note || '-')}</span></td>
+        <td data-label="ผู้ทำรายการ" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.staff_name || '-')}</span></td>
+        <td data-label="จัดการ" class="whitespace-nowrap px-4 py-4 text-right md:hidden">
+          <button type="button" data-expand-movement class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// เพิ่ม listener สำหรับปุ่มขยายใน stock-movements.html
+tbody.addEventListener('click', (event) => {
+  const expandBtn = event.target.closest('[data-expand-movement]');
+  if (!expandBtn) return;
+  const row = expandBtn.closest('tr');
+  if (!row) return;
+  const expanded = row.classList.toggle('is-expanded');
+  expandBtn.setAttribute('aria-expanded', String(expanded));
+  expandBtn.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+});
 
     async function loadMovements() {
       tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการ...</td></tr>';

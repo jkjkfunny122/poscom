@@ -265,7 +265,7 @@
       </div>
 
       <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
-        <table class="w-full min-w-[980px] border-collapse text-left">
+        <table class="responsive-card-table w-full min-w-[980px] border-collapse text-left">
           <thead>
             <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               <th class="whitespace-nowrap px-4 py-3.5">วันและเวลา</th>
@@ -506,61 +506,65 @@
       }
     }
 
-    function renderMovements(movements) {
-      if (!movements.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการตัดสต็อก</td></tr>';
-        return;
-      }
+    // แทนที่ renderMovements ใน writes-off.html
+function renderMovements(movements) {
+  if (!movements.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการตัดสต็อก</td></tr>';
+    return;
+  }
 
-      tbody.innerHTML = movements.map((movement) => {
-        const quantity = Number(movement.qty_change || 0);
-        const quantityClass = quantity < 0
-          ? 'text-rose-400'
-          : quantity > 0
-            ? 'text-emerald-400'
-            : 'text-slate-300';
-        const movementClass = quantity < 0
-          ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-          : quantity > 0
-            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-            : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
-        const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
-        const sku = movement.sku
-          ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>`
-          : '';
-        const lotInfo = movement.lot_id
-          ? `<span class="mt-1 inline-block rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[11px] text-slate-400">LOT #${escapeHtml(movement.lot_id)}${movement.lot_code ? ` (${escapeHtml(movement.lot_code)})` : ''}</span>`
-          : '<span class="mt-1 inline-block rounded bg-slate-800/60 px-1.5 py-0.5 text-[11px] text-slate-500">ไม่ระบุ LOT</span>';
+  tbody.innerHTML = movements.map((movement) => {
+    const quantity = Number(movement.qty_change || 0);
+    const quantityClass = quantity < 0
+      ? 'text-rose-400'
+      : quantity > 0
+        ? 'text-emerald-400'
+        : 'text-slate-300';
+    const movementClass = quantity < 0
+      ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+      : quantity > 0
+        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+        : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
+    const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
+    const sku = movement.sku
+      ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>`
+      : '';
+    const lotInfo = movement.lot_id
+      ? `<span class="mt-1 inline-block rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[11px] text-slate-400">LOT #${escapeHtml(movement.lot_id)}${movement.lot_code ? ` (${escapeHtml(movement.lot_code)})` : ''}</span>`
+      : '<span class="mt-1 inline-block rounded bg-slate-800/60 px-1.5 py-0.5 text-[11px] text-slate-500">ไม่ระบุ LOT</span>';
 
-        const costValue = movement.lot_status === 'cancelled' ? 0 : getMovementCost(movement);
-        const canReturn = quantity < 0 && ['out_repair', 'adjust', 'out_sale'].includes(movement.movement_type);
+    const costValue = movement.lot_status === 'cancelled' ? 0 : getMovementCost(movement);
+    const canReturn = quantity < 0 && ['out_repair', 'adjust', 'out_sale'].includes(movement.movement_type);
 
-        return `
-          <tr class="transition-colors hover:bg-slate-800/40">
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-400">${formatDateTime(movement.created_at)}</td>
-            <td class="min-w-48 px-4 py-4 text-slate-200">
-              <p class="font-medium">${escapeHtml(itemName)}</p>
-              ${sku}
-              ${lotInfo}
-            </td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs">
-              <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
-              ${movement.lot_status === 'cancelled' ? '<span class="block mt-1 text-rose-300">ล็อตยกเลิก (ไม่นับในสรุป)</span>' : ''}
-            </td>
-            <td class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}">${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</td>
-            <td class="whitespace-nowrap px-4 py-4 text-right text-xs font-semibold text-slate-200">${escapeHtml(formatCurrency(costValue))}</td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(movement.reference_no || '-')}</td>
-            <td class="min-w-48 px-4 py-4 text-xs text-slate-400">${escapeHtml(movement.note || '-')}</td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(movement.staff_name || '-')}</td>
-            <td class="whitespace-nowrap px-4 py-4 text-right text-xs">
-              ${canReturn
-                ? `<button type="button" data-return-id="${escapeHtml(movement.movement_id)}" data-item-name="${escapeHtml(itemName)}" data-qty="${escapeHtml(Math.abs(quantity))}" data-lot-id="${escapeHtml(movement.lot_id || '')}" class="return-stock-btn rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-semibold text-emerald-300 transition hover:bg-emerald-500/20">คืนสต็อก</button>`
-                : '<span class="text-slate-600">-</span>'}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
+    return `
+      <tr class="transition-colors hover:bg-slate-800/40">
+        <td data-label="วันและเวลา" class="whitespace-nowrap px-4 py-4 text-xs text-slate-400"><span>${formatDateTime(movement.created_at)}</span></td>
+        <td data-label="สินค้า / อะไหล่" class="min-w-48 px-4 py-4 text-slate-200">
+          <div><p class="font-medium">${escapeHtml(itemName)}</p>${sku}${lotInfo}</div>
+        </td>
+        <td data-label="ประเภทการตัด" class="whitespace-nowrap px-4 py-4 text-xs">
+          <div>
+            <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
+            ${movement.lot_status === 'cancelled' ? '<span class="block mt-1 text-rose-300">ล็อตยกเลิก (ไม่นับในสรุป)</span>' : ''}
+          </div>
+        </td>
+        <td data-label="จำนวนตัดออก" class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}"><span>${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</span></td>
+        <td data-label="มูลค่า (LOT)" class="whitespace-nowrap px-4 py-4 text-right text-xs font-semibold text-slate-200"><span>${escapeHtml(formatCurrency(costValue))}</span></td>
+        <td data-label="เอกสารอ้างอิง" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.reference_no || '-')}</span></td>
+        <td data-label="สาเหตุ / หมายเหตุ" data-mobile-collapsible="true" class="min-w-48 px-4 py-4 text-xs text-slate-400"><span>${escapeHtml(movement.note || '-')}</span></td>
+        <td data-label="ผู้ทำรายการ" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.staff_name || '-')}</span></td>
+        <td data-label="จัดการ" class="whitespace-nowrap px-4 py-4 text-right text-xs">
+          <div class="responsive-card-actions">
+            <button type="button" data-expand-writeoff class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+            ${canReturn
+              ? `<button type="button" data-return-id="${escapeHtml(movement.movement_id)}" data-item-name="${escapeHtml(itemName)}" data-qty="${escapeHtml(Math.abs(quantity))}" data-lot-id="${escapeHtml(movement.lot_id || '')}" class="return-stock-btn w-full md:w-auto rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-semibold text-emerald-300 transition hover:bg-emerald-500/20">คืนสต็อก</button>`
+              : '<span class="text-slate-600">-</span>'}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
     async function loadMovements() {
       tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการตัดสต็อก...</td></tr>';
@@ -680,6 +684,16 @@
     });
 
     tbody.addEventListener('click', (event) => {
+      const expandWriteOffBtn = event.target.closest('[data-expand-writeoff]');
+if (expandWriteOffBtn) {
+  const row = expandWriteOffBtn.closest('tr');
+  if (!row) return;
+  const expanded = row.classList.toggle('is-expanded');
+  expandWriteOffBtn.setAttribute('aria-expanded', String(expanded));
+  expandWriteOffBtn.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+  return;
+}
+
       const btn = event.target.closest('.return-stock-btn');
       if (!btn) return;
       const movementId = btn.dataset.returnId;
