@@ -75,58 +75,48 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  // สแกนบาร์โค้ดเพื่อค้นหาล็อตสินค้า (รองรับทั้ง LOT-<id> และรหัส SKU/Barcode)
+  // สแกนบาร์โค้ดเพื่อค้นหาล็อตสินค้า (รองรับเฉพาะ LOT-<id>)
   router.get('/api/pos/scan', requireAuth, async (req, res) => {
     try {
       const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
       if (!code) {
-        return res.status(400).json({ success: false, message: 'กรุณาระบุรหัสบาร์โค้ด' });
+        return res.status(400).json({ success: false, message: 'กรุณาระบุรหัส LOT สินค้า' });
       }
 
       const lotMatch = code.match(/^LOT-(\d+)$/i);
-      const baseSelect = `
-        SELECT l.lot_id, l.barcode, l.cost_price AS lot_cost_price, l.quantity AS stock_qty,
-               DATE_FORMAT(l.received_date, '%Y-%m-%d') AS received_date,
-               DATE_FORMAT(l.expiration_date, '%Y-%m-%d') AS expiration_date,
-               p.item_id, p.sku, p.item_name, p.item_type, p.category_id, c.category_name,
-               p.brand, p.model_spec, p.selling_price, p.default_warranty_days
-        FROM product_lots l
-        JOIN products_parts p ON p.sku = l.barcode
-        LEFT JOIN categories c ON p.category_id = c.category_id
-      `;
-
-      if (lotMatch) {
-        const lotId = Number(lotMatch[1]);
-        const [rows] = await pool.query(
-          `${baseSelect} WHERE l.lot_id = ? AND p.is_active = 1 AND l.status = 'active' LIMIT 1`,
-          [lotId]
-        );
-        if (rows.length === 0) {
-          return res.status(404).json({ success: false, message: `ไม่พบล็อต LOT-${lotId} ที่พร้อมใช้งาน` });
-        }
-        if (Number(rows[0].stock_qty) <= 0) {
-          return res.status(409).json({ success: false, message: `ล็อต LOT-${lotId} (${rows[0].item_name}) สินค้าหมดสต็อก` });
-        }
-        return res.json({ success: true, mode: 'lot', lots: rows });
+      if (!lotMatch) {
+        return res.status(400).json({
+          success: false,
+          message: 'รองรับเฉพาะรหัสล็อตสินค้าในรูปแบบ LOT-<id> เท่านั้น ไม่สามารถสแกนรหัส SKU โดยตรงได้',
+        });
       }
 
+      const lotId = Number(lotMatch[1]);
       const [rows] = await pool.query(
-        `${baseSelect}
-         WHERE l.barcode = ? AND p.is_active = 1 AND l.status = 'active'
-         ORDER BY CASE WHEN l.quantity > 0 THEN 0 ELSE 1 END ASC,
-                  CASE WHEN l.expiration_date IS NULL THEN 1 ELSE 0 END ASC,
-                  l.expiration_date ASC,
-                  l.lot_id ASC`,
-        [code]
+        `SELECT l.lot_id, l.barcode, l.cost_price AS lot_cost_price, l.quantity AS stock_qty,
+                DATE_FORMAT(l.received_date, '%Y-%m-%d') AS received_date,
+                DATE_FORMAT(l.expiration_date, '%Y-%m-%d') AS expiration_date,
+                p.item_id, p.sku, p.item_name, p.item_type, p.category_id, c.category_name,
+                p.brand, p.model_spec, p.selling_price, p.default_warranty_days
+         FROM product_lots l
+         JOIN products_parts p ON p.sku = l.barcode
+         LEFT JOIN categories c ON p.category_id = c.category_id
+         WHERE l.lot_id = ? AND p.is_active = 1 AND l.status = 'active'
+         LIMIT 1`,
+        [lotId]
       );
+
       if (rows.length === 0) {
-        return res.status(404).json({ success: false, message: `ไม่พบสินค้าหรือบาร์โค้ด "${code}"` });
+        return res.status(404).json({ success: false, message: `ไม่พบล็อต LOT-${lotId} ที่พร้อมใช้งาน` });
       }
-      const availableLots = rows.filter((row) => Number(row.stock_qty) > 0);
-      if (availableLots.length === 0) {
-        return res.status(409).json({ success: false, message: `สินค้า "${rows[0].item_name}" หมดสต็อกทุกแล้ว` });
+      if (Number(rows[0].stock_qty) <= 0) {
+        return res.status(409).json({
+          success: false,
+          message: `ล็อต LOT-${lotId} (${rows[0].item_name}) สินค้าหมดสต็อก`,
+        });
       }
-      return res.json({ success: true, mode: 'barcode', lots: availableLots });
+
+      return res.json({ success: true, mode: 'lot', lots: rows });
     } catch (err) {
       console.error('POS scan error:', err);
       res.status(500).json({ success: false, message: 'สแกนบาร์โค้ดไม่สำเร็จ' });
