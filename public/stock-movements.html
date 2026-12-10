@@ -211,7 +211,7 @@
         <span class="pos-section-tag">ประวัติรายการ</span>
       </div>
       <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
-        <table class="w-full min-w-[900px] border-collapse text-left">
+        <table class="responsive-card-table w-full min-w-[900px] border-collapse text-left">
           <thead>
             <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               <th class="whitespace-nowrap px-4 py-3.5">วันและเวลา</th>
@@ -221,10 +221,12 @@
               <th class="whitespace-nowrap px-4 py-3.5">เอกสารอ้างอิง</th>
               <th class="whitespace-nowrap px-4 py-3.5">หมายเหตุ</th>
               <th class="whitespace-nowrap px-4 py-3.5">ผู้ทำรายการ</th>
+              <!-- เพิ่ม <th> สุดท้ายใน thead ของตารางใน stock-movements.html -->
+              <th class="whitespace-nowrap px-4 py-3.5 text-right md:hidden">จัดการ</th>
             </tr>
           </thead>
           <tbody id="movement-tbody" class="divide-y divide-slate-800/80 text-sm">
-            <tr><td colspan="7" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดรายการ...</td></tr>
+            <tr><td colspan="8" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดรายการ...</td></tr>
           </tbody>
         </table>
       </div>
@@ -235,6 +237,8 @@
     </section>
   </main>
 
+  <script src="/asset/js/stock-date-picker.js"></script>
+  <script src="/asset/js/pagination.js"></script>
   <script>
     const tbody = document.getElementById('movement-tbody');
     let currentPage = 1;
@@ -268,51 +272,57 @@
         : escapeHtml(date.toLocaleString('th-TH'));
     }
 
-    function renderMovements(movements) {
-      if (!movements.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการเคลื่อนไหวสต็อก</td></tr>';
-        return;
-      }
+    // แทนที่ renderMovements ใน stock-movements.html
+function renderMovements(movements) {
+  if (!movements.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการเคลื่อนไหวสต็อก</td></tr>';
+    return;
+  }
 
-      tbody.innerHTML = movements.map((movement) => {
-        const quantity = Number(movement.qty_change || 0);
-        const quantityClass = quantity > 0 ? 'text-emerald-400' : quantity < 0 ? 'text-rose-400' : 'text-slate-300';
-        const movementClass = quantity > 0
-          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-          : quantity < 0
-            ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-            : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
-        const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
-        const sku = movement.sku ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>` : '';
-        return `
-          <tr class="transition-colors hover:bg-slate-800/40">
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-400">${formatDateTime(movement.created_at)}</td>
-            <td class="min-w-48 px-4 py-4 text-slate-200">
-              <p class="font-medium">${escapeHtml(itemName)}</p>${sku}
-            </td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs">
-              <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
-            </td>
-            <td class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}">${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(movement.reference_no || '-')}</td>
-            <td class="min-w-48 px-4 py-4 text-xs text-slate-400">${escapeHtml(movement.note || '-')}</td>
-            <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-300">${escapeHtml(movement.staff_name || '-')}</td>
-          </tr>
-        `;
-      }).join('');
-    }
+  tbody.innerHTML = movements.map((movement) => {
+    const quantity = Number(movement.qty_change || 0);
+    const quantityClass = quantity > 0 ? 'text-emerald-400' : quantity < 0 ? 'text-rose-400' : 'text-slate-300';
+    const movementClass = quantity > 0
+      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      : quantity < 0
+        ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+        : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
+    const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
+    const sku = movement.sku ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>` : '';
+    return `
+      <tr class="transition-colors hover:bg-slate-800/40">
+        <td data-label="วันและเวลา" class="whitespace-nowrap px-4 py-4 text-xs text-slate-400"><span>${formatDateTime(movement.created_at)}</span></td>
+        <td data-label="สินค้า / อะไหล่" class="min-w-48 px-4 py-4 text-slate-200">
+          <div><p class="font-medium">${escapeHtml(itemName)}</p>${sku}</div>
+        </td>
+        <td data-label="ประเภท" class="whitespace-nowrap px-4 py-4 text-xs">
+          <div>
+            <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
+            ${movement.lot_status === 'cancelled' ? '<span class="block mt-1 text-rose-300">ล็อตยกเลิก (ไม่นับในสรุป)</span>' : ''}
+          </div>
+        </td>
+        <td data-label="จำนวน" class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}"><span>${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</span></td>
+        <td data-label="เอกสารอ้างอิง" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.reference_no || '-')}</span></td>
+        <td data-label="หมายเหตุ" data-mobile-collapsible="true" class="min-w-48 px-4 py-4 text-xs text-slate-400"><span>${escapeHtml(movement.note || '-')}</span></td>
+        <td data-label="ผู้ทำรายการ" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.staff_name || '-')}</span></td>
+        <td data-label="จัดการ" class="whitespace-nowrap px-4 py-4 text-right md:hidden">
+          <button type="button" data-expand-movement class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
-    function getMovementPageNumbers() {
-      if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
-      const pages = [1];
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-      if (start > 2) pages.push('...');
-      for (let page = start; page <= end; page += 1) pages.push(page);
-      if (end < totalPages - 1) pages.push('...');
-      pages.push(totalPages);
-      return pages;
-    }
+// เพิ่ม listener สำหรับปุ่มขยายใน stock-movements.html
+tbody.addEventListener('click', (event) => {
+  const expandBtn = event.target.closest('[data-expand-movement]');
+  if (!expandBtn) return;
+  const row = expandBtn.closest('tr');
+  if (!row) return;
+  const expanded = row.classList.toggle('is-expanded');
+  expandBtn.setAttribute('aria-expanded', String(expanded));
+  expandBtn.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+});
 
     async function loadMovements() {
       tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการ...</td></tr>';
@@ -344,7 +354,7 @@
         totalItems = Number(summary.total_items || 0);
         pageSize = Number(pagination.page_size || 25);
         document.getElementById('movement-count').textContent =
-          `${Number(summary.total_items || 0).toLocaleString('th-TH')} รายการ`;
+          `${Number(summary.active_items || 0).toLocaleString('th-TH')} รายการ`;
         document.getElementById('movement-in').textContent =
           `+${Number(summary.total_in || 0).toLocaleString('th-TH')} ชิ้น`;
         document.getElementById('movement-out').textContent =
@@ -358,7 +368,7 @@
         if (!totalItems) {
           paginationControls.innerHTML = '';
         } else {
-          const pageButtons = getMovementPageNumbers().map((page) => page === '...'
+          const pageButtons = window.getPaginationPages(currentPage, totalPages).map((page) => page === '...'
             ? '<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>'
             : `<button type="button" data-page="${page}" aria-current="${page === currentPage ? 'page' : 'false'}" class="page-btn ${page === currentPage ? 'bg-blue-600' : ''}">${page}</button>`
           ).join('');
@@ -513,243 +523,7 @@
 
     const movementTypeDropdown = initializeMovementTypeDropdown();
 
-    function parseDateValue(value) {
-      if (!value) return null;
-      const [year, month, day] = value.split('-').map(Number);
-      return new Date(year, month - 1, day, 12);
-    }
-
-    function formatDateValue(date) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    }
-
-    function formatCalendarDate(date) {
-      return date.toLocaleDateString('th-TH', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-    }
-
-    function renderDatePicker(state) {
-      const year = state.visibleMonth.getFullYear();
-      const month = state.visibleMonth.getMonth();
-      const selectedDate = parseDateValue(state.input.value);
-      const selectedValue = selectedDate ? formatDateValue(selectedDate) : '';
-      const todayValue = formatDateValue(new Date());
-      state.display.textContent = selectedDate ? formatCalendarDate(selectedDate) : 'เลือกวันที่';
-      state.display.classList.toggle('is-placeholder', !selectedDate);
-      state.selectedLabel.textContent = selectedDate
-        ? `เลือกแล้ว ${formatCalendarDate(selectedDate)}`
-        : 'เลือกวันที่';
-      state.yearToggle.setAttribute('aria-expanded', String(state.viewMode === 'years'));
-      state.weekdays.hidden = state.viewMode === 'years';
-      state.days.hidden = state.viewMode === 'years';
-      state.years.hidden = state.viewMode !== 'years';
-      state.previousButton.setAttribute('aria-label', state.viewMode === 'years' ? 'ช่วงปีก่อนหน้า' : 'เดือนก่อนหน้า');
-      state.nextButton.setAttribute('aria-label', state.viewMode === 'years' ? 'ช่วงปีถัดไป' : 'เดือนถัดไป');
-
-      if (state.viewMode === 'years') {
-        const buddhistYear = year + 543;
-        const firstBuddhistYear = Math.floor(buddhistYear / 10) * 10 - 1;
-        state.monthLabel.textContent = `${firstBuddhistYear} – ${firstBuddhistYear + 11}`;
-        const years = document.createDocumentFragment();
-        for (let offset = 0; offset < 12; offset += 1) {
-          const buddhistYearOption = firstBuddhistYear + offset;
-          const yearOption = buddhistYearOption - 543;
-          const yearButton = document.createElement('button');
-          yearButton.type = 'button';
-          yearButton.className = 'category-select-option stock-date-year';
-          yearButton.dataset.yearValue = String(yearOption);
-          yearButton.textContent = String(buddhistYearOption);
-          yearButton.setAttribute('aria-selected', String(yearOption === year));
-          yearButton.setAttribute('aria-pressed', String(yearOption === year));
-          yearButton.tabIndex = yearOption === year ? 0 : -1;
-
-          if (yearOption === year) yearButton.classList.add('is-current');
-          if (offset === 0 || offset === 11) yearButton.classList.add('is-outside-decade');
-          years.append(yearButton);
-        }
-        state.years.replaceChildren(years);
-        return;
-      }
-
-      state.monthLabel.textContent = state.visibleMonth.toLocaleDateString('th-TH', {
-        month: 'long',
-        year: 'numeric',
-      });
-      const startOffset = new Date(year, month, 1).getDay();
-
-      const days = document.createDocumentFragment();
-      for (let index = 0; index < 42; index += 1) {
-        const date = new Date(year, month, index - startOffset + 1, 12);
-        const value = formatDateValue(date);
-        const dayButton = document.createElement('button');
-        dayButton.type = 'button';
-        dayButton.className = 'stock-date-day';
-        dayButton.dataset.dateValue = value;
-        dayButton.textContent = String(date.getDate());
-        dayButton.setAttribute('aria-label', formatCalendarDate(date));
-        dayButton.setAttribute('aria-pressed', String(value === selectedValue));
-        dayButton.tabIndex = value === selectedValue || (!selectedValue && value === todayValue) ? 0 : -1;
-
-        if (date.getMonth() !== month) dayButton.classList.add('is-outside-month');
-        if (value === todayValue) dayButton.classList.add('is-today');
-        if (value === selectedValue) dayButton.classList.add('is-selected');
-        days.append(dayButton);
-      }
-      state.days.replaceChildren(days);
-    }
-
-    function closeDatePicker(state, restoreFocus) {
-      state.popover.hidden = true;
-      state.trigger.classList.remove('is-open');
-      state.trigger.setAttribute('aria-expanded', 'false');
-      if (restoreFocus) state.trigger.focus();
-    }
-
-    function selectDate(state, date) {
-      state.input.value = formatDateValue(date);
-      state.visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-      state.viewMode = 'days';
-      renderDatePicker(state);
-      closeDatePicker(state, true);
-      state.input.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    function selectCalendarYear(state, year) {
-      state.visibleMonth = new Date(year, state.visibleMonth.getMonth(), 1);
-      state.viewMode = 'days';
-      renderDatePicker(state);
-      state.yearToggle.focus();
-    }
-
-    const datePickerStates = [...document.querySelectorAll('[data-date-picker]')].map((picker) => {
-      const input = picker.querySelector('input[type="date"]');
-      const trigger = picker.querySelector('.stock-date-trigger');
-      const popover = picker.querySelector('[data-date-popover]');
-      const state = {
-        picker,
-        input,
-        trigger,
-        popover,
-        display: picker.querySelector('[data-date-display]'),
-        monthLabel: picker.querySelector('[data-month-label]'),
-        yearToggle: picker.querySelector('[data-toggle-years]'),
-        days: picker.querySelector('[data-date-days]'),
-        weekdays: picker.querySelector('.stock-date-weekdays'),
-        years: picker.querySelector('[data-date-years]'),
-        previousButton: picker.querySelector('[data-month-shift="-1"]'),
-        nextButton: picker.querySelector('[data-month-shift="1"]'),
-        selectedLabel: picker.querySelector('[data-selected-date-label]'),
-        viewMode: 'days',
-        visibleMonth: (() => {
-          const value = parseDateValue(input.value) || new Date();
-          return new Date(value.getFullYear(), value.getMonth(), 1);
-        })(),
-      };
-
-      renderDatePicker(state);
-      trigger.addEventListener('click', () => {
-        if (!popover.hidden) {
-          closeDatePicker(state, false);
-          return;
-        }
-        datePickerStates.forEach((otherState) => closeDatePicker(otherState, false));
-        const value = parseDateValue(input.value) || new Date();
-        state.visibleMonth = new Date(value.getFullYear(), value.getMonth(), 1);
-        state.viewMode = 'days';
-        renderDatePicker(state);
-        popover.hidden = false;
-        trigger.classList.add('is-open');
-        trigger.setAttribute('aria-expanded', 'true');
-        const focusValue = input.value || formatDateValue(new Date());
-        state.days.querySelector(`[data-date-value="${focusValue}"]`)?.focus();
-      });
-
-      state.yearToggle.addEventListener('click', () => {
-        state.viewMode = state.viewMode === 'years' ? 'days' : 'years';
-        renderDatePicker(state);
-        if (state.viewMode === 'years') {
-          state.years.querySelector('[aria-pressed="true"]')?.focus();
-          return;
-        }
-        const focusValue = input.value || formatDateValue(new Date());
-        state.days.querySelector(`[data-date-value="${focusValue}"]`)?.focus();
-      });
-
-      picker.querySelectorAll('[data-month-shift]').forEach((button) => {
-        button.addEventListener('click', () => {
-          const shift = Number(button.dataset.monthShift);
-          const yearShift = state.viewMode === 'years' ? shift * 10 : 0;
-          state.visibleMonth = new Date(
-            state.visibleMonth.getFullYear() + yearShift,
-            state.visibleMonth.getMonth() + (state.viewMode === 'years' ? 0 : shift),
-            1,
-          );
-          renderDatePicker(state);
-        });
-      });
-      picker.querySelector('[data-select-today]').addEventListener('click', () => {
-        selectDate(state, new Date());
-      });
-      state.days.addEventListener('click', (event) => {
-        const dayButton = event.target.closest('[data-date-value]');
-        if (dayButton) selectDate(state, parseDateValue(dayButton.dataset.dateValue));
-      });
-      state.years.addEventListener('click', (event) => {
-        const yearButton = event.target.closest('[data-year-value]');
-        if (yearButton) selectCalendarYear(state, Number(yearButton.dataset.yearValue));
-      });
-      popover.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          closeDatePicker(state, true);
-          return;
-        }
-        const yearButton = event.target.closest('[data-year-value]');
-        if (state.viewMode === 'years' && yearButton) {
-          const year = Number(yearButton.dataset.yearValue);
-          const yearOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
-          if (Object.prototype.hasOwnProperty.call(yearOffsets, event.key)) {
-            event.preventDefault();
-            const nextYear = year + yearOffsets[event.key];
-            state.visibleMonth = new Date(nextYear, state.visibleMonth.getMonth(), 1);
-            renderDatePicker(state);
-            state.years.querySelector(`[data-year-value="${nextYear}"]`)?.focus();
-          }
-          return;
-        }
-        const dayButton = event.target.closest('[data-date-value]');
-        if (!dayButton) return;
-
-        const date = parseDateValue(dayButton.dataset.dateValue);
-        let nextDate = null;
-        const dayOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
-        if (Object.prototype.hasOwnProperty.call(dayOffsets, event.key)) {
-          nextDate = new Date(date.getFullYear(), date.getMonth(), date.getDate() + dayOffsets[event.key], 12);
-        } else if (event.key === 'Home' || event.key === 'End') {
-          const offset = event.key === 'Home' ? -date.getDay() : 6 - date.getDay();
-          nextDate = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12);
-        }
-        if (!nextDate) return;
-
-        event.preventDefault();
-        state.visibleMonth = new Date(nextDate.getFullYear(), nextDate.getMonth(), 1);
-        renderDatePicker(state);
-        state.days.querySelector(`[data-date-value="${formatDateValue(nextDate)}"]`)?.focus();
-      });
-      return state;
-    });
-
-    document.addEventListener('click', (event) => {
-      datePickerStates.forEach((state) => {
-        if (!state.picker.contains(event.target)) closeDatePicker(state, false);
-      });
-    });
+    const datePickers = window.createStockDatePickers();
 
     document.getElementById('movement-search').addEventListener('input', () => {
       window.clearTimeout(searchTimer);
@@ -765,10 +539,7 @@
       movementTypeDropdown.renderOptions();
       document.getElementById('movement-date-from').value = '';
       document.getElementById('movement-date-to').value = '';
-      datePickerStates.forEach((state) => {
-        closeDatePicker(state, false);
-        renderDatePicker(state);
-      });
+      datePickers.refresh();
       resetToFirstPage();
     });
     document.getElementById('movement-pagination-controls').addEventListener('click', (event) => {

@@ -53,6 +53,38 @@
         </div>
       </article>
 
+      <!-- การ์ดใหม่ 1: มูลค่าสต็อกคงเหลือ -->
+      <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-stock-value">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">มูลค่าสต็อกคงเหลือ</span>
+          <span class="dashboard-kpi-icon">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </span>
+        </div>
+        <div class="dashboard-kpi-value-row">
+          <p id="kpi-stock-value" class="dashboard-kpi-value">฿0</p>
+          <span class="dashboard-kpi-badge">คงคลัง</span>
+        </div>
+      </article>
+
+      <!-- การ์ดใหม่ 2: มูลค่าการตัดจ่ายรายวัน -->
+      <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-writeoff">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">มูลค่าการตัดจ่ายวันนี้</span>
+          <span class="dashboard-kpi-icon">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div class="dashboard-kpi-value-row">
+          <p id="kpi-writeoff-today" class="dashboard-kpi-value">฿0</p>
+          <span class="dashboard-kpi-badge"><span id="kpi-writeoff-count">0</span> รายการ</span>
+        </div>
+      </article>
+
       <article class="dashboard-panel dashboard-kpi-card dashboard-kpi-repairs">
         <div class="dashboard-kpi-heading">
           <span class="dashboard-kpi-label">งานซ่อมค้าง</span>
@@ -195,6 +227,9 @@
         const rev = Number(data.kpi.todayRevenue || 0);
         const profit = Number(data.kpi.todayProfit || 0);
         const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
+        const stockVal = Number(data.kpi.totalStockValue || 0);
+        const writeOffVal = Number(data.kpi.todayWriteOffTotal || 0);
+        const writeOffCount = Number(data.kpi.todayWriteOffCount || 0);
 
         document.getElementById('kpi-today-revenue').textContent = '฿' + rev.toLocaleString('th-TH');
         document.getElementById('kpi-today-profit').textContent = '฿' + profit.toLocaleString('th-TH');
@@ -202,6 +237,9 @@
         document.getElementById('kpi-pending-repairs').textContent = data.kpi.pendingRepairs;
         document.getElementById('kpi-waiting-parts').textContent = data.kpi.waitingParts;
         document.getElementById('kpi-low-stock').textContent = data.kpi.lowStockCount;
+        document.getElementById('kpi-stock-value').textContent = '฿' + stockVal.toLocaleString('th-TH');
+        document.getElementById('kpi-writeoff-today').textContent = '฿' + writeOffVal.toLocaleString('th-TH');
+        document.getElementById('kpi-writeoff-count').textContent = writeOffCount.toLocaleString('th-TH');
 
         salesChart.data.labels = data.chart.labels;
         salesChart.data.datasets[0].data = data.chart.values;

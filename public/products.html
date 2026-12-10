@@ -6,6 +6,7 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
   <title>ขายสินค้า</title>
   <link href="/asset/css/output.css" rel="stylesheet">
+  <script src="/asset/js/barcode-scanner.js"></script>
 </head>
 
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
@@ -16,63 +17,122 @@
       <div>
         <p class="pos-page-kicker">จุดขาย / POS</p>
         <h1>ขายสินค้า</h1>
-        <p>ค้นหา เพิ่มสินค้า และชำระเงินได้ในหน้าเดียว</p>
+        <p>สแกนบาร์โค้ด ค้นหาสินค้ารายล็อต และชำระเงินได้ในหน้าเดียว</p>
       </div>
       <div class="pos-page-badge"><span></span>ระบบขายหน้าร้าน</div>
     </header>
 
     <div class="pos-workspace">
-    <!-- คอลัมน์ซ้าย: สินค้าและอะไหล่จากฐานข้อมูล -->
+    <!-- คอลัมน์ซ้าย: สแกนบาร์โค้ด และตารางรายการสินค้าแบบรายล็อต -->
     <section class="pos-panel pos-catalog-panel">
       <div class="pos-section-heading">
         <div>
-          <h2>เลือกสินค้า</h2>
-          <p>ค้นหาสินค้าและอะไหล่ หรือดึงบิลซ่อม</p>
+          <h2>เลือกสินค้า (รายล็อต)</h2>
+          <p>สแกนบาร์โค้ดเพื่อเพิ่มลงตะกร้าทันที หรือค้นหาสินค้าตามล็อต</p>
         </div>
-        <span class="pos-section-tag">รายการสินค้า</span>
+        <span class="pos-section-tag">FEFO / Lot</span>
       </div>
+
+      <!-- ช่องสแกน Barcode (แยกจากช่องค้นหา) -->
+      <form id="pos-barcode-form" class="rounded-xl border border-indigo-500/35 bg-slate-900/80 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="pos-barcode-input" class="text-xs font-semibold text-indigo-300">สแกนบาร์โค้ด (SKU / LOT-ID)</label>
+          <span class="text-[11px] text-slate-400">ยิงบาร์โค้ดหรือพิมพ์รหัสแล้วกด Enter</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 min-w-0">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-indigo-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8m4-8v8m4-8v8m3-8v8" />
+              </svg>
+            </span>
+            <input id="pos-barcode-input" type="search" autocomplete="off" autofocus
+              aria-label="สแกนบาร์โค้ดสินค้าหรือรหัสล็อต"
+              placeholder="สแกนบาร์โค้ดสินค้า หรือพิมพ์ LOT-1 แล้วกด Enter..."
+              class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-10 pr-3 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none">
+          </div>
+          <button id="pos-barcode-scan-btn" type="submit"
+            class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-500 cursor-pointer">
+            สแกน / เพิ่ม
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+          <button id="camera-scan-btn" type="button"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-950/60 px-3 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-900/70 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            <span id="camera-scan-btn-label">เปิดกล้องสแกน</span>
+          </button>
+          <button id="photo-scan-btn" type="button"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-medium text-slate-200 transition hover:bg-slate-800 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            ถ่ายรูปบาร์โค้ด
+          </button>
+          <input id="photo-scan-input" type="file" accept="image/*" capture="environment" hidden>
+          <span id="scan-status" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="camera-box" class="mt-2 max-w-md text-slate-300" hidden></div>
+      </form>
 
       <div class="pos-catalog-toolbar">
-      <!-- ช่องค้นหาสินค้า หรือ ดึงบิลซ่อม -->
-      <div class="pos-search-group">
-        <div class="pos-search-field">
-          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        <!-- ช่องค้นหาสินค้า (แยกจากช่องบาร์โค้ด) หรือ ดึงบิลซ่อม -->
+        <div class="pos-search-group">
+          <div class="pos-search-field">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input id="pos-search-input" type="search" aria-label="ค้นหาสินค้าหรือเลขใบงานซ่อม" placeholder="ค้นหาชื่อสินค้า, SKU, รหัส LOT หรือเลขใบงานซ่อม...">
+          </div>
+          <button id="pull-repair-bill-btn" type="button" class="pos-repair-bill-btn">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
-          </span>
-          <input id="pos-search-input" type="text" aria-label="ค้นหาสินค้าหรือเลขใบงานซ่อม" placeholder="ค้นหาสินค้า, SKU หรือเลขใบงานซ่อม...">
-        </div>
-        <button id="pull-repair-bill-btn" type="button" class="pos-repair-bill-btn">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-          </svg>
-          ดึงบิลซ่อม
-        </button>
-      </div>
-
-      <!-- เลือกหมวดหมู่สินค้า -->
-      <div class="pos-category-field">
-      <div class="category-select-row">
-        <label for="pos-category-select" class="category-select-label">หมวดหมู่สินค้า</label>
-        <div id="category-select-wrap" class="category-select-wrap">
-          <button id="pos-category-select" type="button" class="category-select-control" aria-label="เลือกหมวดหมู่สินค้า" aria-haspopup="listbox" aria-expanded="false" aria-controls="pos-category-options">
-            <span id="category-select-value">ทั้งหมด</span>
-            <svg class="category-select-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
-            </svg>
+            ดึงบิลซ่อม
           </button>
-          <div id="pos-category-options" class="category-select-menu" role="listbox" tabindex="-1" aria-labelledby="pos-category-select" aria-hidden="true"></div>
         </div>
-      </div>
-      </div>
+
+        <!-- เลือกหมวดหมู่สินค้า -->
+        <div class="pos-category-field">
+          <div class="category-select-row">
+            <label for="pos-category-select" class="category-select-label">หมวดหมู่สินค้า</label>
+            <div id="category-select-wrap" class="category-select-wrap">
+              <button id="pos-category-select" type="button" class="category-select-control" aria-label="เลือกหมวดหมู่สินค้า" aria-haspopup="listbox" aria-expanded="false" aria-controls="pos-category-options">
+                <span id="category-select-value">ทั้งหมด</span>
+                <svg class="category-select-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+              <div id="pos-category-options" class="category-select-menu" role="listbox" tabindex="-1" aria-labelledby="pos-category-select" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Grid รายการสินค้า -->
-      <div class="pos-products-scroll">
-        <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-          <p class="col-span-full text-center text-slate-400 text-xs py-10">กำลังโหลดรายการสินค้า...</p>
-        </div>
+      <!-- ตารางแสดงรายการสินค้าเป็น lot ๆ -->
+      <div class="pos-products-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+        <table class="responsive-card-table w-full min-w-[600px] border-collapse text-left text-xs text-slate-200">
+          <thead class="sticky top-0 z-10 bg-slate-900/95 text-[11px] font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-3 py-2.5">ล็อต / บาร์โค้ด</th>
+              <th class="px-3 py-2.5">สินค้า</th>
+              <th class="px-3 py-2.5">วันหมดอายุ</th>
+              <th class="px-3 py-2.5 text-right">คงเหลือ</th>
+              <th class="px-3 py-2.5 text-right">ราคาขาย</th>
+              <th class="px-3 py-2.5 text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="pos-lots-tbody" class="divide-y divide-slate-800/80">
+            <tr>
+              <td colspan="6" class="py-10 text-center text-slate-400">กำลังโหลดรายการสินค้า...</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- แถบแสดงจำนวนรายการและปุ่มเปลี่ยนหน้า -->
@@ -116,7 +176,7 @@
               <circle cx="18" cy="21" r="1" />
             </svg>
             <p>ยังไม่มีสินค้าในตะกร้า</p>
-            <span>เลือกสินค้าทางซ้ายหรือดึงบิลซ่อม</span>
+            <span>สแกนบาร์โค้ด เลือกล็อตทางซ้าย หรือดึงบิลซ่อม</span>
           </div>
         </div>
       </div>
@@ -180,10 +240,20 @@
     let allItems = [];
     let selectedCategoryId = '';
     let selectedCustomerId = null;
-    let cartItems = []; // { kind: 'product'|'repair', item_id?, repair_id?, sku, name, price, qty, maxStock }
+    let cartItems = []; // { kind: 'product'|'repair', lot_id?, item_id?, repair_id?, sku, name, price, qty, maxStock, expiration_date? }
     let currentPage = 1;
+    let searchTimer = null;
+    let scanBusy = false;
     const itemsPerPage = 10;
 
+    const posBarcodeForm = document.getElementById('pos-barcode-form');
+    const posBarcodeInput = document.getElementById('pos-barcode-input');
+    const posBarcodeScanBtn = document.getElementById('pos-barcode-scan-btn');
+    const cameraScanBtn = document.getElementById('camera-scan-btn');
+    const cameraScanBtnLabel = document.getElementById('camera-scan-btn-label');
+    const photoScanBtn = document.getElementById('photo-scan-btn');
+    const photoScanInput = document.getElementById('photo-scan-input');
+    const scanStatusEl = document.getElementById('scan-status');
     const posSearchInput = document.getElementById('pos-search-input');
     const posCategorySelect = document.getElementById('pos-category-select');
     const categorySelectWrap = document.getElementById('category-select-wrap');
@@ -193,15 +263,32 @@
     const paymentMethodWrap = document.getElementById('payment-method-wrap');
     const paymentMethodValue = document.getElementById('payment-method-value');
     const paymentMethodOptions = document.getElementById('payment-method-options');
-    const posProductsGrid = document.getElementById('pos-products-grid');
+    const posLotsTbody = document.getElementById('pos-lots-tbody');
     const posPagination = document.getElementById('pos-pagination');
     const posCartList = document.getElementById('pos-cart-list');
     const customerSearch = document.getElementById('customer-search');
     const customerDropdown = document.getElementById('customer-dropdown');
     const discountInput = document.getElementById('pos-discount-input');
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+
     function formatBaht(val) {
       return '฿' + Number(val || 0).toLocaleString('th-TH');
+    }
+
+    function getExpiryBadge(expirationDate) {
+      if (!expirationDate) return '<span class="text-slate-500">-</span>';
+      const today = new Date().toISOString().slice(0, 10);
+      const soonDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      if (expirationDate < today) {
+        return `<span class="text-rose-300 font-medium">${escapeHtml(expirationDate)}</span> <span class="ml-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">หมดอายุ</span>`;
+      }
+      if (expirationDate <= soonDate) {
+        return `<span class="text-amber-300 font-medium">${escapeHtml(expirationDate)}</span> <span class="ml-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">ใกล้หมด</span>`;
+      }
+      return `<span class="text-slate-300">${escapeHtml(expirationDate)}</span>`;
     }
 
     function createCustomDropdown({ trigger, wrapper, menu, valueElement, onSelect }) {
@@ -250,7 +337,6 @@
       }
 
       function open() {
-        const optionElements = getOptionElements();
         wrapper.classList.add('is-open');
         menu.classList.add('is-open');
         menu.setAttribute('aria-hidden', 'false');
@@ -382,13 +468,12 @@
       const rawItems = Array.isArray(data.items) ? data.items : [];
       const totalFromApi = data.pagination?.totalItems;
 
-      // รองรับทั้งกรณี API คืนรายการทั้งหมดหรือคืนเฉพาะหน้าที่แบ่งมาแล้ว
       if (typeof totalFromApi === 'number' && rawItems.length <= itemsPerPage) {
         const totalPages = Math.max(1, Math.ceil(totalFromApi / itemsPerPage));
         currentPage = Math.min(currentPage, totalPages);
         allItems = rawItems;
         renderCategories(data.categories || []);
-        renderProductsGrid(allItems, {
+        renderLotsTable(allItems, {
           page: currentPage,
           limit: itemsPerPage,
           totalItems: totalFromApi,
@@ -402,7 +487,7 @@
         const startIdx = (currentPage - 1) * itemsPerPage;
         allItems = rawItems.slice(startIdx, startIdx + itemsPerPage);
         renderCategories(data.categories || []);
-        renderProductsGrid(allItems, {
+        renderLotsTable(allItems, {
           page: currentPage,
           limit: itemsPerPage,
           totalItems,
@@ -419,42 +504,68 @@
       }))], selectedCategoryId);
     }
 
-    function renderProductsGrid(items, pagination) {
-      const total = pagination.totalItems ?? items.length;
-      const start = total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
-      const end = Math.min(total, pagination.page * pagination.limit);
+    // แทนที่ renderLotsTable ใน products.html
+function renderLotsTable(items, pagination) {
+  const total = pagination.totalItems ?? items.length;
+  const start = total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
+  const end = Math.min(total, pagination.page * pagination.limit);
 
-      document.getElementById('pos-item-count-text').textContent = total
-        ? `แสดง ${start}-${end} จากทั้งหมด ${total} รายการ (หน้า ${pagination.page}/${pagination.totalPages})`
-        : 'แสดง 0 รายการ';
+  document.getElementById('pos-item-count-text').textContent = total
+    ? `แสดง ${start}-${end} จากทั้งหมด ${total} ล็อต (หน้า ${pagination.page}/${pagination.totalPages})`
+    : 'แสดง 0 รายการ';
 
-      if (items.length === 0) {
-        posProductsGrid.innerHTML = `<p class="col-span-full text-center text-slate-400 text-xs py-10">ไม่พบสินค้าที่ค้นหา</p>`;
-        return;
-      }
+  if (items.length === 0) {
+    posLotsTbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">ไม่พบล็อตสินค้าที่ค้นหา</td></tr>';
+    return;
+  }
 
-      posProductsGrid.innerHTML = items.map((item) => {
-        const outOfStock = Number(item.stock_qty) <= 0;
-        return `
-          <div data-item-id="${item.item_id}" class="product-card bg-slate-900/90 border ${outOfStock ? 'border-rose-500/40 opacity-60' : 'border-slate-700/70 hover:border-blue-500 cursor-pointer'} rounded-xl p-3 flex flex-col justify-between transition group">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[10px] font-mono text-blue-400">${item.sku}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.item_type === 'product' ? 'สินค้า' : 'อะไหล่'}</span>
-              </div>
-              <h3 class="text-xs font-semibold text-white group-hover:text-blue-400 transition line-clamp-2">${item.item_name}</h3>
-              <p class="text-[11px] text-slate-400 mt-1">คงเหลือ: <span class="${outOfStock ? 'text-rose-400 font-bold' : 'text-slate-200'}">${item.stock_qty}</span> ชิ้น</p>
-            </div>
-            <div class="mt-2.5 flex items-center justify-between">
-              <span class="text-sm font-bold text-emerald-400">${formatBaht(item.selling_price)}</span>
-              <span class="p-1 bg-blue-600 group-hover:bg-blue-500 text-white rounded-md transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-              </span>
-            </div>
+  posLotsTbody.innerHTML = items.map((item) => {
+    const lotId = Number(item.lot_id);
+    const stockQty = Number(item.stock_qty || 0);
+    const outOfStock = stockQty <= 0;
+    const spec = [item.brand, item.model_spec].filter(Boolean).join(' · ');
+    return `
+      <tr data-lot-id="${lotId}" class="lot-row transition ${outOfStock ? 'opacity-55 bg-slate-950/40' : 'hover:bg-slate-900/80 cursor-pointer'}">
+        <td data-label="ล็อต / บาร์โค้ด" class="px-3 py-2.5 align-middle">
+          <div>
+            <div class="font-mono font-semibold text-blue-300">LOT-${lotId}</div>
+            <div class="font-mono text-[11px] text-slate-400">${escapeHtml(item.sku)}</div>
           </div>
-        `;
-      }).join('');
-    }
+        </td>
+        <td data-label="สินค้า" class="px-3 py-2.5 align-middle">
+          <div>
+            <div class="flex flex-wrap items-center justify-end md:justify-start gap-1.5">
+              <span class="font-semibold text-white">${escapeHtml(item.item_name)}</span>
+              <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">${item.item_type === 'product' ? 'สินค้า' : 'อะไหล่'}</span>
+            </div>
+            ${spec ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(spec)}</div>` : ''}
+          </div>
+        </td>
+        <td data-label="วันหมดอายุ" data-mobile-collapsible="true" class="px-3 py-2.5 align-middle whitespace-nowrap">
+          <div>
+            <div>${getExpiryBadge(item.expiration_date)}</div>
+            ${item.received_date ? `<div class="text-[10px] text-slate-500 mt-0.5">รับเข้า ${escapeHtml(item.received_date)}</div>` : ''}
+          </div>
+        </td>
+        <td data-label="คงเหลือ" class="px-3 py-2.5 align-middle text-right font-semibold ${outOfStock ? 'text-rose-400' : 'text-slate-100'} whitespace-nowrap">
+          <span>${outOfStock ? 'หมดสต็อก' : `${stockQty.toLocaleString('th-TH')} ชิ้น`}</span>
+        </td>
+        <td data-label="ราคาขาย" class="px-3 py-2.5 align-middle text-right font-bold text-emerald-400 whitespace-nowrap">
+          <span>${formatBaht(item.selling_price)}</span>
+        </td>
+        <td data-label="จัดการ" class="px-3 py-2.5 align-middle text-right">
+          <div class="responsive-card-actions">
+            <button type="button" data-expand-lot="${lotId}" class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+            <button type="button" data-add-lot="${lotId}" ${outOfStock ? 'disabled' : ''}
+              class="inline-flex w-full md:w-auto items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${outOfStock ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-500 cursor-pointer'}">
+              + เพิ่ม
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
     function renderPagination({ page, totalPages, totalItems }) {
       if (!totalItems) {
@@ -483,7 +594,7 @@
           ก่อนหน้า
         </button>
         ${pages.map((p) => p === '...'
-          ? `<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>`
+          ? '<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>'
           : `<button type="button" data-page="${p}" aria-current="${p === page ? 'page' : 'false'}" class="page-btn ${p === page ? 'bg-blue-600' : ''}">${p}</button>`
         ).join('')}
         <button type="button" data-page="${page + 1}" ${nextDisabled ? 'disabled' : ''} class="page-btn px-2.5 py-1 rounded-lg border ${nextDisabled ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-700 cursor-pointer'} transition">
@@ -492,45 +603,177 @@
       `;
     }
 
+    function addLotToCart(lot) {
+      const lotId = Number(lot.lot_id);
+      const stockQty = Number(lot.stock_qty || 0);
+      if (stockQty <= 0) {
+        window.showAppToast(`ล็อต LOT-${lotId} สินค้าหมดสต็อก`, 'warning');
+        return false;
+      }
+
+      const existing = cartItems.find((c) => c.kind === 'product' && Number(c.lot_id) === lotId);
+      if (existing) {
+        if (existing.qty >= stockQty) {
+          window.showAppToast(`ล็อต LOT-${lotId} คงเหลือสูงสุด ${stockQty} ชิ้น`, 'warning');
+          return false;
+        }
+        existing.qty += 1;
+      } else {
+        cartItems.push({
+          kind: 'product',
+          lot_id: lotId,
+          item_id: Number(lot.item_id),
+          sku: lot.sku,
+          name: lot.item_name,
+          price: Number(lot.selling_price),
+          qty: 1,
+          maxStock: stockQty,
+          expiration_date: lot.expiration_date || null,
+        });
+      }
+      renderCart();
+      return true;
+    }
+
+    function setScanStatus(message, isError = false) {
+      scanStatusEl.textContent = message;
+      scanStatusEl.className = `text-xs ${isError ? 'text-rose-400' : 'text-slate-400'}`;
+    }
+
+    async function handleBarcodeScan(rawCode) {
+      const code = String(rawCode ?? posBarcodeInput.value).trim();
+      if (!code || scanBusy) return;
+
+      scanBusy = true;
+      posBarcodeScanBtn.disabled = true;
+      setScanStatus(`กำลังค้นหา ${code}...`);
+      try {
+        const res = await fetch(`/api/pos/scan?code=${encodeURIComponent(code)}`);
+        if (res.status === 401) return (window.location.href = '/login.html');
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setScanStatus(data.message || 'ไม่พบสินค้าจากบาร์โค้ดนี้', true);
+          window.showAppToast(data.message || 'ไม่พบสินค้าจากบาร์โค้ดนี้', 'error');
+          posBarcodeInput.select();
+          return;
+        }
+
+        const candidateLots = Array.isArray(data.lots) ? data.lots : [];
+        // เลือกล็อตแรก (FEFO) ที่ยังมีโควตาเหลือเมื่อเทียบกับจำนวนในตะกร้า
+        const targetLot = candidateLots.find((lot) => {
+          const inCart = cartItems.find((c) => c.kind === 'product' && Number(c.lot_id) === Number(lot.lot_id));
+          return !inCart || inCart.qty < Number(lot.stock_qty);
+        });
+
+        if (!targetLot) {
+          const first = candidateLots[0];
+          const warnMsg = first ? `สินค้า "${first.item_name}" ในตะกร้าครบตามจำนวนคงเหลือแล้ว` : 'ไม่พบล็อตที่มีสต็อกพร้อมขาย';
+          setScanStatus(warnMsg, true);
+          window.showAppToast(warnMsg, 'warning');
+          posBarcodeInput.select();
+          return;
+        }
+
+        if (addLotToCart(targetLot)) {
+          setScanStatus(`เพิ่ม LOT-${targetLot.lot_id} · ${targetLot.item_name} แล้ว`);
+          window.showAppToast(`เพิ่ม LOT-${targetLot.lot_id} · ${targetLot.item_name} ลงตะกร้าแล้ว`, 'success');
+          posBarcodeInput.value = '';
+        }
+      } catch (error) {
+        setScanStatus('เชื่อมต่อระบบสแกนบาร์โค้ดไม่สำเร็จ', true);
+        window.showAppToast('เชื่อมต่อระบบสแกนบาร์โค้ดไม่สำเร็จ', 'error');
+      } finally {
+        scanBusy = false;
+        posBarcodeScanBtn.disabled = false;
+        posBarcodeInput.focus();
+      }
+    }
+
+    const barcodeScanner = window.BarcodeScanner.create({
+      container: '#camera-box',
+      formats: ['Code128', 'EAN13', 'EAN8', 'Code39', 'UPCA', 'UPCE'],
+      hint: 'วางบาร์โค้ดในกรอบ ให้เส้นแดงพาดผ่านบาร์โค้ด ในที่สว่าง และรอให้ภาพชัดสักครู่',
+      onScan: (code) => handleBarcodeScan(code),
+      onError: (message) => {
+        setScanStatus(message, true);
+        window.showAppToast(message, 'error');
+      },
+      onStateChange: (isRunning) => {
+        cameraScanBtnLabel.textContent = isRunning ? 'ปิดกล้อง' : 'เปิดกล้องสแกน';
+        cameraScanBtn.classList.toggle('bg-rose-950/70', isRunning);
+        cameraScanBtn.classList.toggle('border-rose-400/50', isRunning);
+        cameraScanBtn.classList.toggle('text-rose-200', isRunning);
+        cameraScanBtn.classList.toggle('bg-indigo-950/60', !isRunning);
+        cameraScanBtn.classList.toggle('border-indigo-400/40', !isRunning);
+        cameraScanBtn.classList.toggle('text-indigo-200', !isRunning);
+      },
+    });
+
+    cameraScanBtn.addEventListener('click', () => barcodeScanner.toggle());
+
+    photoScanBtn.addEventListener('click', () => {
+      photoScanInput.click();
+    });
+
+    photoScanInput.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      setScanStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+      try {
+        const code = await barcodeScanner.scanFile(file);
+        if (!code) {
+          setScanStatus('อ่านบาร์โค้ดจากรูปไม่ได้', true);
+          window.showAppToast('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ชัดและเต็มบาร์โค้ด หรือพิมพ์รหัส', 'error');
+        }
+      } finally {
+        posBarcodeInput.focus();
+      }
+    });
+
+    window.addEventListener('pagehide', () => barcodeScanner.stop());
+
+    posBarcodeForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      handleBarcodeScan(posBarcodeInput.value);
+    });
+
     posPagination.addEventListener('click', (e) => {
       const btn = e.target.closest('.page-btn:not([disabled])');
       if (!btn) return;
       loadPosItems(Number(btn.dataset.page));
     });
 
-    posProductsGrid.addEventListener('click', (e) => {
-      const card = e.target.closest('.product-card');
-      if (!card) return;
-      const itemId = Number(card.dataset.itemId);
-      const item = allItems.find((i) => Number(i.item_id) === itemId);
-      if (!item || Number(item.stock_qty) <= 0) {
-        window.showAppToast('สินค้าหมดสต็อก', 'warning');
-        return;
-      }
+    // ใน event listener ของ posLotsTbody ให้เพิ่มการจัดการปุ่มขยายก่อนตรวจสอบ data-add-lot
+posLotsTbody.addEventListener('click', (e) => {
+  const expandBtn = e.target.closest('[data-expand-lot]');
+  if (expandBtn) {
+    const row = expandBtn.closest('tr');
+    if (!row) return;
+    const expanded = row.classList.toggle('is-expanded');
+    expandBtn.setAttribute('aria-expanded', String(expanded));
+    expandBtn.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+    return;
+  }
 
-      const existing = cartItems.find((c) => c.kind === 'product' && c.item_id === itemId);
-      if (existing) {
-        if (existing.qty >= Number(item.stock_qty)) {
-          window.showAppToast(`สินค้าคงเหลือสูงสุด ${item.stock_qty} ชิ้น`, 'warning');
-          return;
-        }
-        existing.qty += 1;
-      } else {
-        cartItems.push({
-          kind: 'product',
-          item_id: itemId,
-          sku: item.sku,
-          name: item.item_name,
-          price: Number(item.selling_price),
-          qty: 1,
-          maxStock: Number(item.stock_qty),
-        });
-      }
-      renderCart();
-    });
+  const btn = e.target.closest('[data-add-lot]');
+  const row = e.target.closest('tr[data-lot-id]');
+  const lotId = Number(btn?.dataset.addLot || row?.dataset.lotId);
+  if (!lotId) return;
+  const lot = allItems.find((i) => Number(i.lot_id) === lotId);
+  if (lot) addLotToCart(lot);
+});
 
     async function pullRepairBill(repairNoInput) {
-      const repairNo = (repairNoInput || posSearchInput.value).trim();
+      let repairNo = (repairNoInput || posSearchInput.value).trim();
+      if (!repairNo && typeof window.showAppPrompt === 'function') {
+        const input = await window.showAppPrompt('กรอกเลขที่ใบงานซ่อม (เช่น REP-202611-0002)', {
+          title: 'ดึงบิลซ่อม',
+          confirmLabel: 'ดึงบิล',
+        });
+        if (!input) return;
+        repairNo = input.trim();
+      }
       if (!repairNo) {
         window.showAppToast('กรุณากรอกเลขที่ใบงานซ่อม (เช่น REP-202611-0002)', 'warning');
         return;
@@ -582,7 +825,7 @@
               <circle cx="18" cy="21" r="1" />
             </svg>
             <p>ยังไม่มีสินค้าในตะกร้า</p>
-            <span>เลือกสินค้าทางซ้ายหรือดึงบิลซ่อม</span>
+            <span>สแกนบาร์โค้ด เลือกล็อตทางซ้าย หรือดึงบิลซ่อม</span>
           </div>
         `;
       } else {
@@ -590,10 +833,10 @@
           <div class="pos-cart-item">
             <div class="pos-cart-item-details">
               <div class="pos-cart-item-meta">
-                <span class="pos-cart-item-sku">${c.sku}</span>
+                <span class="pos-cart-item-sku">${c.kind === 'product' ? `LOT-${escapeHtml(c.lot_id)} · ${escapeHtml(c.sku)}` : escapeHtml(c.sku)}</span>
                 ${c.kind === 'repair' ? '<span class="pos-cart-repair-badge">บิลซ่อม</span>' : ''}
               </div>
-              <h4 class="pos-cart-item-name">${c.name}</h4>
+              <h4 class="pos-cart-item-name">${escapeHtml(c.name)}</h4>
               <p class="pos-cart-item-price">${formatBaht(c.price)} × ${c.qty}</p>
             </div>
             <div class="pos-cart-item-actions">
@@ -637,6 +880,8 @@
           cartItems.splice(idx, 1);
         } else if (nextQty <= item.maxStock) {
           item.qty = nextQty;
+        } else {
+          window.showAppToast(`ล็อต LOT-${item.lot_id} คงเหลือสูงสุด ${item.maxStock} ชิ้น`, 'warning');
         }
         renderCart();
         return;
@@ -650,7 +895,10 @@
     });
 
     discountInput.addEventListener('input', renderCart);
-    posSearchInput.addEventListener('input', () => loadPosItems(1));
+    posSearchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadPosItems(1), 200);
+    });
 
     document.getElementById('clear-cart-btn').addEventListener('click', () => {
       cartItems = [];
@@ -665,10 +913,10 @@
       if (!data.success) return;
 
       const options = [
-        `<div class="customer-option px-3 py-2 hover:bg-slate-800 rounded-lg cursor-pointer text-white font-medium" data-id="" data-name="ลูกค้าทั่วไป (Walk-in)">ลูกค้าทั่วไป (Walk-in)</div>`,
+        '<div class="customer-option px-3 py-2 hover:bg-slate-800 rounded-lg cursor-pointer text-white font-medium" data-id="" data-name="ลูกค้าทั่วไป (Walk-in)">ลูกค้าทั่วไป (Walk-in)</div>',
         ...data.customers.map((c) => `
-          <div class="customer-option px-3 py-2 hover:bg-slate-800 rounded-lg cursor-pointer text-slate-200" data-id="${c.customer_id}" data-name="${c.full_name} (${c.phone})">
-            ${c.full_name} (${c.phone}) <span class="text-xs text-blue-400 font-mono">${c.customer_code}</span>
+          <div class="customer-option px-3 py-2 hover:bg-slate-800 rounded-lg cursor-pointer text-slate-200" data-id="${c.customer_id}" data-name="${escapeHtml(c.full_name)} (${escapeHtml(c.phone)})">
+            ${escapeHtml(c.full_name)} (${escapeHtml(c.phone)}) <span class="text-xs text-blue-400 font-mono">${escapeHtml(c.customer_code)}</span>
           </div>
         `),
       ];
@@ -709,6 +957,7 @@
       const payload = {
         customer_id: selectedCustomerId,
         items: cartItems.filter((c) => c.kind === 'product').map((c) => ({
+          lot_id: c.lot_id,
           item_id: c.item_id,
           qty: c.qty,
           unit_price: c.price,
@@ -734,6 +983,7 @@
       discountInput.value = '0';
       renderCart();
       loadPosItems(currentPage);
+      posBarcodeInput.focus();
     });
 
     // รองรับการส่ง ?repair_no= จากหน้างานซ่อม

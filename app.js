@@ -45,14 +45,22 @@ module.exports = ({ service, pool, sessionMiddleware }) => {
     app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'ไม่พบ API ที่ร้องขอ' }));
   }
 
-  for (const page of ['index', 'settings', 'finance']) {
-    app.get(`/public/${page}.html`, requireAuth, (req, res, next) => {
-      if (req.session.user.role !== 'admin') {
-        return res.redirect('/public/repair.html');
-      }
-      next();
-    });
+  function redirectNonAdminFromIndex(req, res, next) {
+  if (!req.session || !req.session.user) {
+    return res.redirect('/login.html');
   }
+  if (req.session.user.role !== 'admin') {
+    return res.redirect('/public/products.html');
+  }
+  return next();
+}
+
+// ดักกรณีเข้า /public หรือ /public/ ตรง ๆ (ซึ่ง express.static จะเสิร์ฟ index.html)
+app.get(['/public', '/public/'], redirectNonAdminFromIndex);
+
+for (const page of ['index', 'settings', 'finance', 'stock-movements', 'writes-off']) {
+  app.get(`/public/${page}.html`, redirectNonAdminFromIndex);
+}
 
   app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'favicon.ico')));
   app.get('/bg2.png', (req, res) => res.sendFile(path.join(__dirname, 'public', 'bg2.png')));
@@ -65,6 +73,7 @@ module.exports = ({ service, pool, sessionMiddleware }) => {
   }, express.static(path.join(__dirname, 'public')));
 
   app.use('/asset', express.static(path.join(__dirname, 'asset')));
+  app.use('/vendor/zxing-wasm', express.static(path.join(__dirname, 'node_modules', 'zxing-wasm', 'dist')));
 
   app.get('/login.html', (req, res) => {
     if (req.session && req.session.user) {

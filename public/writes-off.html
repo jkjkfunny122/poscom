@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <title>ตัดสต็อก / การตัดจ่าย</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <script src="/asset/js/navigation.js"></script>
+
+  <main class="pos-page stock-movements-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="pos-page-kicker">ตัดสต็อก / writes-off</p>
+        <h1>ตัดสต็อก / การตัดจ่าย</h1>
+        <p>ตรวจสอบ บันทึก และสรุปรายการตัดสต็อกสินค้าหรืออะไหล่</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+        <div class="pos-page-badge"><span></span>รายการตัดสต็อก</div>
+        <!-- <button id="open-write-off-form" type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-500/50 bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          บันทึกตัดสต็อก
+        </button> -->
+        <a href="/public/stock-movements.html" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7 7-7m-7 7h18" />
+          </svg>
+          จัดการ LOT
+        </a>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="สรุปการตัดสต็อก">
+      <!-- 1. จำนวนรายการตัดสต็อก -->
+      <div class="dashboard-panel dashboard-kpi-card">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">จำนวนรายการตัดสต็อก</span>
+          <span class="dashboard-kpi-icon text-blue-300" aria-hidden="true">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 6h16v2H4zM4 10h16v10H4z" />
+            </svg>
+          </span>
+        </div>
+        <span id="writes-off-count" class="dashboard-kpi-value">0 รายการ</span>
+      </div>
+
+      <!-- 2. มูลค่าตัดสต็อกรวม -->
+      <div class="dashboard-panel dashboard-kpi-card">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">มูลค่าตัดสต็อกรวม</span>
+          <span class="dashboard-kpi-icon text-rose-300" aria-hidden="true">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4l3 3m6-10h-4a2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2H0" />
+            </svg>
+          </span>
+        </div>
+        <span id="writes-off-total" class="dashboard-kpi-value text-rose-300">฿ 0</span>
+      </div>
+
+      <!-- 3. มูลค่าเฉลี่ยต่อรายการ -->
+      <div class="dashboard-panel dashboard-kpi-card col-span-2 sm:col-span-1">
+        <div class="dashboard-kpi-heading">
+          <span class="dashboard-kpi-label">มูลค่าเฉลี่ยต่อรายการ</span>
+          <span class="dashboard-kpi-icon text-amber-300" aria-hidden="true">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 10h4v10H3V10zm6 4h4v6H9v-6zm6 2h4v4h-4v-4z" />
+            </svg>
+          </span>
+        </div>
+        <span id="writes-off-avg" class="dashboard-kpi-value text-amber-300">฿ 0</span>
+      </div>
+    </section>
+
+    <!-- ฟอร์มบันทึกรายการตัดสต็อกใหม่ -->
+    <section id="write-off-form-panel" class="dashboard-panel mt-4 hidden flex-col gap-4">
+      <div class="pos-section-heading flex-wrap">
+        <div>
+          <h2>บันทึกรายการตัดสต็อกใหม่</h2>
+          <p>หักจำนวนจากล็อตสินค้าที่ใช้งานอยู่และคำนวณต้นทุนตามราคาทุนของล็อต</p>
+        </div>
+        <button id="close-write-off-form" type="button" class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-300 transition hover:bg-slate-700">
+          ปิดฟอร์ม
+        </button>
+      </div>
+
+      <form id="write-off-form" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <label class="block min-w-0 text-xs font-medium text-slate-300 xl:col-span-2">
+          <span class="mb-1.5 block">ล็อตสินค้า / อะไหล่ (LOT)</span>
+          <select id="wo-lot-id" name="lot_id" required class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 focus:border-blue-500 focus:outline-none">
+            <option value="">กำลังโหลดล็อต...</option>
+          </select>
+        </label>
+
+        <label class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">ประเภทการตัด</span>
+          <select id="wo-movement-type" name="movement_type" required class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 focus:border-blue-500 focus:outline-none">
+            <option value="adjust">ปรับยอดสต็อก</option>
+            <option value="out_repair">เบิกใช้งานซ่อม</option>
+            <option value="out_sale">ขายสินค้า</option>
+          </select>
+        </label>
+
+        <label class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">จำนวนที่ตัด (ชิ้น)</span>
+          <input id="wo-qty" name="qty" type="number" min="1" step="1" required placeholder="1" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 focus:border-blue-500 focus:outline-none">
+        </label>
+
+        <label class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">เลขที่เอกสารอ้างอิง</span>
+          <input id="wo-reference-no" name="reference_no" type="text" maxlength="30" placeholder="เช่น WO-202612-01" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 focus:border-blue-500 focus:outline-none">
+        </label>
+
+        <label class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">สาเหตุ / หมายเหตุ</span>
+          <input id="wo-note" name="note" type="text" maxlength="255" placeholder="เช่น ชำรุด, สูญหาย, หมดอายุ" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 focus:border-blue-500 focus:outline-none">
+        </label>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/50 pt-3 sm:col-span-2 xl:col-span-6">
+          <div id="wo-cost-preview" class="text-xs text-slate-400">
+            ต้นทุนต่อหน่วย (LOT): <span class="font-semibold text-slate-200">฿ 0</span> · มูลค่าตัดสต็อก: <span class="font-semibold text-rose-300">฿ 0</span>
+          </div>
+          <button id="submit-write-off" type="submit" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50">
+            ยืนยันการตัดสต็อก
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="dashboard-panel mt-4 flex flex-col gap-4">
+      <div class="pos-section-heading flex-wrap">
+        <div>
+          <h2>ค้นหารายการตัดสต็อก</h2>
+          <p>กรองรายการตามชื่อสินค้า SKU เลขที่เอกสาร สาเหตุการตัดสต็อก และช่วงวันที่</p>
+        </div>
+        <span class="pos-section-tag">ตัวกรองการตัดสต็อก</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <label class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">ค้นหา</span>
+          <div class="pos-search-field">
+            <svg class="pos-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="movement-search" type="search" aria-label="ค้นหารายการตัดสต็อก" placeholder="ชื่อสินค้า, SKU, เลขที่ใบตัดสต็อก, ผู้ทำรายการ">
+          </div>
+        </label>
+
+        <div class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">ตั้งแต่วันที่</span>
+          <div class="stock-date-picker" data-date-picker="start">
+            <input id="movement-date-from" class="stock-date-native" type="date" aria-hidden="true" tabindex="-1">
+            <button type="button" class="stock-date-trigger" aria-label="เลือกวันที่เริ่มต้น" aria-haspopup="dialog" aria-expanded="false" aria-controls="movement-date-from-calendar">
+              <svg class="stock-date-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3v3m8-3v3M4.5 9.5h15M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" />
+              </svg>
+              <span class="stock-date-trigger-label" data-date-display>เลือกวันที่</span>
+              <svg class="stock-date-trigger-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="movement-date-from-calendar" class="stock-date-popover" data-date-popover role="dialog" aria-label="เลือกวันที่เริ่มต้น" hidden>
+              <div class="stock-date-calendar-header">
+                <button type="button" class="stock-date-month-button" data-month-shift="-1" aria-label="เดือนก่อนหน้า">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-label" data-toggle-years aria-label="เลือกปี" aria-expanded="false">
+                  <span data-month-label></span>
+                  <svg class="stock-date-year-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-button" data-month-shift="1" aria-label="เดือนถัดไป">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div class="stock-date-weekdays" aria-hidden="true">
+                <span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span>
+              </div>
+              <div class="stock-date-days" data-date-days role="group" aria-label="เลือกวัน"></div>
+              <div class="stock-date-years" data-date-years role="group" aria-label="เลือกปี" hidden></div>
+              <div class="stock-date-calendar-footer">
+                <span data-selected-date-label>เลือกวันที่</span>
+                <button type="button" data-select-today>วันนี้</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="block min-w-0 text-xs font-medium text-slate-300">
+          <span class="mb-1.5 block">ถึงวันที่</span>
+          <div class="stock-date-picker" data-date-picker="end">
+            <input id="movement-date-to" class="stock-date-native" type="date" aria-hidden="true" tabindex="-1">
+            <button type="button" class="stock-date-trigger" aria-label="เลือกวันที่สิ้นสุด" aria-haspopup="dialog" aria-expanded="false" aria-controls="movement-date-to-calendar">
+              <svg class="stock-date-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3v3m8-3v3M4.5 9.5h15M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" />
+              </svg>
+              <span class="stock-date-trigger-label" data-date-display>เลือกวันที่</span>
+              <svg class="stock-date-trigger-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="movement-date-to-calendar" class="stock-date-popover" data-date-popover role="dialog" aria-label="เลือกวันที่สิ้นสุด" hidden>
+              <div class="stock-date-calendar-header">
+                <button type="button" class="stock-date-month-button" data-month-shift="-1" aria-label="เดือนก่อนหน้า">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-label" data-toggle-years aria-label="เลือกปี" aria-expanded="false">
+                  <span data-month-label></span>
+                  <svg class="stock-date-year-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button type="button" class="stock-date-month-button" data-month-shift="1" aria-label="เดือนถัดไป">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div class="stock-date-weekdays" aria-hidden="true">
+                <span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span>
+              </div>
+              <div class="stock-date-days" data-date-days role="group" aria-label="เลือกวัน"></div>
+              <div class="stock-date-years" data-date-years role="group" aria-label="เลือกปี" hidden></div>
+              <div class="stock-date-calendar-footer">
+                <span data-selected-date-label>เลือกวันที่</span>
+                <button type="button" data-select-today>วันนี้</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end border-t border-slate-700/50 pt-3">
+        <button id="clear-filters" type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h5M5.6 15a7 7 0 101.4-7.4L4 9" />
+          </svg>
+          ล้างตัวกรอง
+        </button>
+      </div>
+    </section>
+
+    <section class="pos-panel mt-5 min-h-0 gap-4">
+      <div class="pos-section-heading flex-wrap border-b border-slate-700/60 pb-3">
+        <div>
+          <h2>ประวัติการตัดสต็อก</h2>
+          <p>เรียงจากรายการล่าสุด · แสดง 10 รายการต่อหน้า</p>
+        </div>
+        <span class="pos-section-tag">บันทึกตัดสต็อก</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
+        <table class="responsive-card-table w-full min-w-[980px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <th class="whitespace-nowrap px-4 py-3.5">วันและเวลา</th>
+              <th class="whitespace-nowrap px-4 py-3.5">สินค้า / อะไหล่</th>
+              <th class="whitespace-nowrap px-4 py-3.5">ประเภทการตัด</th>
+              <th class="whitespace-nowrap px-4 py-3.5 text-right">จำนวนตัดออก</th>
+              <th class="whitespace-nowrap px-4 py-3.5 text-right">มูลค่า (LOT)</th>
+              <th class="whitespace-nowrap px-4 py-3.5">เอกสารอ้างอิง</th>
+              <th class="whitespace-nowrap px-4 py-3.5">สาเหตุ / หมายเหตุ</th>
+              <th class="whitespace-nowrap px-4 py-3.5">ผู้ทำรายการ</th>
+              <th class="whitespace-nowrap px-4 py-3.5 text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="movement-tbody" class="divide-y divide-slate-800/80 text-sm">
+            <tr><td colspan="9" class="px-4 py-10 text-center text-sm text-slate-400">กำลังโหลดรายการตัดสต็อก...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pos-products-footer flex-wrap">
+        <span id="movement-page-info">แสดง 0 รายการ</span>
+        <div id="movement-pagination-controls" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal ยืนยันการคืนสต็อก / แจ้งผลลัพธ์ -->
+  <div id="action-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="action-modal-title">
+    <div id="action-modal-card" class="w-full max-w-md rounded-2xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p id="action-modal-kicker" class="text-[11px] font-semibold uppercase tracking-wider text-blue-300">การจัดการสต็อก</p>
+          <h2 id="action-modal-title" class="mt-1 text-lg font-bold text-slate-100">ยืนยันการทำรายการ</h2>
+        </div>
+        <button id="action-modal-close" type="button" aria-label="ปิดหน้าต่าง" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="action-modal-body" class="mt-3 text-sm leading-relaxed text-slate-300"></div>
+
+      <div id="action-modal-footer" class="mt-5 flex items-center justify-end gap-2 border-t border-slate-800 pt-4">
+        <button id="action-modal-cancel" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-semibold text-slate-200 transition hover:bg-slate-700">
+          ปิด
+        </button>
+        <button id="action-modal-confirm" type="button" class="hidden inline-flex min-h-10 items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50">
+          ยืนยันคืนสต็อก
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/asset/js/stock-date-picker.js"></script>
+  <script src="/asset/js/pagination.js"></script>
+  <script>
+    const tbody = document.getElementById('movement-tbody');
+    const formPanel = document.getElementById('write-off-form-panel');
+    const writeOffForm = document.getElementById('write-off-form');
+    const lotSelect = document.getElementById('wo-lot-id');
+    const qtyInput = document.getElementById('wo-qty');
+    const costPreviewEl = document.getElementById('wo-cost-preview');
+
+    const modalEl = document.getElementById('action-modal');
+    const modalKickerEl = document.getElementById('action-modal-kicker');
+    const modalTitleEl = document.getElementById('action-modal-title');
+    const modalBodyEl = document.getElementById('action-modal-body');
+    const modalCloseBtn = document.getElementById('action-modal-close');
+    const modalCancelBtn = document.getElementById('action-modal-cancel');
+    const modalConfirmBtn = document.getElementById('action-modal-confirm');
+
+    let currentPage = 1;
+    let totalPages = 1;
+    let totalItems = 0;
+    let pageSize = 10;
+    let searchTimer;
+    let availableLots = [];
+    let pendingReturnAction = null;
+
+    const movementLabels = {
+      out_repair: 'เบิกใช้งานซ่อม',
+      adjust: 'ปรับยอดสต็อก',
+      out_sale: 'ขายสินค้า',
+      in_purchase: 'รับเข้า',
+      in_return: 'รับคืน',
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[char]);
+    }
+
+    function openModal({ kicker = 'การจัดการสต็อก', title, bodyHtml, confirmText = null, confirmVariant = 'emerald', onConfirm = null }) {
+      pendingReturnAction = onConfirm;
+      modalKickerEl.textContent = kicker;
+      modalTitleEl.textContent = title;
+      modalBodyEl.innerHTML = bodyHtml;
+
+      if (confirmText && typeof onConfirm === 'function') {
+        modalConfirmBtn.textContent = confirmText;
+        modalConfirmBtn.disabled = false;
+        modalConfirmBtn.classList.remove('hidden', 'bg-emerald-600', 'hover:bg-emerald-500', 'bg-blue-600', 'hover:bg-blue-500');
+        modalConfirmBtn.classList.add(
+          ...(confirmVariant === 'blue'
+            ? ['bg-blue-600', 'hover:bg-blue-500']
+            : ['bg-emerald-600', 'hover:bg-emerald-500'])
+        );
+        modalCancelBtn.textContent = 'ยกเลิก';
+      } else {
+        modalConfirmBtn.classList.add('hidden');
+        modalCancelBtn.textContent = 'ตกลง';
+      }
+
+      modalEl.classList.remove('hidden');
+      modalEl.classList.add('flex');
+      (confirmText ? modalConfirmBtn : modalCancelBtn).focus();
+    }
+
+    function closeModal() {
+      pendingReturnAction = null;
+      modalConfirmBtn.disabled = false;
+      modalEl.classList.add('hidden');
+      modalEl.classList.remove('flex');
+    }
+
+    function showResultModal(message, isError = false) {
+      openModal({
+        kicker: isError ? 'เกิดข้อผิดพลาด' : 'ดำเนินการสำเร็จ',
+        title: isError ? 'ไม่สามารถทำรายการได้' : 'อัปเดตข้อมูลเรียบร้อยแล้ว',
+        bodyHtml: `<p class="${isError ? 'text-rose-300' : 'text-emerald-300'} font-medium">${escapeHtml(message)}</p>`,
+      });
+    }
+
+    modalCloseBtn.addEventListener('click', closeModal);
+    modalCancelBtn.addEventListener('click', closeModal);
+    modalEl.addEventListener('click', (event) => {
+      if (event.target === modalEl) closeModal();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !modalEl.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    modalConfirmBtn.addEventListener('click', async () => {
+      if (typeof pendingReturnAction !== 'function') return;
+      modalConfirmBtn.disabled = true;
+      await pendingReturnAction();
+    });
+
+    function formatDateTime(value) {
+      const date = new Date(String(value || '').replace(' ', 'T'));
+      return Number.isNaN(date.getTime())
+        ? escapeHtml(value)
+        : escapeHtml(date.toLocaleString('th-TH'));
+    }
+
+    function formatCurrency(amount) {
+      const numeric = Number(amount || 0);
+      return `฿ ${numeric.toLocaleString('th-TH', {
+        minimumFractionDigits: Number.isInteger(numeric) ? 0 : 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+
+    function getMovementCost(movement) {
+      if (movement.total_cost !== undefined && movement.total_cost !== null && movement.total_cost !== '') {
+        return Math.abs(Number(movement.total_cost) || 0);
+      }
+      if (!movement.lot_id) return 0;
+      const unitCost = Number(movement.unit_cost ?? movement.cost_price ?? 0);
+      const absQty = Math.abs(Number(movement.qty_change ?? 0));
+      return Math.abs(unitCost * absQty);
+    }
+
+    function updateSummaryCards(summary) {
+      const countEl = document.getElementById('writes-off-count');
+      const totalEl = document.getElementById('writes-off-total');
+      const avgEl = document.getElementById('writes-off-avg');
+
+      const count = Number(summary.write_off_count ?? 0);
+      const totalCost = Number(summary.write_off_total ?? 0);
+      const avgCost = summary.write_off_avg !== undefined
+        ? Number(summary.write_off_avg || 0)
+        : (count > 0 ? totalCost / count : 0);
+
+      countEl.textContent = `${count.toLocaleString('th-TH')} รายการ`;
+      totalEl.textContent = formatCurrency(totalCost);
+      avgEl.textContent = formatCurrency(avgCost);
+    }
+
+    function updateCostPreview() {
+      const selectedLot = availableLots.find((lot) => String(lot.lot_id) === String(lotSelect.value));
+      const unitCost = selectedLot ? Number(selectedLot.cost_price || 0) : 0;
+      const qty = Math.max(0, Number.parseInt(qtyInput.value, 10) || 0);
+      const total = unitCost * qty;
+      costPreviewEl.innerHTML = `ต้นทุนต่อหน่วย (LOT): <span class="font-semibold text-slate-200">${escapeHtml(formatCurrency(unitCost))}</span> · มูลค่าตัดสต็อก: <span class="font-semibold text-rose-300">${escapeHtml(formatCurrency(total))}</span>`;
+    }
+
+    async function loadLotsForForm() {
+      lotSelect.innerHTML = '<option value="">กำลังโหลดล็อต...</option>';
+      try {
+        const response = await fetch('/api/inventory/lots?status=active');
+        if (response.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await response.json();
+        const lots = Array.isArray(data.lots)
+          ? data.lots
+          : Array.isArray(data.data)
+            ? data.data
+            : [];
+        availableLots = lots.filter((lot) => lot.status !== 'cancelled' && Number(lot.quantity || 0) > 0);
+
+        if (!availableLots.length) {
+          lotSelect.innerHTML = '<option value="">ไม่พบล็อตที่มีสต็อกคงเหลือ</option>';
+          updateCostPreview();
+          return;
+        }
+
+        lotSelect.innerHTML = [
+          '<option value="">-- เลือกล็อตสินค้า --</option>',
+          ...availableLots.map((lot) => {
+            const label = `#${lot.lot_id} · ${lot.item_name || lot.barcode} (${lot.barcode}) — คงเหลือ ${Number(lot.quantity || 0).toLocaleString('th-TH')} ชิ้น (ทุน ${formatCurrency(lot.cost_price)})`;
+            return `<option value="${escapeHtml(lot.lot_id)}">${escapeHtml(label)}</option>`;
+          }),
+        ].join('');
+        updateCostPreview();
+      } catch (_err) {
+        lotSelect.innerHTML = '<option value="">ไม่สามารถโหลดรายการล็อตได้</option>';
+        updateCostPreview();
+      }
+    }
+
+    // แทนที่ renderMovements ใน writes-off.html
+function renderMovements(movements) {
+  if (!movements.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-400">ไม่พบรายการตัดสต็อก</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = movements.map((movement) => {
+    const quantity = Number(movement.qty_change || 0);
+    const quantityClass = quantity < 0
+      ? 'text-rose-400'
+      : quantity > 0
+        ? 'text-emerald-400'
+        : 'text-slate-300';
+    const movementClass = quantity < 0
+      ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+      : quantity > 0
+        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+        : 'border-slate-600/70 bg-slate-800/70 text-slate-300';
+    const itemName = movement.item_name || 'ไม่พบชื่อสินค้า';
+    const sku = movement.sku
+      ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(movement.sku)}</p>`
+      : '';
+    const lotInfo = movement.lot_id
+      ? `<span class="mt-1 inline-block rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[11px] text-slate-400">LOT #${escapeHtml(movement.lot_id)}${movement.lot_code ? ` (${escapeHtml(movement.lot_code)})` : ''}</span>`
+      : '<span class="mt-1 inline-block rounded bg-slate-800/60 px-1.5 py-0.5 text-[11px] text-slate-500">ไม่ระบุ LOT</span>';
+
+    const costValue = movement.lot_status === 'cancelled' ? 0 : getMovementCost(movement);
+    const canReturn = quantity < 0 && ['out_repair', 'adjust', 'out_sale'].includes(movement.movement_type);
+
+    return `
+      <tr class="transition-colors hover:bg-slate-800/40">
+        <td data-label="วันและเวลา" class="whitespace-nowrap px-4 py-4 text-xs text-slate-400"><span>${formatDateTime(movement.created_at)}</span></td>
+        <td data-label="สินค้า / อะไหล่" class="min-w-48 px-4 py-4 text-slate-200">
+          <div><p class="font-medium">${escapeHtml(itemName)}</p>${sku}${lotInfo}</div>
+        </td>
+        <td data-label="ประเภทการตัด" class="whitespace-nowrap px-4 py-4 text-xs">
+          <div>
+            <span class="inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${movementClass}">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</span>
+            ${movement.lot_status === 'cancelled' ? '<span class="block mt-1 text-rose-300">ล็อตยกเลิก (ไม่นับในสรุป)</span>' : ''}
+          </div>
+        </td>
+        <td data-label="จำนวนตัดออก" class="whitespace-nowrap px-4 py-4 text-right font-semibold ${quantityClass}"><span>${quantity > 0 ? '+' : ''}${quantity.toLocaleString('th-TH')} ชิ้น</span></td>
+        <td data-label="มูลค่า (LOT)" class="whitespace-nowrap px-4 py-4 text-right text-xs font-semibold text-slate-200"><span>${escapeHtml(formatCurrency(costValue))}</span></td>
+        <td data-label="เอกสารอ้างอิง" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.reference_no || '-')}</span></td>
+        <td data-label="สาเหตุ / หมายเหตุ" data-mobile-collapsible="true" class="min-w-48 px-4 py-4 text-xs text-slate-400"><span>${escapeHtml(movement.note || '-')}</span></td>
+        <td data-label="ผู้ทำรายการ" data-mobile-collapsible="true" class="whitespace-nowrap px-4 py-4 text-xs text-slate-300"><span>${escapeHtml(movement.staff_name || '-')}</span></td>
+        <td data-label="จัดการ" class="whitespace-nowrap px-4 py-4 text-right text-xs">
+          <div class="responsive-card-actions">
+            <button type="button" data-expand-writeoff class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+            ${canReturn
+              ? `<button type="button" data-return-id="${escapeHtml(movement.movement_id)}" data-item-name="${escapeHtml(itemName)}" data-qty="${escapeHtml(Math.abs(quantity))}" data-lot-id="${escapeHtml(movement.lot_id || '')}" class="return-stock-btn w-full md:w-auto rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-semibold text-emerald-300 transition hover:bg-emerald-500/20">คืนสต็อก</button>`
+              : '<span class="text-slate-600">-</span>'}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+    async function loadMovements() {
+      tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-400">กำลังโหลดรายการตัดสต็อก...</td></tr>';
+      const params = new URLSearchParams({ page: String(currentPage) });
+      const search = document.getElementById('movement-search').value.trim();
+      const dateFrom = document.getElementById('movement-date-from').value;
+      const dateTo = document.getElementById('movement-date-to').value;
+      if (search) params.set('search', search);
+      if (dateFrom) params.set('date_from', dateFrom);
+      if (dateTo) params.set('date_to', dateTo);
+
+      try {
+        const response = await fetch(`/api/inventory/writes-off?${params.toString()}`);
+        if (response.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || 'ไม่สามารถโหลดรายการตัดสต็อกได้');
+        }
+
+        const movements = Array.isArray(data.movements) ? data.movements : [];
+        const summary = data.summary || {};
+        const pagination = data.pagination || {};
+        currentPage = Number(pagination.page || 1);
+        totalPages = Number(pagination.total_pages || 1);
+        totalItems = Number(pagination.total_items ?? 0);
+        pageSize = Number(pagination.page_size || 10);
+
+        updateSummaryCards(summary);
+
+        const startItem = totalItems ? (currentPage - 1) * pageSize + 1 : 0;
+        const endItem = Math.min(currentPage * pageSize, totalItems);
+        document.getElementById('movement-page-info').textContent = totalItems
+          ? `แสดง ${startItem}-${endItem} จากทั้งหมด ${totalItems} รายการ (หน้า ${currentPage}/${totalPages})`
+          : 'แสดง 0 รายการ';
+
+        const paginationControls = document.getElementById('movement-pagination-controls');
+        if (!totalItems) {
+          paginationControls.innerHTML = '';
+        } else {
+          const pageButtons = window.getPaginationPages(currentPage, totalPages).map((page) => page === '...'
+            ? '<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>'
+            : `<button type="button" data-page="${page}" aria-current="${page === currentPage ? 'page' : 'false'}" class="page-btn ${page === currentPage ? 'bg-blue-600' : ''}">${page}</button>`
+          ).join('');
+          paginationControls.innerHTML = `
+            <button type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} class="page-btn">ก่อนหน้า</button>
+            ${pageButtons}
+            <button type="button" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} class="page-btn">ถัดไป</button>
+          `;
+        }
+
+        renderMovements(movements);
+      } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 px-4 text-center text-rose-400">${escapeHtml(error.message)}</td></tr>`;
+      }
+    }
+
+    function resetToFirstPage() {
+      currentPage = 1;
+      loadMovements();
+    }
+
+    // document.getElementById('open-write-off-form').addEventListener('click', () => {
+    //   formPanel.classList.remove('hidden');
+    //   formPanel.classList.add('flex');
+    //   loadLotsForForm();
+    // });
+
+    document.getElementById('close-write-off-form').addEventListener('click', () => {
+      formPanel.classList.add('hidden');
+      formPanel.classList.remove('flex');
+    });
+
+    lotSelect.addEventListener('change', updateCostPreview);
+    qtyInput.addEventListener('input', updateCostPreview);
+
+    writeOffForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const submitBtn = document.getElementById('submit-write-off');
+      const payload = {
+        lot_id: Number(lotSelect.value),
+        movement_type: document.getElementById('wo-movement-type').value,
+        qty: Number(qtyInput.value),
+        reference_no: document.getElementById('wo-reference-no').value.trim(),
+        note: document.getElementById('wo-note').value.trim(),
+      };
+
+      submitBtn.disabled = true;
+      try {
+        const response = await fetch('/api/inventory/writes-off', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (response.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || 'ไม่สามารถบันทึกรายการตัดสต็อกได้');
+        }
+
+        writeOffForm.reset();
+        updateCostPreview();
+        await loadLotsForForm();
+        currentPage = 1;
+        await loadMovements();
+        showResultModal(data.message || 'บันทึกรายการตัดสต็อกเรียบร้อยแล้ว', false);
+      } catch (error) {
+        showResultModal(error.message, true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    tbody.addEventListener('click', (event) => {
+      const expandWriteOffBtn = event.target.closest('[data-expand-writeoff]');
+if (expandWriteOffBtn) {
+  const row = expandWriteOffBtn.closest('tr');
+  if (!row) return;
+  const expanded = row.classList.toggle('is-expanded');
+  expandWriteOffBtn.setAttribute('aria-expanded', String(expanded));
+  expandWriteOffBtn.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+  return;
+}
+
+      const btn = event.target.closest('.return-stock-btn');
+      if (!btn) return;
+      const movementId = btn.dataset.returnId;
+      if (!movementId) return;
+
+      const itemName = btn.dataset.itemName || '-';
+      const qtyText = Number(btn.dataset.qty || 0).toLocaleString('th-TH');
+      const lotText = btn.dataset.lotId ? `LOT #${btn.dataset.lotId}` : 'ไม่ระบุ LOT';
+
+      openModal({
+        kicker: 'ยืนยันการคืนสต็อก',
+        title: `คืนสต็อกรายการ #${escapeHtml(movementId)}`,
+        bodyHtml: `
+          <p>ต้องการคืนยอดสต็อกกลับเข้าล็อตสำหรับรายการนี้ใช่หรือไม่?</p>
+          <div class="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs space-y-1">
+            <p><span class="text-slate-400">สินค้า / อะไหล่:</span> <span class="font-semibold text-slate-100">${escapeHtml(itemName)}</span></p>
+            <p><span class="text-slate-400">ล็อตปลายทาง:</span> <span class="font-mono text-slate-200">${escapeHtml(lotText)}</span></p>
+            <p><span class="text-slate-400">จำนวนที่จะคืน:</span> <span class="font-semibold text-emerald-300">+${escapeHtml(qtyText)} ชิ้น</span></p>
+          </div>
+        `,
+        confirmText: 'ยืนยันคืนสต็อก',
+        confirmVariant: 'emerald',
+        onConfirm: async () => {
+          try {
+            const response = await fetch(`/api/inventory/writes-off/${encodeURIComponent(movementId)}`, {
+              method: 'DELETE',
+            });
+            if (response.status === 401) {
+              window.location.href = '/login.html';
+              return;
+            }
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+              throw new Error(data.message || 'ไม่สามารถคืนสต็อกได้');
+            }
+
+            if (!formPanel.classList.contains('hidden')) {
+              await loadLotsForForm();
+            }
+            await loadMovements();
+            showResultModal(data.message || 'คืนสต็อกเข้าล็อตเรียบร้อยแล้ว', false);
+          } catch (error) {
+            showResultModal(error.message, true);
+          }
+        },
+      });
+    });
+
+    const datePickers = window.createStockDatePickers();
+
+    document.getElementById('movement-search').addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(resetToFirstPage, 300);
+    });
+    ['movement-date-from', 'movement-date-to'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', resetToFirstPage);
+    });
+    document.getElementById('clear-filters').addEventListener('click', () => {
+      document.getElementById('movement-search').value = '';
+      document.getElementById('movement-date-from').value = '';
+      document.getElementById('movement-date-to').value = '';
+      datePickers.refresh();
+      resetToFirstPage();
+    });
+    document.getElementById('movement-pagination-controls').addEventListener('click', (event) => {
+      const button = event.target.closest('.page-btn:not([disabled])');
+      if (!button) return;
+      const targetPage = Number(button.dataset.page);
+      if (targetPage && targetPage !== currentPage) {
+        currentPage = targetPage;
+        loadMovements();
+      }
+    });
+
+    loadMovements();
+  </script>
+</body>
+</html>

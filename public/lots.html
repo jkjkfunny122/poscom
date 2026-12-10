@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <title>จัดการล็อตสินค้า</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+  <script src="/asset/js/barcode-scanner.js"></script>
+  <style>
+    #lot-modal .stock-date-popover { animation: none; }
+    #lot-products {
+      position: absolute;
+      z-index: 40;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 0.25rem;
+      overflow: hidden;
+      border: 1px solid #475569;
+      border-radius: 0.75rem;
+      background: #0f172a;
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.4);
+    }
+    #lot-products [role="option"] {
+      padding: 0.6rem 0.85rem;
+      cursor: pointer;
+    }
+    #lot-products [role="option"]:hover,
+    #lot-products [role="option"][aria-selected="true"] { background: #1e3a5f; }
+    #lot-products .product-code { color: #94a3b8; font-size: 0.75rem; }
+    #lot-products-status { padding: 0.6rem 0.85rem; color: #94a3b8; }
+    #label-print-sheet { display: none; }
+    .lot-print-label {
+      box-sizing: border-box;
+      border: 0.25mm dashed #cbd5e1;
+      padding: 1.5mm 2mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.8mm;
+      overflow: hidden;
+      background: #ffffff;
+      color: #0f172a;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .lot-print-label-title {
+      font-size: 8.5pt;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lot-print-label-meta {
+      font-size: 6.5pt;
+      line-height: 1.1;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lot-print-label-barcode {
+      flex: 1 1 auto;
+      min-height: 4mm;
+      width: 100%;
+    }
+    .lot-print-label-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 7.5pt;
+      font-weight: 600;
+      line-height: 1.1;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+      }
+      body > *:not(#label-print-sheet) { display: none !important; }
+      #label-print-sheet {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 2mm;
+        width: 100%;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/modal.js"></script>
+  <main class="pos-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="pos-page-kicker">คลังสินค้า / Lots</p>
+        <h1>จัดการล็อตสินค้า</h1>
+        <p>รับสินค้า ตรวจสอบ และปรับจำนวนคงเหลือรายล็อต</p>
+      </div>
+      <div class="pos-page-badge"><span></span>ระบบจัดการสต็อก</div>
+    </header>
+
+    <section class="pos-panel gap-4">
+      <div class="pos-section-heading flex-wrap border-b border-slate-700/60 pb-3">
+        <div>
+          <h2>รายการล็อตสินค้า</h2>
+          <p>ล็อตที่ยกเลิกจะไม่รวมในยอดคงเหลือและยอดสรุปสต็อก</p>
+        </div>
+        <button id="add-lot" type="button" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 cursor-pointer">เพิ่มล็อต</button>
+      </div>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1">
+          <div class="pos-search-field min-w-0">
+            <input id="lot-search" type="search" aria-label="ค้นหาล็อต" placeholder="ค้นหาชื่อสินค้า บาร์โค้ด หรือรหัสล็อต...">
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <button id="lot-search-camera-btn" type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-950/60 px-2.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-900/70 cursor-pointer">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span id="lot-search-camera-btn-label">สแกนค้นหา</span>
+            </button>
+            <button id="lot-search-photo-btn" type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 cursor-pointer">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              รูปบาร์โค้ด
+            </button>
+            <input id="lot-search-photo-input" type="file" accept="image/*" capture="environment" hidden>
+            <span id="lot-search-scan-status" class="text-xs text-slate-400"></span>
+          </div>
+          <div id="lot-search-camera-box" class="mt-2 max-w-md text-slate-300" hidden></div>
+        </div>
+        <div>
+          <label for="lot-status" class="block text-xs font-medium text-slate-300 mb-1">สถานะ</label>
+          <select id="lot-status" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="">ทุกสถานะ</option>
+            <option value="active">ใช้งาน</option>
+            <option value="cancelled">ยกเลิก</option>
+          </select>
+        </div>
+      </div>
+      <div id="lot-list" class="pos-products-scroll space-y-2.5" aria-live="polite">
+        <p class="text-center text-xs text-slate-400 py-8">กำลังโหลดล็อตสินค้า...</p>
+      </div>
+      <div class="pos-products-footer flex-wrap">
+        <span id="lot-page-info">แสดง 0 รายการ</span>
+        <div id="lot-pagination-controls" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="lot-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="lot-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4">
+        <div>
+          <span class="customer-modal-eyebrow">คลังสินค้า</span>
+          <h2 id="lot-modal-title" class="text-lg font-semibold text-white">เพิ่มล็อตสินค้า</h2>
+        </div>
+        <button id="close-lot" type="button" class="customer-modal-close" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+      <form id="lot-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-sm">
+        <div id="lot-id-wrap" class="hidden">
+          <label for="lot-id" class="block text-xs font-medium text-slate-300 mb-1">รหัส LOT</label>
+          <input id="lot-id" type="text" disabled class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+        </div>
+        <div id="lot-item-name-wrap" class="hidden">
+          <label for="lot-item-name" class="block text-xs font-medium text-slate-300 mb-1">ชื่อสินค้า</label>
+          <input id="lot-item-name" type="text" disabled class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+        </div>
+        <div>
+          <label for="lot-barcode" class="block text-xs font-medium text-slate-300 mb-1">สินค้า / บาร์โค้ด *</label>
+          <div class="relative">
+            <input id="lot-barcode" type="text" maxlength="50" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lot-product-options" placeholder="สแกนบาร์โค้ด หรือค้นหาด้วยชื่อ/บาร์โค้ด แล้วเลือกสินค้า" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+            <div id="lot-products" hidden>
+              <div id="lot-product-options" role="listbox" aria-label="รายการสินค้า"></div>
+              <div id="lot-products-status" role="status" hidden></div>
+            </div>
+          </div>
+          <div id="lot-barcode-scan-controls" class="mt-2 flex flex-wrap items-center gap-2">
+            <button id="lot-camera-scan-btn" type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-950/60 px-2.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-900/70 cursor-pointer">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span id="lot-camera-scan-btn-label">เปิดกล้องสแกน</span>
+            </button>
+            <button id="lot-photo-scan-btn" type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 cursor-pointer">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              ถ่ายรูปบาร์โค้ด
+            </button>
+            <input id="lot-photo-scan-input" type="file" accept="image/*" capture="environment" hidden>
+            <span id="lot-scan-status" class="text-xs text-slate-400"></span>
+          </div>
+          <div id="lot-camera-box" class="mt-2 max-w-md text-slate-300" hidden></div>
+          <p id="product-search-hint" class="mt-1 text-xs text-slate-400">สแกนบาร์โค้ด เลือกสินค้าจากรายการ หรือระบุบาร์โค้ดสินค้าโดยตรง</p>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="lot-cost" class="block text-xs font-medium text-slate-300 mb-1">ต้นทุนต่อหน่วย (บาท) *</label>
+            <input id="lot-cost" type="number" min="0" max="99999999.99" step="0.01" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+          </div>
+          <div>
+            <label for="lot-quantity" class="block text-xs font-medium text-slate-300 mb-1">จำนวนคงเหลือ (ชิ้น) *</label>
+            <input id="lot-quantity" type="number" min="0" max="2147483647" step="1" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+          </div>
+          <div>
+            <span class="block text-xs font-medium text-slate-300 mb-1">วันรับเข้า</span>
+            <div class="stock-date-picker" data-date-picker="start">
+              <input id="lot-received" class="stock-date-native" type="date" aria-hidden="true" tabindex="-1">
+              <button type="button" class="stock-date-trigger" aria-label="เลือกวันรับเข้า" aria-haspopup="dialog" aria-expanded="false" aria-controls="lot-received-calendar">
+                <svg class="stock-date-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3v3m8-3v3M4.5 9.5h15M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" /></svg>
+                <span class="stock-date-trigger-label" data-date-display>เลือกวันที่</span>
+                <svg class="stock-date-trigger-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              <div id="lot-received-calendar" class="stock-date-popover" data-date-popover role="dialog" aria-label="เลือกวันรับเข้า" hidden>
+                <div class="stock-date-calendar-header">
+                  <button type="button" class="stock-date-month-button" data-month-shift="-1" aria-label="เดือนก่อนหน้า"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg></button>
+                  <button type="button" class="stock-date-month-label" data-toggle-years aria-label="เลือกปี" aria-expanded="false"><span data-month-label></span><svg class="stock-date-year-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></button>
+                  <button type="button" class="stock-date-month-button" data-month-shift="1" aria-label="เดือนถัดไป"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></button>
+                </div>
+                <div class="stock-date-weekdays" aria-hidden="true"><span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span></div>
+                <div class="stock-date-days" data-date-days role="group" aria-label="เลือกวัน"></div>
+                <div class="stock-date-years" data-date-years role="group" aria-label="เลือกปี" hidden></div>
+                <div class="stock-date-calendar-footer"><span data-selected-date-label>เลือกวันที่</span><div class="flex gap-1"><button type="button" data-clear-date>ล้าง</button><button type="button" data-select-today>วันนี้</button></div></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="block text-xs font-medium text-slate-300 mb-1">วันหมดอายุ</span>
+            <div class="stock-date-picker" data-date-picker="end">
+              <input id="lot-expiration" class="stock-date-native" type="date" aria-hidden="true" tabindex="-1">
+              <button type="button" class="stock-date-trigger" aria-label="เลือกวันหมดอายุ" aria-haspopup="dialog" aria-expanded="false" aria-controls="lot-expiration-calendar">
+                <svg class="stock-date-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3v3m8-3v3M4.5 9.5h15M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" /></svg>
+                <span class="stock-date-trigger-label" data-date-display>เลือกวันที่</span>
+                <svg class="stock-date-trigger-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              <div id="lot-expiration-calendar" class="stock-date-popover" data-date-popover role="dialog" aria-label="เลือกวันหมดอายุ" hidden>
+                <div class="stock-date-calendar-header">
+                  <button type="button" class="stock-date-month-button" data-month-shift="-1" aria-label="เดือนก่อนหน้า"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg></button>
+                  <button type="button" class="stock-date-month-label" data-toggle-years aria-label="เลือกปี" aria-expanded="false"><span data-month-label></span><svg class="stock-date-year-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></button>
+                  <button type="button" class="stock-date-month-button" data-month-shift="1" aria-label="เดือนถัดไป"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg></button>
+                </div>
+                <div class="stock-date-weekdays" aria-hidden="true"><span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span></div>
+                <div class="stock-date-days" data-date-days role="group" aria-label="เลือกวัน"></div>
+                <div class="stock-date-years" data-date-years role="group" aria-label="เลือกปี" hidden></div>
+                <div class="stock-date-calendar-footer"><span data-selected-date-label>เลือกวันที่</span><div class="flex gap-1"><button type="button" data-clear-date>ล้าง</button><button type="button" data-select-today>วันนี้</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="dismiss-lot" type="button" class="customer-modal-secondary">ปิด</button>
+          <button id="save-lot" type="submit" class="customer-modal-primary">บันทึกล็อต</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="issue-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="issue-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-md flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4">
+        <div>
+          <span class="customer-modal-eyebrow">คลังสินค้า</span>
+          <h2 id="issue-modal-title" class="text-lg font-semibold text-white">ตัดจ่ายสินค้า</h2>
+        </div>
+        <button id="close-issue" type="button" class="customer-modal-close" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+      <form id="issue-form" class="space-y-4 p-5 text-sm">
+        <p id="issue-lot-info" class="text-slate-300"></p>
+        <p id="issue-stock-info" class="text-xs text-slate-400"></p>
+        <div>
+          <label for="issue-quantity" class="block text-xs font-medium text-slate-300 mb-1">จำนวนที่ตัดจ่าย (ชิ้น) *</label>
+          <input id="issue-quantity" type="number" min="1" step="1" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+        </div>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="dismiss-issue" type="button" class="customer-modal-secondary">ปิด</button>
+          <button id="submit-issue" type="submit" class="customer-modal-primary">ยืนยันตัดจ่าย</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="print-label-modal" class="customer-modal-overlay site-modal-overlay hidden fixed inset-0 items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="print-label-modal-title" aria-hidden="true">
+    <div class="customer-modal-card flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border text-slate-200">
+      <div class="customer-modal-header flex items-center justify-between border-b px-5 py-4">
+        <div>
+          <span class="customer-modal-eyebrow">คลังสินค้า</span>
+          <h2 id="print-label-modal-title" class="text-lg font-semibold text-white">พิมพ์ฉลากบาร์โค้ด</h2>
+        </div>
+        <button id="close-print-label" type="button" class="customer-modal-close" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+      <form id="print-label-form" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-sm">
+        <p id="print-lot-info" class="text-slate-300 font-medium"></p>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="label-barcode-source" class="block text-xs font-medium text-slate-300 mb-1">รหัสในบาร์โค้ด</label>
+            <select id="label-barcode-source" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+              <option value="lot">รหัสล็อต (LOT-ID)</option>
+              <option value="product">บาร์โค้ดสินค้า (SKU)</option>
+            </select>
+          </div>
+          <div>
+            <label for="label-size-preset" class="block text-xs font-medium text-slate-300 mb-1">ขนาดฉลากสำเร็จรูป</label>
+            <select id="label-size-preset" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+              <option value="40x25">เล็ก (40 × 25 มม.)</option>
+              <option value="50x30" selected>กลาง (50 × 30 มม.)</option>
+              <option value="70x40">ใหญ่ (70 × 40 มม.)</option>
+              <option value="custom">กำหนดเอง</option>
+            </select>
+          </div>
+          <div>
+            <label for="label-width-mm" class="block text-xs font-medium text-slate-300 mb-1">ความกว้าง (มม.) *</label>
+            <input id="label-width-mm" type="number" min="20" max="190" step="1" value="50" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+          </div>
+          <div>
+            <label for="label-height-mm" class="block text-xs font-medium text-slate-300 mb-1">ความสูง (มม.) *</label>
+            <input id="label-height-mm" type="number" min="15" max="277" step="1" value="30" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+          </div>
+          <div class="sm:col-span-2">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="label-count" class="block text-xs font-medium text-slate-300">จำนวนฉลากที่พิมพ์ (ดวง) *</label>
+              <button id="use-lot-qty" type="button" class="text-xs text-sky-400 hover:text-sky-300 cursor-pointer"></button>
+            </div>
+            <input id="label-count" type="number" min="1" max="500" step="1" value="1" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="label-show-exp" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-blue-600">
+          <span>แสดงวันหมดอายุบนฉลาก (ถ้ามี)</span>
+        </label>
+        <div id="label-a4-summary" class="rounded-xl border px-3.5 py-2.5 text-xs space-y-1"></div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <p class="text-xs text-slate-400 mb-2">ตัวอย่างฉลาก (1 ดวง)</p>
+          <div id="label-preview-box" class="flex justify-center overflow-x-auto py-1"></div>
+        </div>
+        <div class="customer-modal-footer border-t pt-4">
+          <button id="dismiss-print-label" type="button" class="customer-modal-secondary">ปิด</button>
+          <button id="submit-print-label" type="submit" class="customer-modal-primary">พิมพ์ฉลาก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="label-print-sheet" aria-hidden="true"></div>
+
+  <script src="/asset/js/stock-date-picker.js"></script>
+  <script src="/asset/js/pagination.js"></script>
+  <script src="/asset/js/lot-label.js"></script>
+  <script>
+    const list = document.getElementById('lot-list');
+    const form = document.getElementById('lot-form');
+    const modal = document.getElementById('lot-modal');
+    const searchInput = document.getElementById('lot-search');
+    const searchCameraBtn = document.getElementById('lot-search-camera-btn');
+    const searchCameraBtnLabel = document.getElementById('lot-search-camera-btn-label');
+    const searchPhotoBtn = document.getElementById('lot-search-photo-btn');
+    const searchPhotoInput = document.getElementById('lot-search-photo-input');
+    const searchScanStatusEl = document.getElementById('lot-search-scan-status');
+    const barcode = document.getElementById('lot-barcode');
+    const lotBarcodeScanControls = document.getElementById('lot-barcode-scan-controls');
+    const lotCameraScanBtn = document.getElementById('lot-camera-scan-btn');
+    const lotCameraScanBtnLabel = document.getElementById('lot-camera-scan-btn-label');
+    const lotPhotoScanBtn = document.getElementById('lot-photo-scan-btn');
+    const lotPhotoScanInput = document.getElementById('lot-photo-scan-input');
+    const lotScanStatusEl = document.getElementById('lot-scan-status');
+    const productDropdown = document.getElementById('lot-products');
+    const productOptions = document.getElementById('lot-product-options');
+    const productStatus = document.getElementById('lot-products-status');
+    const status = document.getElementById('lot-status');
+    const saveButton = document.getElementById('save-lot');
+    const issueForm = document.getElementById('issue-form');
+    const issueQuantity = document.getElementById('issue-quantity');
+    const issueButton = document.getElementById('submit-issue');
+    const printLabelForm = document.getElementById('print-label-form');
+    const labelBarcodeSource = document.getElementById('label-barcode-source');
+    const labelSizePreset = document.getElementById('label-size-preset');
+    const labelWidthInput = document.getElementById('label-width-mm');
+    const labelHeightInput = document.getElementById('label-height-mm');
+    const labelCountInput = document.getElementById('label-count');
+    const labelShowExp = document.getElementById('label-show-exp');
+    const labelA4Summary = document.getElementById('label-a4-summary');
+    const labelPreviewBox = document.getElementById('label-preview-box');
+    const labelPrintSheet = document.getElementById('label-print-sheet');
+    const submitPrintLabel = document.getElementById('submit-print-label');
+    const useLotQtyButton = document.getElementById('use-lot-qty');
+    let lots = [];
+    let page = 1;
+    let totalPages = 1;
+    let editingId = null;
+    let issueId = null;
+    let printingLot = null;
+    let listRequest = 0;
+    let productRequest = 0;
+    let productItems = [];
+    let activeProduct = -1;
+    let searchTimer;
+    let productTimer;
+
+    function setSearchScanStatus(message, isError = false) {
+      searchScanStatusEl.textContent = message;
+      searchScanStatusEl.className = `text-xs ${isError ? 'text-rose-400' : 'text-slate-400'}`;
+    }
+
+    function setLotScanStatus(message, isError = false) {
+      lotScanStatusEl.textContent = message;
+      lotScanStatusEl.className = `text-xs ${isError ? 'text-rose-400' : 'text-slate-400'}`;
+    }
+
+    const searchBarcodeScanner = window.BarcodeScanner?.create({
+      container: '#lot-search-camera-box',
+      formats: ['Code128', 'EAN13', 'EAN8', 'Code39', 'UPCA', 'UPCE'],
+      hint: 'วางบาร์โค้ดในกรอบ ให้เส้นแดงพาดผ่านบาร์โค้ด ในที่สว่าง และรอให้ภาพชัดสักครู่',
+      onScan: async (code) => {
+        const cleanCode = String(code || '').trim();
+        if (!cleanCode) return;
+        clearTimeout(searchTimer);
+        searchInput.value = cleanCode;
+        page = 1;
+        setSearchScanStatus(`สแกนได้รหัส ${cleanCode}`);
+        window.showAppToast(`ค้นหาบาร์โค้ด: ${cleanCode}`, 'success');
+        searchBarcodeScanner.stop();
+        searchInput.focus();
+        await loadLots();
+      },
+      onError: (message) => {
+        setSearchScanStatus(message, true);
+        window.showAppToast(message, 'error');
+      },
+      onStateChange: (isRunning) => {
+        searchCameraBtnLabel.textContent = isRunning ? 'ปิดกล้อง' : 'สแกนค้นหา';
+        searchCameraBtn.classList.toggle('bg-rose-950/70', isRunning);
+        searchCameraBtn.classList.toggle('border-rose-400/50', isRunning);
+        searchCameraBtn.classList.toggle('text-rose-200', isRunning);
+        searchCameraBtn.classList.toggle('bg-indigo-950/60', !isRunning);
+        searchCameraBtn.classList.toggle('border-indigo-400/40', !isRunning);
+        searchCameraBtn.classList.toggle('text-indigo-200', !isRunning);
+      },
+    });
+
+    const lotBarcodeScanner = window.BarcodeScanner?.create({
+      container: '#lot-camera-box',
+      formats: ['Code128', 'EAN13', 'EAN8', 'Code39', 'UPCA', 'UPCE'],
+      hint: 'วางบาร์โค้ดในกรอบ ให้เส้นแดงพาดผ่านบาร์โค้ด ในที่สว่าง และรอให้ภาพชัดสักครู่',
+      onScan: (code) => {
+        const cleanCode = String(code || '').trim();
+        if (!cleanCode) return;
+        barcode.value = cleanCode;
+        hideProductDropdown();
+        setLotScanStatus(`สแกนได้รหัส ${cleanCode}`);
+        window.showAppToast(`กรอกบาร์โค้ด: ${cleanCode} แล้ว`, 'success');
+        lotBarcodeScanner.stop();
+        barcode.focus();
+      },
+      onError: (message) => {
+        setLotScanStatus(message, true);
+        window.showAppToast(message, 'error');
+      },
+      onStateChange: (isRunning) => {
+        lotCameraScanBtnLabel.textContent = isRunning ? 'ปิดกล้อง' : 'เปิดกล้องสแกน';
+        lotCameraScanBtn.classList.toggle('bg-rose-950/70', isRunning);
+        lotCameraScanBtn.classList.toggle('border-rose-400/50', isRunning);
+        lotCameraScanBtn.classList.toggle('text-rose-200', isRunning);
+        lotCameraScanBtn.classList.toggle('bg-indigo-950/60', !isRunning);
+        lotCameraScanBtn.classList.toggle('border-indigo-400/40', !isRunning);
+        lotCameraScanBtn.classList.toggle('text-indigo-200', !isRunning);
+      },
+    });
+
+    function closeLotModal() {
+      lotBarcodeScanner?.stop();
+      setLotScanStatus('');
+      controller.close();
+    }
+
+    const controller = window.createSiteModal(modal, closeLotModal);
+    const issueController = window.createSiteModal(document.getElementById('issue-modal'), closeIssue);
+    const printLabelController = window.createSiteModal(document.getElementById('print-label-modal'), () => printLabelController.close());
+    const datePickers = window.createStockDatePickers();
+
+    function closeIssue() {
+      if (!issueButton.disabled) issueController.close();
+    }
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+    const money = (value) => Number(value).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    async function request(url, options) {
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || 'เกิดข้อผิดพลาด');
+      return data;
+    }
+
+    function hideProductDropdown() {
+      clearTimeout(productTimer);
+      productRequest++;
+      productDropdown.hidden = true;
+      barcode.setAttribute('aria-expanded', 'false');
+      barcode.removeAttribute('aria-activedescendant');
+      activeProduct = -1;
+    }
+
+    function showProductDropdown() {
+      productDropdown.hidden = false;
+      barcode.setAttribute('aria-expanded', 'true');
+    }
+
+    function selectProduct(index) {
+      const item = productItems[index];
+      if (!item) return;
+      barcode.value = item.sku;
+      hideProductDropdown();
+      barcode.focus();
+    }
+
+    function updateActiveProduct(index) {
+      activeProduct = index;
+      [...productOptions.children].forEach((option, i) => {
+        option.setAttribute('aria-selected', String(i === index));
+      });
+      barcode.setAttribute('aria-activedescendant', `lot-product-option-${index}`);
+    }
+
+    function searchProducts(delay = 0) {
+      clearTimeout(productTimer);
+      const requestId = ++productRequest;
+      const search = barcode.value.trim();
+      productItems = [];
+      activeProduct = -1;
+      barcode.removeAttribute('aria-activedescendant');
+      productOptions.replaceChildren();
+      productStatus.textContent = 'กำลังค้นหาสินค้า...';
+      productStatus.hidden = false;
+      showProductDropdown();
+      productTimer = setTimeout(async () => {
+        try {
+          const data = await request(`/api/inventory/lots/products?search=${encodeURIComponent(search)}`);
+          if (requestId !== productRequest) return;
+          productItems = data.items.slice(0, 4);
+          productItems.forEach((item, index) => {
+            const option = document.createElement('div');
+            option.id = `lot-product-option-${index}`;
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', 'false');
+            option.dataset.index = String(index);
+            const name = document.createElement('div');
+            name.textContent = item.item_name;
+            const code = document.createElement('div');
+            code.className = 'product-code';
+            code.textContent = item.sku;
+            option.append(name, code);
+            productOptions.append(option);
+          });
+          productStatus.textContent = 'ไม่พบสินค้า';
+          productStatus.hidden = productItems.length > 0;
+        } catch (error) {
+          if (requestId !== productRequest) return;
+          productStatus.textContent = 'ค้นหาสินค้าไม่สำเร็จ';
+          window.showAppToast(error.message, 'error');
+        }
+      }, delay);
+    }
+
+    function render() {
+      if (!lots.length) {
+        list.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">ไม่พบล็อตสินค้า</p>';
+        return;
+      }
+      list.innerHTML = lots.map((lot) => {
+        const cancelled = lot.status === 'cancelled';
+        return `<div class="inventory-item-card rounded-xl border border-slate-800 bg-slate-950 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-xs font-mono font-semibold text-blue-300">LOT-${escapeHtml(lot.lot_id)} · ${escapeHtml(lot.barcode)}</span>
+              <span class="ml-2 text-xs ${cancelled ? 'text-rose-300' : 'text-emerald-300'}">${cancelled ? 'ยกเลิก' : 'ใช้งาน'}</span>
+              <h3 class="mt-1 text-sm font-semibold text-white">${escapeHtml(lot.item_name)}</h3>
+              <p class="mt-1 text-xs text-slate-400">ทุน ${money(lot.cost_price)} บาท · คงเหลือ ${Number(lot.quantity).toLocaleString('th-TH')} ชิ้น</p>
+              <p class="mt-1 text-xs text-slate-400">รับเข้า ${escapeHtml(lot.received_date || '-')} · หมดอายุ ${escapeHtml(lot.expiration_date || '-')}</p>
+            </div>
+            ${cancelled ? `<div class="flex items-center gap-2">
+              <button type="button" data-restore="${lot.lot_id}" class="customer-modal-secondary text-emerald-300">กู้คืนล็อต</button>
+            </div>` : `<div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-print="${lot.lot_id}" class="customer-modal-secondary text-sky-300">พิมพ์ฉลาก</button>
+              <button type="button" data-issue="${lot.lot_id}" class="customer-modal-secondary" ${Number(lot.quantity) <= 0 ? 'disabled' : ''}>ตัดจ่าย</button>
+              <button type="button" data-edit="${lot.lot_id}" class="customer-modal-secondary">แก้ไข</button>
+              <button type="button" data-cancel="${lot.lot_id}" class="customer-modal-secondary text-rose-300">ยกเลิกล็อต</button>
+            </div>`}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function loadLots() {
+      const requestId = ++listRequest;
+      const params = new URLSearchParams({ page: String(page), search: searchInput.value.trim(), status: status.value });
+      list.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">กำลังโหลดล็อตสินค้า...</p>';
+      try {
+        const data = await request(`/api/inventory/lots?${params}`);
+        if (requestId !== listRequest) return;
+        lots = data.lots;
+        page = data.pagination.page;
+        totalPages = data.pagination.total_pages;
+        const totalItems = data.pagination.total_items;
+        const pageSize = data.pagination.page_size;
+        const startItem = totalItems ? (page - 1) * pageSize + 1 : 0;
+        const endItem = Math.min(page * pageSize, totalItems);
+        document.getElementById('lot-page-info').textContent = totalItems
+          ? `แสดง ${startItem}-${endItem} จากทั้งหมด ${totalItems} รายการ (หน้า ${page}/${totalPages})`
+          : 'แสดง 0 รายการ';
+        const paginationControls = document.getElementById('lot-pagination-controls');
+        if (!totalItems) {
+          paginationControls.innerHTML = '';
+        } else {
+          const pageButtons = window.getPaginationPages(page, totalPages).map((pageNumber) => pageNumber === '...'
+            ? '<span class="px-2 py-1 text-slate-500 select-none" aria-hidden="true">...</span>'
+            : `<button type="button" data-page="${pageNumber}" aria-current="${pageNumber === page ? 'page' : 'false'}" class="page-btn ${pageNumber === page ? 'bg-blue-600' : ''}">${pageNumber}</button>`
+          ).join('');
+          paginationControls.innerHTML = `
+            <button type="button" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} class="page-btn">ก่อนหน้า</button>
+            ${pageButtons}
+            <button type="button" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''} class="page-btn">ถัดไป</button>
+          `;
+        }
+        render();
+      } catch (error) {
+        if (requestId !== listRequest) return;
+        lots = [];
+        list.innerHTML = `<p class="text-center text-xs text-rose-400 py-8">${escapeHtml(error.message)}</p>`;
+        window.showAppToast(error.message, 'error');
+      }
+    }
+
+    function openForm(lot) {
+      searchBarcodeScanner?.stop();
+      lotBarcodeScanner?.stop();
+      setLotScanStatus('');
+      hideProductDropdown();
+      editingId = lot ? lot.lot_id : null;
+      form.reset();
+      productOptions.replaceChildren();
+      document.getElementById('lot-modal-title').textContent = lot ? `แก้ไขล็อต LOT-${lot.lot_id}` : 'เพิ่มล็อตสินค้า';
+      document.getElementById('lot-id-wrap').classList.toggle('hidden', !lot);
+      document.getElementById('lot-id').value = lot ? `LOT-${lot.lot_id}` : '';
+      document.getElementById('lot-item-name-wrap').classList.toggle('hidden', !lot);
+      document.getElementById('lot-item-name').value = lot ? lot.item_name : '';
+      barcode.value = lot ? lot.barcode : '';
+      barcode.disabled = Boolean(lot);
+      lotBarcodeScanControls.classList.toggle('hidden', Boolean(lot));
+      document.getElementById('product-search-hint').classList.toggle('hidden', Boolean(lot));
+      document.getElementById('lot-cost').value = lot ? lot.cost_price : '';
+      document.getElementById('lot-quantity').value = lot ? lot.quantity : '';
+      document.getElementById('lot-received').value = lot?.received_date || '';
+      document.getElementById('lot-expiration').value = lot?.expiration_date || '';
+      datePickers.refresh();
+      controller.open(lot ? document.getElementById('lot-cost') : barcode);
+    }
+
+    searchCameraBtn.addEventListener('click', () => {
+      if (!searchBarcodeScanner) return;
+      searchBarcodeScanner.toggle();
+    });
+
+    searchPhotoBtn.addEventListener('click', () => {
+      searchPhotoInput.click();
+    });
+
+    searchPhotoInput.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !searchBarcodeScanner) return;
+      setSearchScanStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+      try {
+        const code = await searchBarcodeScanner.scanFile(file);
+        if (!code) {
+          setSearchScanStatus('อ่านบาร์โค้ดจากรูปไม่ได้', true);
+          window.showAppToast('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ชัดและเต็มบาร์โค้ด หรือพิมพ์รหัส', 'error');
+        }
+      } finally {
+        searchInput.focus();
+      }
+    });
+
+    lotCameraScanBtn.addEventListener('click', () => {
+      if (!lotBarcodeScanner || barcode.disabled) return;
+      lotBarcodeScanner.toggle();
+    });
+
+    lotPhotoScanBtn.addEventListener('click', () => {
+      if (barcode.disabled) return;
+      lotPhotoScanInput.click();
+    });
+
+    lotPhotoScanInput.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !lotBarcodeScanner || barcode.disabled) return;
+      setLotScanStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+      try {
+        const code = await lotBarcodeScanner.scanFile(file);
+        if (!code) {
+          setLotScanStatus('อ่านบาร์โค้ดจากรูปไม่ได้', true);
+          window.showAppToast('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ชัดและเต็มบาร์โค้ด หรือพิมพ์รหัส', 'error');
+        }
+      } finally {
+        barcode.focus();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      searchBarcodeScanner?.stop();
+      lotBarcodeScanner?.stop();
+    });
+
+    document.getElementById('add-lot').addEventListener('click', () => openForm(null));
+    document.getElementById('close-lot').addEventListener('click', closeLotModal);
+    document.getElementById('dismiss-lot').addEventListener('click', closeLotModal);
+    modal.querySelectorAll('.stock-date-trigger').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const calendar = document.getElementById(trigger.getAttribute('aria-controls'));
+        if (!calendar.hidden) calendar.scrollIntoView({ block: 'nearest' });
+      });
+    });
+    function buildLabelMarkup(lot, widthMm, heightMm) {
+      const codeValue = labelBarcodeSource.value === 'product' ? String(lot.barcode) : `LOT-${lot.lot_id}`;
+      let barcodeSvg = '';
+      let barcodeError = '';
+      try {
+        barcodeSvg = window.LotLabel.renderBarcodeSvg(codeValue);
+      } catch (error) {
+        barcodeError = error.message;
+      }
+      const metaParts = [`LOT-${lot.lot_id}`, lot.barcode];
+      if (labelShowExp.checked && lot.expiration_date) metaParts.push(`EXP ${lot.expiration_date}`);
+      const html = `<div class="lot-print-label" style="width:${widthMm}mm;height:${heightMm}mm;">
+        <div class="lot-print-label-title">${escapeHtml(lot.item_name)}</div>
+        <div class="lot-print-label-meta">${escapeHtml(metaParts.join(' · '))}</div>
+        <div class="lot-print-label-barcode">${barcodeSvg || `<span class="text-[10px] text-rose-600">${escapeHtml(barcodeError)}</span>`}</div>
+        <div class="lot-print-label-code">${escapeHtml(codeValue)}</div>
+      </div>`;
+      return { html, barcodeError };
+    }
+
+    function updatePrintLabelPreview() {
+      if (!printingLot) return;
+      const widthMm = Number(labelWidthInput.value);
+      const heightMm = Number(labelHeightInput.value);
+      const count = Math.floor(Number(labelCountInput.value) || 0);
+      const layout = window.LotLabel.calculateA4LabelLayout({ widthMm, heightMm, count });
+
+      labelA4Summary.className = 'rounded-xl border px-3.5 py-2.5 text-xs space-y-1';
+      if (!layout.valid) {
+        labelA4Summary.classList.add('border-rose-500/40', 'bg-rose-950/30', 'text-rose-200');
+        labelA4Summary.innerHTML = `
+          <p class="font-semibold">ขนาดฉลากไม่ถูกต้องหรือใหญ่เกินกระดาษ A4</p>
+          <p class="text-rose-300/90">พื้นที่พิมพ์ A4 (เว้นขอบ 10 มม.) คือ ${layout.usableWidthMm} × ${layout.usableHeightMm} มม.</p>
+        `;
+      } else {
+        const layoutLine = `จัดวางบน A4 ได้ ${layout.cols} คอลัมน์ × ${layout.rows} แถว = ${layout.perPage} ดวง/แผ่น (ช่องว่าง 2 มม.)`;
+        if (count < 1) {
+          labelA4Summary.classList.add('border-slate-700', 'bg-slate-900/60', 'text-slate-300');
+          labelA4Summary.innerHTML = `<p>${layoutLine}</p><p>กรุณาระบุจำนวนฉลากอย่างน้อย 1 ดวง</p>`;
+        } else if (layout.fitsOneA4) {
+          labelA4Summary.classList.add('border-emerald-500/40', 'bg-emerald-950/30', 'text-emerald-200');
+          labelA4Summary.innerHTML = `
+            <p class="font-semibold">พอในกระดาษ A4 1 แผ่น (เหลือพื้นที่อีก ${layout.remainingSlots.toLocaleString('th-TH')} ดวง)</p>
+            <p class="text-emerald-300/90">${layoutLine}</p>
+          `;
+        } else {
+          labelA4Summary.classList.add('border-amber-500/40', 'bg-amber-950/30', 'text-amber-200');
+          labelA4Summary.innerHTML = `
+            <p class="font-semibold">ไม่พอในกระดาษ A4 1 แผ่น (ต้องใช้ ${layout.pagesNeeded.toLocaleString('th-TH')} แผ่น, เกิน ${layout.overflowCount.toLocaleString('th-TH')} ดวง)</p>
+            <p class="text-amber-300/90">${layoutLine}</p>
+          `;
+        }
+      }
+
+      const previewW = Number.isFinite(widthMm) && widthMm > 0 ? Math.min(widthMm, 190) : 50;
+      const previewH = Number.isFinite(heightMm) && heightMm > 0 ? Math.min(heightMm, 120) : 30;
+      const { html, barcodeError } = buildLabelMarkup(printingLot, previewW, previewH);
+      labelPreviewBox.innerHTML = html;
+      submitPrintLabel.disabled = !layout.valid || count < 1 || Boolean(barcodeError);
+    }
+
+    function openPrintLabelModal(lot) {
+      printingLot = lot;
+      document.getElementById('print-lot-info').textContent = `LOT-${lot.lot_id} · ${lot.item_name} (${lot.barcode})`;
+      const lotQty = Math.max(0, Math.floor(Number(lot.quantity) || 0));
+      useLotQtyButton.textContent = lotQty > 0 ? `ใช้ยอดคงเหลือ (${lotQty.toLocaleString('th-TH')} ดวง)` : '';
+      useLotQtyButton.classList.toggle('hidden', lotQty <= 0);
+      labelCountInput.value = String(Math.min(500, Math.max(1, lotQty || 1)));
+      labelShowExp.disabled = !lot.expiration_date;
+      labelShowExp.checked = Boolean(lot.expiration_date);
+      updatePrintLabelPreview();
+      printLabelController.open(labelCountInput);
+    }
+
+    document.getElementById('close-issue').addEventListener('click', closeIssue);
+    document.getElementById('dismiss-issue').addEventListener('click', closeIssue);
+    document.getElementById('close-print-label').addEventListener('click', () => printLabelController.close());
+    document.getElementById('dismiss-print-label').addEventListener('click', () => printLabelController.close());
+    labelSizePreset.addEventListener('change', () => {
+      if (labelSizePreset.value === 'custom') return;
+      const [w, h] = labelSizePreset.value.split('x');
+      labelWidthInput.value = w;
+      labelHeightInput.value = h;
+      updatePrintLabelPreview();
+    });
+    [labelWidthInput, labelHeightInput].forEach((input) => {
+      input.addEventListener('input', () => {
+        const key = `${labelWidthInput.value}x${labelHeightInput.value}`;
+        labelSizePreset.value = ['40x25', '50x30', '70x40'].includes(key) ? key : 'custom';
+        updatePrintLabelPreview();
+      });
+    });
+    [labelBarcodeSource, labelCountInput, labelShowExp].forEach((el) => {
+      el.addEventListener('input', updatePrintLabelPreview);
+      el.addEventListener('change', updatePrintLabelPreview);
+    });
+    useLotQtyButton.addEventListener('click', () => {
+      if (!printingLot) return;
+      const lotQty = Math.max(1, Math.min(500, Math.floor(Number(printingLot.quantity) || 1)));
+      labelCountInput.value = String(lotQty);
+      updatePrintLabelPreview();
+    });
+    printLabelForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!printingLot) return;
+      const widthMm = Number(labelWidthInput.value);
+      const heightMm = Number(labelHeightInput.value);
+      const count = Math.floor(Number(labelCountInput.value) || 0);
+      const layout = window.LotLabel.calculateA4LabelLayout({ widthMm, heightMm, count });
+      if (!layout.valid || count < 1 || count > 500) {
+        window.showAppToast('กรุณาระบุขนาดฉลากและจำนวนฉลากให้ถูกต้อง', 'error');
+        return;
+      }
+      const { html, barcodeError } = buildLabelMarkup(printingLot, widthMm, heightMm);
+      if (barcodeError) {
+        window.showAppToast(barcodeError, 'error');
+        return;
+      }
+      labelPrintSheet.innerHTML = Array.from({ length: count }, () => html).join('');
+      window.print();
+    });
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { page = 1; loadLots(); }, 250);
+    });
+    status.addEventListener('change', () => { page = 1; loadLots(); });
+    document.getElementById('lot-pagination-controls').addEventListener('click', (event) => {
+      const button = event.target.closest('.page-btn:not([disabled])');
+      if (!button) return;
+      const targetPage = Number(button.dataset.page);
+      if (targetPage && targetPage !== page) {
+        page = targetPage;
+        loadLots();
+      }
+    });
+    barcode.addEventListener('focus', () => searchProducts());
+    barcode.addEventListener('click', () => {
+      if (productDropdown.hidden) searchProducts();
+    });
+    barcode.addEventListener('input', () => searchProducts(250));
+    barcode.addEventListener('blur', hideProductDropdown);
+    barcode.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !productDropdown.hidden) {
+        event.preventDefault();
+        hideProductDropdown();
+      } else if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        event.preventDefault();
+        if (productDropdown.hidden) return searchProducts();
+        if (!productItems.length) return;
+        const next = event.key === 'ArrowDown'
+          ? Math.min(activeProduct + 1, productItems.length - 1)
+          : activeProduct < 0 ? productItems.length - 1 : Math.max(activeProduct - 1, 0);
+        updateActiveProduct(next);
+      } else if (event.key === 'Enter' && !productDropdown.hidden && activeProduct >= 0) {
+        event.preventDefault();
+        selectProduct(activeProduct);
+      }
+    });
+    productOptions.addEventListener('pointerdown', (event) => event.preventDefault());
+    productOptions.addEventListener('click', (event) => {
+      const option = event.target.closest('[role="option"]');
+      if (option) selectProduct(Number(option.dataset.index));
+    });
+    list.addEventListener('click', async (event) => {
+      const print = event.target.closest('[data-print]');
+      const edit = event.target.closest('[data-edit]');
+      const cancel = event.target.closest('[data-cancel]');
+      const restore = event.target.closest('[data-restore]');
+      const issue = event.target.closest('[data-issue]');
+      const id = Number(print?.dataset.print || edit?.dataset.edit || cancel?.dataset.cancel || restore?.dataset.restore || issue?.dataset.issue);
+      const lot = lots.find((item) => Number(item.lot_id) === id);
+      if (!lot) return;
+      if (print) return openPrintLabelModal(lot);
+      if (edit) return openForm(lot);
+      if (issue) {
+        issueId = id;
+        issueForm.reset();
+        issueQuantity.max = lot.quantity;
+        document.getElementById('issue-lot-info').textContent = `LOT-${id} · ${lot.item_name} (${lot.barcode})`;
+        document.getElementById('issue-stock-info').textContent = `คงเหลือ ${Number(lot.quantity).toLocaleString('th-TH')} ชิ้น`;
+        issueController.open(issueQuantity);
+        return;
+      }
+      const actionButton = cancel || restore;
+      const isRestore = Boolean(restore);
+      if (!(await window.showAppConfirm(
+        isRestore
+          ? `ยืนยันกู้คืน LOT-${id} หรือไม่? จำนวนคงเหลือและประวัติของล็อตนี้จะกลับมารวมในยอดสรุป`
+          : `ยืนยันยกเลิก LOT-${id} หรือไม่? จำนวนคงเหลือและประวัติของล็อตนี้จะไม่รวมในยอดสรุป`,
+        isRestore
+          ? { title: 'ยืนยันการกู้คืนล็อต', confirmLabel: 'กู้คืนล็อต' }
+          : { title: 'ยืนยันการยกเลิกล็อต', confirmLabel: 'ยกเลิกล็อต', danger: true }
+      ))) return;
+      actionButton.disabled = true;
+      try {
+        const data = await request(`/api/inventory/lots/${id}/${isRestore ? 'restore' : 'cancel'}`, { method: 'PATCH' });
+        window.showAppToast(data.message, 'success');
+        await loadLots();
+      } catch (error) {
+        window.showAppToast(error.message, 'error');
+        actionButton.disabled = false;
+      }
+    });
+    issueForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      issueButton.disabled = true;
+      try {
+        const data = await request(`/api/inventory/lots/${issueId}/issue`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity: issueQuantity.value }),
+        });
+        issueController.close();
+        window.showAppToast(data.message, 'success');
+        await loadLots();
+      } catch (error) {
+        window.showAppToast(error.message, 'error');
+      } finally {
+        issueButton.disabled = false;
+      }
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      saveButton.disabled = true;
+      try {
+        const payload = {
+          barcode: barcode.value.trim(),
+          cost_price: document.getElementById('lot-cost').value,
+          quantity: document.getElementById('lot-quantity').value,
+          received_date: document.getElementById('lot-received').value || null,
+          expiration_date: document.getElementById('lot-expiration').value || null,
+        };
+        const data = await request(editingId ? `/api/inventory/lots/${editingId}` : '/api/inventory/lots', {
+          method: editingId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        closeLotModal();
+        window.showAppToast(data.message, 'success');
+        await loadLots();
+      } catch (error) {
+        window.showAppToast(error.message, 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+    loadLots();
+  </script>
+</body>
+</html>

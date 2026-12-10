@@ -6,35 +6,6 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   const router = express.Router();
 
   // ==================== CUSTOMERS API ====================
-  // router.get('/api/customers', requireAuth, async (req, res) => {
-  //   try {
-  //     const { search = '' } = req.query;
-  //     const conditions = ['1=1'];
-  //     const params = [];
-
-  //     if (search.trim()) {
-  //       conditions.push('(c.customer_code LIKE ? OR c.full_name LIKE ? OR c.phone LIKE ? OR c.line_id LIKE ?)');
-  //       const kw = `%${search.trim()}%`;
-  //       params.push(kw, kw, kw, kw);
-  //     }
-
-  //     const [customers] = await pool.query(
-  //       `SELECT c.*,
-  //               COALESCE((SELECT SUM(s.grand_total) FROM sales s WHERE s.customer_id = c.customer_id AND s.sale_status = 'completed'), 0) +
-  //               COALESCE((SELECT SUM(r.net_total) FROM repair_orders r WHERE r.customer_id = c.customer_id AND r.payment_status = 'paid'), 0) AS total_spent
-  //        FROM customers c
-  //        WHERE ${conditions.join(' AND ')}
-  //        ORDER BY c.customer_id DESC`,
-  //       params
-  //     );
-
-  //     res.json({ success: true, customers });
-  //   } catch (err) {
-  //     console.error('Customers GET error:', err);
-  //     res.status(500).json({ success: false, message: 'ไม่สามารถดึงข้อมูลลูกค้าได้' });
-  //   }
-  // });
-
   router.get('/api/customers', requireAuth, async (req, res) => {
     try {
       const { search = '' } = req.query;
