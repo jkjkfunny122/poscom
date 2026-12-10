@@ -24,13 +24,15 @@
     { href: '/public/warranty.html', label: 'การรับประกัน', icon: createIcon('warranty') },
     { href: '/public/inventory.html', label: 'คลังสินค้า', icon: createIcon('inventory') },
     { href: '/public/lots.html', label: 'จัดการล็อตสินค้า', icon: createIcon('lots') },
-    { href: '/public/stock-movements.html', label: 'ประวัติสต็อก', icon: createIcon('movements') },
-    { href: '/public/writes-off.html', label: 'การตัดจ่าย',       icon: createIcon('writes-off') },
     { href: '/public/customers.html', label: 'ข้อมูลสมาชิก', icon: createIcon('customers') },
     
 
   ];
-  const adminStartLinks = [{ href: '/public/index.html', label: 'แดชบอร์ด', icon: createIcon('dashboard') }];
+  const adminStartLinks = [
+    { href: '/public/index.html', label: 'แดชบอร์ด', icon: createIcon('dashboard') },
+    { href: '/public/stock-movements.html', label: 'ประวัติสต็อก', icon: createIcon('movements') },
+    { href: '/public/writes-off.html', label: 'การตัดจ่าย',       icon: createIcon('writes-off') },
+  ];
   // const adminEndLinks = [{ href: '/public/finance.html', label: 'จัดการเงิน', icon: createIcon('finance') }];
   const adminEndLinks = [];
   const currentPage = window.location.pathname.split('/').pop();
@@ -505,7 +507,7 @@
     return `<a${id ? ` id="${id}"` : ''} href="${href}" title="${label}" class="side-nav-link side-nav-utility-link${active ? ' is-active' : ''}${hidden ? ' hidden' : ''}" aria-label="${label}"${active ? ' aria-current="page"' : ''}>${linkIcon}<span>${label}</span></a>`;
   }
 
-  const appVersion = 'BETA 1.4.1 RELEVANT UPDATE';
+  const appVersion = 'BETA 1.4.2 RELEVANT UPDATE';
   document.body.classList.add('has-side-navigation');
   document.body.insertAdjacentHTML('afterbegin', `
     <div class="side-nav-mobile-bar">

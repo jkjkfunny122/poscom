@@ -127,7 +127,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  router.get('/api/inventory/movements', requireAuth, async (req, res) => {
+  router.get('/api/inventory/movements', requireAuth, requireAdmin, async (req, res) => {
     try {
       const movementTypes = ['in_purchase', 'out_sale', 'out_repair', 'in_return', 'adjust'];
       const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
@@ -475,7 +475,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     OR COALESCE(sm.note, '') LIKE '%${WRITE_OFF_NOTE}%'
   )`;
 
-  router.get('/api/inventory/writes-off', requireAuth, async (req, res) => {
+  router.get('/api/inventory/writes-off', requireAuth, requireAdmin, async (req, res) => {
     try {
       const allowedTypes = ['in_purchase', 'out_sale', 'out_repair', 'in_return', 'adjust'];
       const type = typeof req.query.type === 'string' ? req.query.type.trim() : '';
@@ -684,7 +684,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     };
   }
 
-  router.post('/api/inventory/writes-off/:id/return', requireAuth, async (req, res) => {
+  router.post('/api/inventory/writes-off/:id/return', requireAuth, requireAdmin, async (req, res) => {
     const conn = await pool.getConnection();
     try {
       const idText = String(req.params.id || '').trim();
@@ -739,6 +739,140 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       return res.status(500).json({ success: false, message: 'ไม่สามารถคืนสต็อกได้' });
     } finally {
       conn.release();
+    }
+  });
+
+  // ==================== SPARE PARTS & LOTS BY ITEM_ID API ====================
+  router.get('/api/inventory/spare-parts', requireAuth, async (req, res) => {
+    try {
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+
+      const conditions = ['p.is_active = 1'];
+      const params = [];
+
+      if (search) {
+        conditions.push('(p.sku LIKE ? OR p.item_name LIKE ? OR p.brand LIKE ? OR p.model_spec LIKE ?)');
+        const kw = `%${search}%`;
+        params.push(kw, kw, kw, kw);
+      }
+
+      const [items] = await pool.query(
+        `SELECT
+           p.item_id,
+           p.sku,
+           p.item_name,
+           p.item_type,
+           p.category_id,
+           p.brand,
+           p.model_spec,
+           p.selling_price,
+           p.default_warranty_days,
+           p.location_bin,
+           COALESCE(lots.stock_qty, 0) AS stock_qty,
+           COALESCE(lots.lot_count, 0) AS lot_count
+         FROM products_parts p
+         LEFT JOIN (
+           SELECT
+             barcode,
+             SUM(quantity) AS stock_qty,
+             COUNT(*) AS lot_count
+           FROM product_lots
+           WHERE status = 'active' AND quantity > 0
+           GROUP BY barcode
+         ) lots ON lots.barcode = p.sku
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY p.item_name ASC, p.item_id DESC
+         LIMIT 5`,
+        [...params]
+      );
+
+      return res.json({
+        success: true,
+        items: items.map((item) => ({
+          ...item,
+          selling_price: Number(item.selling_price || 0),
+          stock_qty: Number(item.stock_qty || 0),
+          lot_count: Number(item.lot_count || 0),
+        })),
+      });
+    } catch (err) {
+      console.error('GET /api/inventory/spare-parts error:', err);
+      return res.status(500).json({ success: false, message: 'โหลดรายการอะไหล่ไม่สำเร็จ' });
+    }
+  });
+
+  router.get('/api/inventory/spare-parts/:itemId/lots', requireAuth, async (req, res) => {
+    try {
+      const itemId = Number(req.params.itemId);
+      if (!Number.isSafeInteger(itemId) || itemId <= 0) {
+        return res.status(400).json({ success: false, message: 'รหัส item_id ไม่ถูกต้อง' });
+      }
+
+      const [[part]] = await pool.query(
+        `SELECT
+           item_id,
+           sku,
+           item_name,
+           item_type,
+           category_id,
+           brand,
+           model_spec,
+           selling_price,
+           default_warranty_days,
+           location_bin,
+           is_active
+         FROM products_parts
+         WHERE item_id = ? AND is_active = 1
+         LIMIT 1`,
+        [itemId]
+      );
+
+      if (!part) {
+        return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลอะไหล่ใน products_parts' });
+      }
+
+      const [lots] = await pool.query(
+        `SELECT
+           lot_id,
+           barcode,
+           quantity,
+           cost_price,
+           expiration_date,
+           status
+         FROM product_lots
+         WHERE barcode = ?
+           AND status = 'active'
+           AND quantity > 0
+         ORDER BY (expiration_date IS NULL) ASC, expiration_date ASC, lot_id ASC`,
+        [part.sku]
+      );
+
+      const fallbackPrice = Number(part.selling_price || 0);
+
+      return res.json({
+        success: true,
+        part: {
+          ...part,
+          selling_price: fallbackPrice,
+        },
+        lots: lots.map((lot) => ({
+          lot_id: Number(lot.lot_id),
+          item_id: Number(part.item_id),
+          sku: part.sku,
+          item_name: part.item_name,
+          barcode: lot.barcode,
+          stock_qty: Number(lot.quantity || 0),
+          cost_price: Number(lot.cost_price || 0),
+          selling_price: fallbackPrice,
+          expiration_date: lot.expiration_date,
+          status: lot.status,
+          created_at: lot.created_at,
+        })),
+      });
+    } catch (err) {
+      console.error('GET /api/inventory/spare-parts/:itemId/lots error:', err);
+      return res.status(500).json({ success: false, message: 'โหลดข้อมูลล็อตอะไหล่ไม่สำเร็จ' });
     }
   });
 

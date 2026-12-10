@@ -1508,17 +1508,16 @@
       spareDropdown.classList.remove('hidden');
     }
 
-    async function loadSpareInventory(search = '', showDropdown = false) {
+   async function loadSpareInventory(search = '', showDropdown = false) {
       if (showDropdown) renderSpareDropdown([], true);
       try {
         const params = new URLSearchParams({
           search: search.trim(),
-          page: '1',
           limit: '10',
         });
-        const res = await fetch(`/api/inventory?${params.toString()}`);
+        const res = await fetch(`/api/inventory/spare-parts?${params.toString()}`);
         const data = await res.json();
-        if (!data.success) {
+        if (!res.ok || !data.success) {
           availableInventory = [];
           if (showDropdown) renderSpareDropdown([]);
           return;
@@ -1553,22 +1552,35 @@
       );
     }
 
-    async function promptLotsForItem(item, requestedQty = 1) {
-      if (!item) return window.showAppToast('กรุณาเลือกรายการอะไหล่จากรายการค้นหา', 'warning');
-      const res = await fetch(`/api/pos/scan?code=${encodeURIComponent(item.sku)}`);
+    async function fetchLotsByItemId(itemId) {
+      const res = await fetch(`/api/inventory/spare-parts/${Number(itemId)}/lots`);
       const data = await res.json();
-      const lots = res.ok && data.success && Array.isArray(data.lots) ? data.lots : [];
-      if (lots.length === 0) {
-        return window.showAppToast(`ไม่พบล็อตที่พร้อมใช้งานสำหรับ ${item.item_name}`, 'warning');
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'ไม่สามารถโหลดข้อมูลล็อตตาม item_id ได้');
       }
+      return data;
+    }
 
-      openSpareLotModal({
-        item_id: Number(item.item_id),
-        sku: item.sku,
-        item_name: item.item_name,
-        selling_price: Number(lots[0]?.selling_price ?? item.selling_price ?? 0),
-        lots,
-      }, requestedQty);
+    async function promptLotsForItem(item, requestedQty = 1) {
+      if (!item || !item.item_id) {
+        return window.showAppToast('กรุณาเลือกรายการอะไหล่จากรายการค้นหา', 'warning');
+      }
+      try {
+        const { part, lots } = await fetchLotsByItemId(item.item_id);
+        if (!Array.isArray(lots) || lots.length === 0) {
+          return window.showAppToast(`ไม่พบล็อตที่พร้อมใช้งานสำหรับ ${part.item_name}`, 'warning');
+        }
+
+        openSpareLotModal({
+          item_id: Number(part.item_id),
+          sku: part.sku,
+          item_name: part.item_name,
+          selling_price: Number(part.selling_price ?? lots[0]?.selling_price ?? 0),
+          lots,
+        }, requestedQty);
+      } catch (err) {
+        window.showAppToast(err.message || 'โหลดข้อมูลล็อตอะไหล่ไม่สำเร็จ', 'error');
+      }
     }
 
     spareSearchInput.addEventListener('focus', () => loadSpareInventory(spareSearchInput.value, true));
@@ -1608,49 +1620,79 @@
 
       setSpareScanStatus(`กำลังค้นหา ${code}...`);
       try {
-        const res = await fetch(`/api/pos/scan?code=${encodeURIComponent(code)}`);
-        const data = await res.json();
-        if (!res.ok || !data.success || !Array.isArray(data.lots) || data.lots.length === 0) {
-          const msg = data.message || `ไม่พบสินค้าหรือล็อต "${code}"`;
+        const lotMatch = /^LOT-(\d+)$/i.exec(code);
+        let matchedItem = null;
+        let preselectedLotId = null;
+
+        if (lotMatch) {
+          preselectedLotId = Number(lotMatch[1]);
+          const scanRes = await fetch(`/api/pos/scan?code=${encodeURIComponent(code)}`);
+          const scanData = await scanRes.json();
+          const firstLot = scanRes.ok && scanData.success ? scanData.lots?.[0] : null;
+          if (firstLot?.item_id) {
+            matchedItem = { item_id: Number(firstLot.item_id) };
+          }
+        } else {
+          await loadSpareInventory(code, false);
+          matchedItem = availableInventory.find((i) =>
+            String(i.sku || '').toLowerCase() === code.toLowerCase()
+            || String(i.item_name || '').toLowerCase().includes(code.toLowerCase())
+          ) || availableInventory[0] || null;
+        }
+
+        if (!matchedItem?.item_id) {
+          const msg = `ไม่พบรายการอะไหล่สำหรับ "${code}"`;
           setSpareScanStatus(msg, true);
           window.showAppToast(msg, 'error');
           return;
         }
 
-        const firstLot = data.lots[0];
+        const { part, lots } = await fetchLotsByItemId(matchedItem.item_id);
+        if (!Array.isArray(lots) || lots.length === 0) {
+          const msg = `ไม่พบล็อตที่พร้อมใช้งานสำหรับ ${part.item_name}`;
+          setSpareScanStatus(msg, true);
+          window.showAppToast(msg, 'warning');
+          return;
+        }
+
         const candidate = {
-          item_id: Number(firstLot.item_id),
-          sku: firstLot.sku,
-          item_name: firstLot.item_name,
-          selling_price: Number(firstLot.selling_price ?? 0),
-          lots: data.lots,
+          item_id: Number(part.item_id),
+          sku: part.sku,
+          item_name: part.item_name,
+          selling_price: Number(part.selling_price ?? 0),
+          lots,
         };
         const reqQty = Math.max(1, Number(spareQtyInput.value) || 1);
 
-        if (data.mode === 'lot') {
-          addSpareItemWithLot(candidate, firstLot, reqQty);
-          setSpareScanStatus(`เพิ่ม LOT-${firstLot.lot_id} · ${candidate.item_name} (${formatBaht(firstLot.selling_price)})`);
+        if (preselectedLotId) {
+          const exactLot = lots.find((l) => Number(l.lot_id) === preselectedLotId);
+          if (exactLot) {
+            addSpareItemWithLot(candidate, exactLot, reqQty);
+            setSpareScanStatus(`เพิ่ม LOT-${exactLot.lot_id} · ${candidate.item_name} (${formatBaht(exactLot.selling_price)})`);
+            spareBarcodeInput.value = '';
+            return;
+          }
+        }
+
+        if (lots.length === 1) {
+          addSpareItemWithLot(candidate, lots[0], reqQty);
+          setSpareScanStatus(`เพิ่ม LOT-${lots[0].lot_id} · ${candidate.item_name} (${formatBaht(lots[0].selling_price)})`);
           spareBarcodeInput.value = '';
           return;
         }
 
-        if (data.lots.length === 1) {
-          addSpareItemWithLot(candidate, data.lots[0], reqQty);
-          setSpareScanStatus(`เพิ่ม LOT-${data.lots[0].lot_id} · ${candidate.item_name} (${formatBaht(data.lots[0].selling_price)})`);
-          spareBarcodeInput.value = '';
-          return;
-        }
-
-        setSpareScanStatus(`พบ ${data.lots.length} ล็อตสำหรับ ${candidate.item_name} กรุณาเลือกล็อต`);
+        setSpareScanStatus(`พบ ${lots.length} ล็อตสำหรับ ${candidate.item_name} กรุณาเลือกล็อต`);
         spareBarcodeInput.value = '';
         openSpareLotModal(candidate, reqQty);
       } catch (err) {
-        setSpareScanStatus('สแกนบาร์โค้ดไม่สำเร็จ', true);
-        window.showAppToast('เชื่อมต่อระบบสแกนบาร์โค้ดไม่สำเร็จ', 'error');
+        setSpareScanStatus(err.message || 'สแกนบาร์โค้ดไม่สำเร็จ', true);
+        window.showAppToast(err.message || 'เชื่อมต่อระบบสแกนบาร์โค้ดไม่สำเร็จ', 'error');
       } finally {
         spareBarcodeInput.focus();
       }
     }
+
+
 
     spareBarcodeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
