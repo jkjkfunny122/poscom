@@ -644,6 +644,9 @@
   .flex-none {
     flex: none;
   }
+  .flex-shrink {
+    flex-shrink: 1;
+  }
   .shrink-0 {
     flex-shrink: 0;
   }
@@ -2149,17 +2152,37 @@
     }
   }
   @media (width >= 48rem) {
+    .md\:flex {
+      display: flex;
+    }
     .md\:hidden {
       display: none;
     }
     .md\:w-auto {
       width: auto;
     }
+    .md\:max-w-\[16rem\] {
+      max-width: 16rem;
+    }
     .md\:flex-row {
       flex-direction: row;
     }
+    .md\:items-center {
+      align-items: center;
+    }
+    .md\:justify-center {
+      justify-content: center;
+    }
     .md\:justify-start {
       justify-content: flex-start;
+    }
+    .md\:truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .md\:overflow-x-auto {
+      overflow-x: auto;
     }
   }
   @media (width >= 64rem) {
