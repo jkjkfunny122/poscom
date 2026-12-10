@@ -6,6 +6,7 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
   <title>จัดการคลังสินค้า</title>
   <link href="/asset/css/output.css" rel="stylesheet">
+  <script src="/asset/js/barcode-scanner.js"></script>
 </head>
 
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
@@ -244,7 +245,25 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label for="create-inv-sku" class="mb-1 block text-[11px] font-semibold text-slate-300">รหัส SKU *</label>
-            <input id="create-inv-sku" type="text" required placeholder="เช่น PRT-004" class="w-full rounded-xl border border-slate-700/80 bg-slate-950 p-2.5 font-mono text-white">
+            <input id="create-inv-sku" type="text" required placeholder="สแกนบาร์โค้ดหรือพิมพ์ เช่น PRT-004" class="w-full rounded-xl border border-slate-700/80 bg-slate-950 p-2.5 font-mono text-white">
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <button id="inv-camera-scan-btn" type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-950/60 px-2.5 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-900/70 cursor-pointer">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span id="inv-camera-scan-btn-label">เปิดกล้องสแกน</span>
+              </button>
+              <button id="inv-photo-scan-btn" type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-800 cursor-pointer">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                ถ่ายรูปบาร์โค้ด
+              </button>
+              <input id="inv-photo-scan-input" type="file" accept="image/*" capture="environment" hidden>
+              <span id="inv-scan-status" class="text-[11px] text-slate-400"></span>
+            </div>
+            <div id="inv-camera-box" class="mt-2 text-slate-300" hidden></div>
           </div>
           <div>
             <label for="create-inv-type" class="mb-1 block text-[11px] font-semibold text-slate-300">ประเภท</label>
@@ -368,6 +387,12 @@
     const invEditEmptyState = document.getElementById('inv-edit-empty-state');
     const createItemModal = document.getElementById('create-item-modal');
     const createItemForm = document.getElementById('create-item-form');
+    const createSkuInput = document.getElementById('create-inv-sku');
+    const invCameraScanBtn = document.getElementById('inv-camera-scan-btn');
+    const invCameraScanBtnLabel = document.getElementById('inv-camera-scan-btn-label');
+    const invPhotoScanBtn = document.getElementById('inv-photo-scan-btn');
+    const invPhotoScanInput = document.getElementById('inv-photo-scan-input');
+    const invScanStatusEl = document.getElementById('inv-scan-status');
     const openCreateItemButton = document.getElementById('open-create-item-modal-btn');
     const invCategoryDropdown = document.getElementById('inv-category-dropdown');
     const invCategoryDropdownWrap = document.getElementById('inv-category-dropdown-wrap');
@@ -686,11 +711,81 @@
     });
     window.addEventListener('resize', syncEditPanelPresentation);
 
+    function setInvScanStatus(message, isError = false) {
+      invScanStatusEl.textContent = message;
+      invScanStatusEl.className = `text-[11px] ${isError ? 'text-rose-400' : 'text-slate-400'}`;
+    }
+
+    const invBarcodeScanner = window.BarcodeScanner?.create({
+      container: '#inv-camera-box',
+      formats: ['Code128', 'EAN13', 'EAN8', 'Code39', 'UPCA', 'UPCE'],
+      hint: 'วางบาร์โค้ดในกรอบ ให้เส้นแดงพาดผ่านบาร์โค้ด ในที่สว่าง และรอให้ภาพชัดสักครู่',
+      onScan: (code) => {
+        const cleanCode = String(code || '').trim();
+        if (!cleanCode) return;
+        createSkuInput.value = cleanCode;
+        createSkuInput.dispatchEvent(new Event('input', { bubbles: true }));
+        setInvScanStatus(`สแกนได้รหัส ${cleanCode}`);
+        window.showAppToast(`กรอกรหัส SKU: ${cleanCode} แล้ว`, 'success');
+        invBarcodeScanner.stop();
+        createSkuInput.focus();
+      },
+      onError: (message) => {
+        setInvScanStatus(message, true);
+        window.showAppToast(message, 'error');
+      },
+      onStateChange: (isRunning) => {
+        invCameraScanBtnLabel.textContent = isRunning ? 'ปิดกล้อง' : 'เปิดกล้องสแกน';
+        invCameraScanBtn.classList.toggle('bg-rose-950/70', isRunning);
+        invCameraScanBtn.classList.toggle('border-rose-400/50', isRunning);
+        invCameraScanBtn.classList.toggle('text-rose-200', isRunning);
+        invCameraScanBtn.classList.toggle('bg-indigo-950/60', !isRunning);
+        invCameraScanBtn.classList.toggle('border-indigo-400/40', !isRunning);
+        invCameraScanBtn.classList.toggle('text-indigo-200', !isRunning);
+      },
+    });
+
+    invCameraScanBtn.addEventListener('click', () => {
+      if (!invBarcodeScanner) return;
+      invBarcodeScanner.toggle();
+    });
+
+    invPhotoScanBtn.addEventListener('click', () => {
+      invPhotoScanInput.click();
+    });
+
+    invPhotoScanInput.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !invBarcodeScanner) return;
+      setInvScanStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+      try {
+        const code = await invBarcodeScanner.scanFile(file);
+        if (!code) {
+          setInvScanStatus('อ่านบาร์โค้ดจากรูปไม่ได้', true);
+          window.showAppToast('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ชัดและเต็มบาร์โค้ด หรือพิมพ์รหัส', 'error');
+        }
+      } finally {
+        createSkuInput.focus();
+      }
+    });
+
+    createSkuInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && createSkuInput.value.trim()) {
+        event.preventDefault();
+        setInvScanStatus(`รับรหัส ${createSkuInput.value.trim()} แล้ว`);
+        document.getElementById('create-inv-name').focus();
+      }
+    });
+
+    window.addEventListener('pagehide', () => invBarcodeScanner?.stop());
+
     const createItemModalController = window.createSiteModal(createItemModal, closeCreateItemModal);
 
     function openCreateItemModal() {
       const selectedCategory = document.getElementById('create-inv-category').value;
       createItemForm.reset();
+      setInvScanStatus('');
       if (selectedCategory) {
         const categorySelect = document.getElementById('create-inv-category');
         categorySelect.value = selectedCategory;
@@ -700,6 +795,8 @@
     }
 
     function closeCreateItemModal() {
+      invBarcodeScanner?.stop();
+      setInvScanStatus('');
       createItemModalController.close();
     }
 
