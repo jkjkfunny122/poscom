@@ -116,7 +116,7 @@
 
       <!-- ตารางแสดงรายการสินค้าเป็น lot ๆ -->
       <div class="pos-products-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
-        <table class="w-full min-w-[600px] border-collapse text-left text-xs text-slate-200">
+        <table class="responsive-card-table w-full min-w-[600px] border-collapse text-left text-xs text-slate-200">
           <thead class="sticky top-0 z-10 bg-slate-900/95 text-[11px] font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-800">
             <tr>
               <th class="px-3 py-2.5">ล็อต / บาร์โค้ด</th>
@@ -504,58 +504,68 @@
       }))], selectedCategoryId);
     }
 
-    function renderLotsTable(items, pagination) {
-      const total = pagination.totalItems ?? items.length;
-      const start = total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
-      const end = Math.min(total, pagination.page * pagination.limit);
+    // แทนที่ renderLotsTable ใน products.html
+function renderLotsTable(items, pagination) {
+  const total = pagination.totalItems ?? items.length;
+  const start = total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
+  const end = Math.min(total, pagination.page * pagination.limit);
 
-      document.getElementById('pos-item-count-text').textContent = total
-        ? `แสดง ${start}-${end} จากทั้งหมด ${total} ล็อต (หน้า ${pagination.page}/${pagination.totalPages})`
-        : 'แสดง 0 รายการ';
+  document.getElementById('pos-item-count-text').textContent = total
+    ? `แสดง ${start}-${end} จากทั้งหมด ${total} ล็อต (หน้า ${pagination.page}/${pagination.totalPages})`
+    : 'แสดง 0 รายการ';
 
-      if (items.length === 0) {
-        posLotsTbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">ไม่พบล็อตสินค้าที่ค้นหา</td></tr>';
-        return;
-      }
+  if (items.length === 0) {
+    posLotsTbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">ไม่พบล็อตสินค้าที่ค้นหา</td></tr>';
+    return;
+  }
 
-      posLotsTbody.innerHTML = items.map((item) => {
-        const lotId = Number(item.lot_id);
-        const stockQty = Number(item.stock_qty || 0);
-        const outOfStock = stockQty <= 0;
-        const spec = [item.brand, item.model_spec].filter(Boolean).join(' · ');
-        return `
-          <tr data-lot-id="${lotId}" class="lot-row transition ${outOfStock ? 'opacity-55 bg-slate-950/40' : 'hover:bg-slate-900/80 cursor-pointer'}">
-            <td class="px-3 py-2.5 align-middle">
-              <div class="font-mono font-semibold text-blue-300">LOT-${lotId}</div>
-              <div class="font-mono text-[11px] text-slate-400">${escapeHtml(item.sku)}</div>
-            </td>
-            <td class="px-3 py-2.5 align-middle">
-              <div class="flex items-center gap-1.5">
-                <span class="font-semibold text-white">${escapeHtml(item.item_name)}</span>
-                <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">${item.item_type === 'product' ? 'สินค้า' : 'อะไหล่'}</span>
-              </div>
-              ${spec ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(spec)}</div>` : ''}
-            </td>
-            <td class="px-3 py-2.5 align-middle whitespace-nowrap">
-              <div>${getExpiryBadge(item.expiration_date)}</div>
-              ${item.received_date ? `<div class="text-[10px] text-slate-500 mt-0.5">รับเข้า ${escapeHtml(item.received_date)}</div>` : ''}
-            </td>
-            <td class="px-3 py-2.5 align-middle text-right font-semibold ${outOfStock ? 'text-rose-400' : 'text-slate-100'} whitespace-nowrap">
-              ${outOfStock ? 'หมดสต็อก' : `${stockQty.toLocaleString('th-TH')} ชิ้น`}
-            </td>
-            <td class="px-3 py-2.5 align-middle text-right font-bold text-emerald-400 whitespace-nowrap">
-              ${formatBaht(item.selling_price)}
-            </td>
-            <td class="px-3 py-2.5 align-middle text-right">
-              <button type="button" data-add-lot="${lotId}" ${outOfStock ? 'disabled' : ''}
-                class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${outOfStock ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-500 cursor-pointer'}">
-                + เพิ่ม
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
+  posLotsTbody.innerHTML = items.map((item) => {
+    const lotId = Number(item.lot_id);
+    const stockQty = Number(item.stock_qty || 0);
+    const outOfStock = stockQty <= 0;
+    const spec = [item.brand, item.model_spec].filter(Boolean).join(' · ');
+    return `
+      <tr data-lot-id="${lotId}" class="lot-row transition ${outOfStock ? 'opacity-55 bg-slate-950/40' : 'hover:bg-slate-900/80 cursor-pointer'}">
+        <td data-label="ล็อต / บาร์โค้ด" class="px-3 py-2.5 align-middle">
+          <div>
+            <div class="font-mono font-semibold text-blue-300">LOT-${lotId}</div>
+            <div class="font-mono text-[11px] text-slate-400">${escapeHtml(item.sku)}</div>
+          </div>
+        </td>
+        <td data-label="สินค้า" class="px-3 py-2.5 align-middle">
+          <div>
+            <div class="flex flex-wrap items-center justify-end md:justify-start gap-1.5">
+              <span class="font-semibold text-white">${escapeHtml(item.item_name)}</span>
+              <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">${item.item_type === 'product' ? 'สินค้า' : 'อะไหล่'}</span>
+            </div>
+            ${spec ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(spec)}</div>` : ''}
+          </div>
+        </td>
+        <td data-label="วันหมดอายุ" data-mobile-collapsible="true" class="px-3 py-2.5 align-middle whitespace-nowrap">
+          <div>
+            <div>${getExpiryBadge(item.expiration_date)}</div>
+            ${item.received_date ? `<div class="text-[10px] text-slate-500 mt-0.5">รับเข้า ${escapeHtml(item.received_date)}</div>` : ''}
+          </div>
+        </td>
+        <td data-label="คงเหลือ" class="px-3 py-2.5 align-middle text-right font-semibold ${outOfStock ? 'text-rose-400' : 'text-slate-100'} whitespace-nowrap">
+          <span>${outOfStock ? 'หมดสต็อก' : `${stockQty.toLocaleString('th-TH')} ชิ้น`}</span>
+        </td>
+        <td data-label="ราคาขาย" class="px-3 py-2.5 align-middle text-right font-bold text-emerald-400 whitespace-nowrap">
+          <span>${formatBaht(item.selling_price)}</span>
+        </td>
+        <td data-label="จัดการ" class="px-3 py-2.5 align-middle text-right">
+          <div class="responsive-card-actions">
+            <button type="button" data-expand-lot="${lotId}" class="mobile-expand-btn" aria-expanded="false">ดูรายละเอียดย่อ</button>
+            <button type="button" data-add-lot="${lotId}" ${outOfStock ? 'disabled' : ''}
+              class="inline-flex w-full md:w-auto items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${outOfStock ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-500 cursor-pointer'}">
+              + เพิ่ม
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
     function renderPagination({ page, totalPages, totalItems }) {
       if (!totalItems) {
@@ -734,14 +744,25 @@
       loadPosItems(Number(btn.dataset.page));
     });
 
-    posLotsTbody.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-add-lot]');
-      const row = e.target.closest('tr[data-lot-id]');
-      const lotId = Number(btn?.dataset.addLot || row?.dataset.lotId);
-      if (!lotId) return;
-      const lot = allItems.find((i) => Number(i.lot_id) === lotId);
-      if (lot) addLotToCart(lot);
-    });
+    // ใน event listener ของ posLotsTbody ให้เพิ่มการจัดการปุ่มขยายก่อนตรวจสอบ data-add-lot
+posLotsTbody.addEventListener('click', (e) => {
+  const expandBtn = e.target.closest('[data-expand-lot]');
+  if (expandBtn) {
+    const row = expandBtn.closest('tr');
+    if (!row) return;
+    const expanded = row.classList.toggle('is-expanded');
+    expandBtn.setAttribute('aria-expanded', String(expanded));
+    expandBtn.textContent = expanded ? 'ย่อข้อมูล' : 'ดูรายละเอียดย่อ';
+    return;
+  }
+
+  const btn = e.target.closest('[data-add-lot]');
+  const row = e.target.closest('tr[data-lot-id]');
+  const lotId = Number(btn?.dataset.addLot || row?.dataset.lotId);
+  if (!lotId) return;
+  const lot = allItems.find((i) => Number(i.lot_id) === lotId);
+  if (lot) addLotToCart(lot);
+});
 
     async function pullRepairBill(repairNoInput) {
       let repairNo = (repairNoInput || posSearchInput.value).trim();
