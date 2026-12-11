@@ -298,6 +298,7 @@
       }[method] || method || 'ไม่ระบุ');
       const isCancelled = (bill) => ['cancelled', 'canceled', 'void', 'voided'].includes(String(first(bill.sale_status, bill.status, bill.bill_status, '')).toLowerCase());
       const statusLabel = (bill) => isCancelled(bill) ? 'ยกเลิก' : 'ปกติ';
+      const staffName = (bill) => first(bill.staff_name, bill.staff?.full_name, bill.staff?.name, bill.seller_name, '-');
 
       async function request(url, options = {}) {
         const response = await fetch(url, {
@@ -432,15 +433,15 @@
       }
 
       function printBill(fullBill, items) {
-        const rows = Array.isArray(items) ? items.map((item) => {
-          const name = first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการ');
-          const qty = Number(first(item.qty, item.quantity, 0));
-          const price = Number(first(item.unit_price, item.price, item.net_total, 0));
-          return `<tr><td>${escapeHtml(name)}</td><td class="print-right">${qty.toLocaleString('th-TH')}</td><td class="print-right">${money(price)}</td><td class="print-right">${money(first(item.subtotal, item.line_total, item.total, qty * price))}</td></tr>`;
-        }).join('') : '';
-        $('bill-print-area').innerHTML = `<div style="text-align:center"><h1 style="font-size:22px;font-weight:bold">ใบเสร็จรับเงิน / บิลขายสินค้า</h1><p>เลขที่บิล: ${escapeHtml(billNo(fullBill))}</p></div><div style="margin-top:18px"><p>วันที่: ${escapeHtml(billDate(fullBill))}</p><p>ลูกค้า: ${escapeHtml(customerName(fullBill))}</p><p>ช่องทางชำระเงิน: ${escapeHtml(paymentLabel(paymentMethod(fullBill)))}</p></div><table><thead><tr><th>รายการ</th><th class="print-right">จำนวน</th><th class="print-right">ราคา/หน่วย</th><th class="print-right">รวม</th></tr></thead><tbody>${rows || '<tr><td colspan="4">ไม่มีข้อมูลรายการ</td></tr>'}</tbody></table><div style="margin-top:18px;text-align:right;font-size:16px;font-weight:bold">ยอดสุทธิ ฿${money(total(fullBill))}</div><p style="margin-top:36px;text-align:center">ขอบคุณที่ใช้บริการ</p>`;
-        window.print();
-      }
+  const rows = Array.isArray(items) ? items.map((item) => {
+    const name = first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการ');
+    const qty = Number(first(item.qty, item.quantity, 0));
+    const price = Number(first(item.unit_price, item.price, item.net_total, 0));
+    return `<tr><td>${escapeHtml(name)}</td><td class="print-right">${qty.toLocaleString('th-TH')}</td><td class="print-right">${money(price)}</td><td class="print-right">${money(first(item.subtotal, item.line_total, item.total, qty * price))}</td></tr>`;
+  }).join('') : '';
+  $('bill-print-area').innerHTML = `<div style="text-align:center"><h1 style="font-size:22px;font-weight:bold">ใบเสร็จรับเงิน / บิลขายสินค้า</h1><p>เลขที่บิล: ${escapeHtml(billNo(fullBill))}</p></div><div style="margin-top:18px"><p>วันที่: ${escapeHtml(billDate(fullBill))}</p><p>ลูกค้า: ${escapeHtml(customerName(fullBill))}</p><p>ผู้ขาย: ${escapeHtml(staffName(fullBill))}</p><p>ช่องทางชำระเงิน: ${escapeHtml(paymentLabel(paymentMethod(fullBill)))}</p></div><table><thead><tr><th>รายการ</th><th class="print-right">จำนวน</th><th class="print-right">ราคา/หน่วย</th><th class="print-right">รวม</th></tr></thead><tbody>${rows || '<tr><td colspan="4">ไม่มีข้อมูลรายการ</td></tr>'}</tbody></table><div style="margin-top:18px;text-align:right;font-size:16px;font-weight:bold">ยอดสุทธิ ฿${money(total(fullBill))}</div><p style="margin-top:36px;text-align:center">ขอบคุณที่ใช้บริการ</p>`;
+  window.print();
+}
 
       function openCancelModal(bill, button) {
         cancellingBill = bill;
