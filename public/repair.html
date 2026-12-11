@@ -147,9 +147,9 @@
             </div>
 
             <div class="relative text-xs">
-              <label class="block text-slate-300 font-semibold mb-1">ชื่อผู้ซ่อม</label>
+              <label for="detail-technician-name" class="block text-slate-300 font-semibold mb-1">ชื่อผู้ซ่อม</label>
               <div class="relative flex items-center">
-                <input id="detail-technician-name" type="text" autocomplete="off" placeholder="พิมพ์หรือคลิกเลือกชื่อผู้ซ่อม..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3 pr-8 py-2 text-white focus:outline-none focus:border-blue-500">
+                <input id="detail-technician-name" type="text" autocomplete="off" placeholder="พิมพ์หรือคลิกเลือกรายชื่อช่าง (technician)..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3 pr-8 py-2 text-white focus:outline-none focus:border-blue-500">
                 <input id="detail-technician-id" type="hidden">
                 <button id="toggle-tech-dropdown-btn" type="button" title="เลือกรายชื่อผู้ซ่อม" class="absolute right-2 text-slate-400 hover:text-white px-1 cursor-pointer">▾</button>
               </div>
@@ -272,6 +272,15 @@
           <div>
             <label for="new-warranty-days" class="mb-1 block font-medium text-slate-300">ประกันงานซ่อม (วัน)</label>
             <input id="new-warranty-days" type="number" min="0" value="30" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+          </div>
+          <div class="relative sm:col-span-2">
+            <label for="new-technician-name" class="mb-1 block font-medium text-slate-300">ชื่อผู้ซ่อม (Technician)</label>
+            <div class="relative flex items-center">
+              <input id="new-technician-name" type="text" autocomplete="off" placeholder="พิมพ์หรือคลิกเลือกรายชื่อช่าง (technician)..." class="w-full rounded-xl border border-slate-700 bg-slate-950 pl-3 pr-8 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+              <input id="new-technician-id" type="hidden">
+              <button id="toggle-new-tech-dropdown-btn" type="button" title="เลือกรายชื่อผู้ซ่อม" class="absolute right-2.5 text-slate-400 hover:text-white px-1 cursor-pointer">▾</button>
+            </div>
+            <div id="new-technician-dropdown" class="hidden absolute left-0 right-0 z-40 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-40 overflow-y-auto"></div>
           </div>
         </div>
 
@@ -591,6 +600,7 @@
 
     function closeCreateRepairModal() {
       cusDropdown.classList.add('hidden');
+      newTechDropdown.classList.add('hidden');
       createRepairModalController.close();
     }
 
@@ -744,7 +754,6 @@
       { value: 'repairing', label: 'กำลังซ่อม' },
       { value: 'completed', label: 'ซ่อมเสร็จแล้ว' },
       { value: 'delivered', label: 'ส่งมอบแล้ว' },
-      // { value: 'cancelled', label: 'ยกเลิก' },
     ];
 
     const repairStatusDropdown = createCustomDropdown({
@@ -768,73 +777,91 @@
     });
     detailStatusDropdown.setOptions(repairStatusOptions.filter((option) => option.value !== 'all'), 'received');
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatBaht(val) {
+      return '฿' + Number(val || 0).toLocaleString('th-TH');
+    }
+
     const techNameInput = document.getElementById('detail-technician-name');
     const techIdInput = document.getElementById('detail-technician-id');
     const techDropdown = document.getElementById('technician-dropdown');
     const toggleTechBtn = document.getElementById('toggle-tech-dropdown-btn');
 
-    function mergeTechnicianOptions(extraNames = []) {
-      const map = new Map();
-      technicianOptions.forEach((t) => {
-        if (t.name) map.set(t.name.toLowerCase(), t);
-      });
-      extraNames.forEach((entry) => {
-        const name = typeof entry === 'string' ? entry.trim() : String(entry?.name || '').trim();
-        const id = typeof entry === 'object' ? (entry?.id ?? null) : null;
-        if (!name) return;
-        const key = name.toLowerCase();
-        if (!map.has(key)) map.set(key, { id, name });
-        else if (id && !map.get(key).id) map.get(key).id = id;
-      });
-      technicianOptions = Array.from(map.values());
-    }
+    const newTechNameInput = document.getElementById('new-technician-name');
+    const newTechIdInput = document.getElementById('new-technician-id');
+    const newTechDropdown = document.getElementById('new-technician-dropdown');
+    const toggleNewTechBtn = document.getElementById('toggle-new-tech-dropdown-btn');
 
-    async function loadTechnicians() {
+    let techFetchSeq = 0;
+
+    async function fetchTechniciansByRole() {
+      const seq = ++techFetchSeq;
       try {
-        const res = await fetch('/api/staff');
-        if (res.ok) {
-          const data = await res.json();
-          const list = Array.isArray(data) ? data : (data.staff || data.users || data.data || []);
-          mergeTechnicianOptions(
-            list.map((s) => ({
-              id: s.staff_id ?? s.user_id ?? s.id ?? null,
-              name: s.full_name || s.staff_name || s.name || s.username || '',
-            }))
-          );
-        }
-      } catch (_) {}
+        const res = await fetch('/api/staff?role=technician');
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (seq !== techFetchSeq) return null;
+        const rawList = Array.isArray(data) ? data : (data.staff || data.users || data.data || []);
+        const techOnly = rawList.filter((s) => !s.role || String(s.role).toLowerCase() === 'technician');
+        const map = new Map();
+        techOnly.forEach((s) => {
+          const name = String(s.full_name || s.staff_name || s.name || s.username || '').trim();
+          const id = s.staff_id ?? s.user_id ?? s.id ?? null;
+          if (!name) return;
+          const key = name.toLowerCase();
+          if (!map.has(key)) map.set(key, { id, name });
+          else if (id && !map.get(key).id) map.get(key).id = id;
+        });
+        const list = Array.from(map.values());
+        technicianOptions = list;
+        return list;
+      } catch (_) {
+        return [];
+      }
     }
 
-    function renderTechnicianDropdown(query = '') {
+    function renderTechnicianDropdownTo(dropdownEl, query = '', list = technicianOptions) {
       const kw = query.trim().toLowerCase();
-      const matches = technicianOptions.filter((t) => !kw || t.name.toLowerCase().includes(kw));
+      const matches = (list || []).filter((t) => !kw || t.name.toLowerCase().includes(kw));
       if (matches.length === 0) {
-        techDropdown.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">ไม่พบรายชื่อที่ตรงกัน (พิมพ์ชื่อผู้ซ่อมใหม่ได้ตามปกติ)</div>`;
-        techDropdown.classList.remove('hidden');
+        dropdownEl.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">ไม่พบรายชื่อช่าง (technician) ที่ตรงกัน</div>`;
+        dropdownEl.classList.remove('hidden');
         return;
       }
-      techDropdown.innerHTML = matches.map((t) => `
-        <button type="button" data-name="${t.name.replace(/"/g, '&quot;')}" data-id="${t.id ?? ''}" class="tech-option w-full text-left px-3 py-2 hover:bg-slate-800 transition flex items-center justify-between border-b border-slate-800/70 last:border-b-0 cursor-pointer">
-          <span class="text-xs font-medium text-white truncate">${t.name}</span>
+      dropdownEl.innerHTML = matches.map((t) => `
+        <button type="button" data-name="${escapeHtml(t.name)}" data-id="${escapeHtml(t.id ?? '')}" class="tech-option w-full text-left px-3 py-2 hover:bg-slate-800 transition flex items-center justify-between border-b border-slate-800/70 last:border-b-0 cursor-pointer">
+          <span class="text-xs font-medium text-white truncate">${escapeHtml(t.name)}</span>
           <span class="text-[10px] text-blue-400 font-semibold shrink-0">เลือก</span>
         </button>
       `).join('');
-      techDropdown.classList.remove('hidden');
+      dropdownEl.classList.remove('hidden');
     }
 
-    techNameInput.addEventListener('focus', () => renderTechnicianDropdown(techNameInput.value));
-    techNameInput.addEventListener('input', (e) => {
-      const val = e.target.value.trim().toLowerCase();
-      const matched = technicianOptions.find((t) => t.name.toLowerCase() === val);
-      techIdInput.value = matched && matched.id ? String(matched.id) : '';
-      renderTechnicianDropdown(e.target.value);
-    });
+    async function openAndFetchTechDropdown(inputEl, idEl, dropdownEl, query = '') {
+      dropdownEl.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">กำลังโหลดรายชื่อช่าง...</div>`;
+      dropdownEl.classList.remove('hidden');
+      const list = await fetchTechniciansByRole();
+      if (!list) return;
+      const matched = list.find((t) => t.name.toLowerCase() === query.trim().toLowerCase());
+      idEl.value = matched && matched.id ? String(matched.id) : '';
+      renderTechnicianDropdownTo(dropdownEl, query, list);
+    }
+
+    techNameInput.addEventListener('focus', () => openAndFetchTechDropdown(techNameInput, techIdInput, techDropdown, techNameInput.value));
+    techNameInput.addEventListener('input', (e) => openAndFetchTechDropdown(techNameInput, techIdInput, techDropdown, e.target.value));
     toggleTechBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!techDropdown.classList.contains('hidden')) techDropdown.classList.add('hidden');
       else {
-        renderTechnicianDropdown('');
         techNameInput.focus();
+        openAndFetchTechDropdown(techNameInput, techIdInput, techDropdown, '');
       }
     });
     techDropdown.addEventListener('click', (e) => {
@@ -844,49 +871,167 @@
       techIdInput.value = btn.dataset.id || '';
       techDropdown.classList.add('hidden');
     });
+
+    newTechNameInput.addEventListener('focus', () => openAndFetchTechDropdown(newTechNameInput, newTechIdInput, newTechDropdown, newTechNameInput.value));
+    newTechNameInput.addEventListener('input', (e) => openAndFetchTechDropdown(newTechNameInput, newTechIdInput, newTechDropdown, e.target.value));
+    toggleNewTechBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!newTechDropdown.classList.contains('hidden')) newTechDropdown.classList.add('hidden');
+      else {
+        newTechNameInput.focus();
+        openAndFetchTechDropdown(newTechNameInput, newTechIdInput, newTechDropdown, '');
+      }
+    });
+    newTechDropdown.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tech-option');
+      if (!btn) return;
+      newTechNameInput.value = btn.dataset.name || '';
+      newTechIdInput.value = btn.dataset.id || '';
+      newTechDropdown.classList.add('hidden');
+    });
+
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#detail-technician-name') && !e.target.closest('#technician-dropdown') && !e.target.closest('#toggle-tech-dropdown-btn')) {
         techDropdown.classList.add('hidden');
       }
+      if (!e.target.closest('#new-technician-name') && !e.target.closest('#new-technician-dropdown') && !e.target.closest('#toggle-new-tech-dropdown-btn')) {
+        newTechDropdown.classList.add('hidden');
+      }
     });
 
-    async function loadCustomerSuggestions() {
+    let customerFetchSeq = 0;
+    let createCusSearchTimer = null;
+    let editCusSearchTimer = null;
+
+    async function fetchCustomerSuggestions(search = '') {
+      const seq = ++customerFetchSeq;
       try {
-        const res = await fetch('/api/customers');
-        if (res.status === 401) return;
+        const params = new URLSearchParams();
+        const trimmed = String(search || '').trim();
+        if (trimmed) params.set('search', trimmed);
+        const queryString = params.toString();
+        const res = await fetch(queryString ? `/api/customers?${queryString}` : '/api/customers');
+        if (res.status === 401) return [];
         const data = await res.json();
-        customerList = Array.isArray(data) ? data : (data.customers || data.data || []);
+        if (seq !== customerFetchSeq) return null;
+        const list = Array.isArray(data) ? data : (data.customers || data.data || []);
+        customerList = list;
+        return list;
       } catch (err) {
         console.error('Load customers dropdown error:', err);
+        return customerList;
       }
     }
 
-    function renderCustomerDropdown(query = '') {
-      const keyword = query.trim().toLowerCase();
-      const matches = customerList.filter((c) => {
-        if (!keyword) return true;
-        return String(c.full_name || '').toLowerCase().includes(keyword)
-          || String(c.phone || '').toLowerCase().includes(keyword)
-          || String(c.customer_code || '').toLowerCase().includes(keyword);
-      }).slice(0, 5);
+    function getCustomerId(customer) {
+      return customer?.customer_id ?? customer?.id ?? null;
+    }
 
-      if (matches.length === 0) {
-        cusDropdown.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">ไม่พบสมาชิกที่ตรงกัน (พิมพ์ชื่อใหม่เพื่อเปิดใบงานได้ตามปกติ)</div>`;
-        cusDropdown.classList.remove('hidden');
+    function renderCustomerItems(dropdownEl, optionClass, items, emptyText) {
+      const topMatches = (items || []).slice(0, 5);
+      if (topMatches.length === 0) {
+        dropdownEl.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">${emptyText}</div>`;
+        dropdownEl.classList.remove('hidden');
         return;
       }
 
-      cusDropdown.innerHTML = matches.map((c) => `
-        <button type="button" data-id="${c.customer_id}" class="cus-option w-full text-left px-3 py-2 hover:bg-slate-800 transition flex items-center justify-between border-b border-slate-800/70 last:border-b-0 cursor-pointer">
-          <div class="min-w-0 pr-2">
-            <div class="text-xs font-semibold text-white truncate">${c.full_name || '-'}</div>
-            <div class="text-[10px] text-slate-400 font-mono truncate">${c.customer_code || '-'} • ${c.phone || '-'}</div>
-          </div>
-          <span class="text-[10px] text-blue-400 font-semibold shrink-0">เลือก</span>
-        </button>
-      `).join('');
-      cusDropdown.classList.remove('hidden');
+      dropdownEl.innerHTML = topMatches.map((c) => {
+        const cid = getCustomerId(c);
+        return `
+          <button type="button" data-id="${escapeHtml(cid ?? '')}" class="${optionClass} w-full text-left px-3 py-2 hover:bg-slate-800 transition flex items-center justify-between border-b border-slate-800/70 last:border-b-0 cursor-pointer">
+            <div class="min-w-0 pr-2">
+              <div class="text-xs font-semibold text-white truncate">${escapeHtml(c.full_name || '-')}</div>
+              <div class="text-[10px] text-slate-400 font-mono truncate">${escapeHtml(c.customer_code || '-')} • ${escapeHtml(c.phone || '-')}</div>
+            </div>
+            <span class="text-[10px] text-blue-400 font-semibold shrink-0">เลือก</span>
+          </button>
+        `;
+      }).join('');
+      dropdownEl.classList.remove('hidden');
     }
+
+    async function renderCustomerDropdown(query = '', { immediate = false } = {}) {
+      clearTimeout(createCusSearchTimer);
+      const run = async () => {
+        cusDropdown.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">กำลังค้นหารายชื่อลูกค้า...</div>`;
+        cusDropdown.classList.remove('hidden');
+        const list = await fetchCustomerSuggestions(query);
+        if (!list) return;
+        renderCustomerItems(
+          cusDropdown,
+          'cus-option',
+          list,
+          'ไม่พบสมาชิกที่ตรงกัน (พิมพ์ชื่อใหม่เพื่อเปิดใบงานได้ตามปกติ)'
+        );
+      };
+
+      if (immediate) await run();
+      else createCusSearchTimer = setTimeout(run, 200);
+    }
+
+    cusNameInput.addEventListener('focus', () => renderCustomerDropdown(cusNameInput.value, { immediate: true }));
+    cusNameInput.addEventListener('input', (e) => {
+      cusIdInput.value = '';
+      renderCustomerDropdown(e.target.value);
+    });
+    cusDropdown.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cus-option');
+      if (!btn) return;
+      const selected = customerList.find((c) => String(getCustomerId(c)) === String(btn.dataset.id));
+      if (!selected) return;
+      cusIdInput.value = getCustomerId(selected) ?? '';
+      cusNameInput.value = selected.full_name || '';
+      if (selected.phone) cusPhoneInput.value = selected.phone;
+      cusDropdown.classList.add('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#new-cus-name') && !e.target.closest('#customer-dropdown')) {
+        cusDropdown.classList.add('hidden');
+      }
+    });
+
+    async function renderEditCustomerDropdown(query = '', { immediate = false } = {}) {
+      clearTimeout(editCusSearchTimer);
+      const run = async () => {
+        editCustomerDropdown.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-400">กำลังค้นหารายชื่อลูกค้า...</div>`;
+        editCustomerDropdown.classList.remove('hidden');
+        const list = await fetchCustomerSuggestions(query);
+        if (!list) return;
+        renderCustomerItems(
+          editCustomerDropdown,
+          'edit-customer-option',
+          list,
+          'ไม่พบลูกค้าที่ตรงกัน'
+        );
+      };
+
+      if (immediate) await run();
+      else editCusSearchTimer = setTimeout(run, 200);
+    }
+
+    editCustomerNameInput.addEventListener('focus', () => renderEditCustomerDropdown(editCustomerNameInput.value, { immediate: true }));
+    editCustomerNameInput.addEventListener('input', () => {
+      editCustomerIdInput.value = '';
+      renderEditCustomerDropdown(editCustomerNameInput.value);
+    });
+    editCustomerPhoneInput.addEventListener('input', () => {
+      editCustomerIdInput.value = '';
+    });
+    editCustomerDropdown.addEventListener('click', (e) => {
+      const button = e.target.closest('.edit-customer-option');
+      if (!button) return;
+      const selected = customerList.find((customer) => String(getCustomerId(customer)) === String(button.dataset.id));
+      if (!selected) return;
+      editCustomerIdInput.value = String(getCustomerId(selected) ?? '');
+      editCustomerNameInput.value = selected.full_name || '';
+      editCustomerPhoneInput.value = selected.phone || '';
+      editCustomerDropdown.classList.add('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#edit-cus-name') && !e.target.closest('#edit-customer-dropdown')) {
+        editCustomerDropdown.classList.add('hidden');
+      }
+    });
 
     cusNameInput.addEventListener('focus', () => renderCustomerDropdown(cusNameInput.value));
     cusNameInput.addEventListener('input', (e) => {
@@ -964,18 +1109,6 @@
       cancelled: { text: 'ยกเลิก', cls: 'bg-rose-500/15 text-rose-400' },
     };
 
-    function formatBaht(val) {
-      return '฿' + Number(val || 0).toLocaleString('th-TH');
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
     function renderRepairPagination(totalItems) {
       const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
       if (currentPage > totalPages) currentPage = totalPages;
@@ -1016,7 +1149,7 @@
       `;
     }
 
-    function renderRepairListPage() {
+   function renderRepairListPage() {
       const container = document.getElementById('repair-list-container');
       const totalItems = allLoadedRepairs.length;
 
@@ -1036,20 +1169,36 @@
           ? Number(r.net_total)
           : (Number(r.parts_total || 0) + Number(r.labor_cost || 0) - Number(r.discount_amount || 0));
         const receivedDate = new Date(r.received_at).toLocaleDateString('th-TH', { day: '2-digit', month: 'short' });
-        const techLabel = r.technician_name || r.staff_name || '';
+        const techLabel = String(r.technician_name || r.staff_name || '').trim();
+        const isUnassigned = !techLabel && r.status !== 'cancelled' && r.status !== 'delivered';
+
+        const cardBorderCls = isSelected
+          ? 'border-2 border-blue-500 shadow-md bg-slate-900'
+          : isUnassigned
+            ? 'border border-amber-400/70 bg-amber-500/10 hover:border-amber-300'
+            : 'border border-slate-700/70 bg-slate-900 hover:border-slate-500';
+
+        const techHtml = techLabel
+          ? `<p class="text-[10px] text-sky-400 truncate mt-0.5">ผู้ซ่อม: ${escapeHtml(techLabel)}</p>`
+          : isUnassigned
+            ? `<p class="text-[10px] font-semibold text-amber-300 truncate mt-0.5">● ยังไม่ระบุผู้ซ่อม</p>`
+            : '';
 
         return `
-          <div data-id="${r.repair_id}" role="button" tabindex="0" aria-pressed="${isSelected}" class="repair-card bg-slate-900 ${isSelected ? 'border-2 border-blue-500 shadow-md' : 'border border-slate-700/70 hover:border-slate-500'} rounded-xl p-3 cursor-pointer transition">
+          <div data-id="${Number(r.repair_id)}" role="button" tabindex="0" aria-pressed="${isSelected}" class="repair-card ${cardBorderCls} rounded-xl p-3 cursor-pointer transition">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-mono text-blue-400 font-bold">#${r.repair_no}</span>
-              <span class="px-2 py-0.5 text-[10px] font-semibold rounded ${st.cls}">${st.text}</span>
+              <span class="text-xs font-mono text-blue-400 font-bold">#${escapeHtml(r.repair_no)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${isUnassigned ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-400/20 text-amber-300 border border-amber-400/40">รอเลือกช่าง</span>` : ''}
+                <span class="px-2 py-0.5 text-[10px] font-semibold rounded ${st.cls}">${escapeHtml(st.text)}</span>
+              </div>
             </div>
-            <h3 class="text-xs font-bold text-white truncate mt-1">${r.device_type} ${r.device_brand || ''} ${r.device_model || ''}</h3>
-            <p class="text-[11px] text-slate-300 truncate">อาการ: ${r.symptom_reported}</p>
-            ${techLabel ? `<p class="text-[10px] text-sky-400 truncate mt-0.5">ผู้ซ่อม: ${techLabel}</p>` : ''}
+            <h3 class="text-xs font-bold text-white truncate mt-1">${escapeHtml(`${r.device_type || ''} ${r.device_brand || ''} ${r.device_model || ''}`.trim())}</h3>
+            <p class="text-[11px] text-slate-300 truncate">อาการ: ${escapeHtml(r.symptom_reported || '-')}</p>
+            ${techHtml}
             <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800 text-[10px] text-slate-400">
-              <span class="truncate">${r.customer_name} (${r.customer_phone})</span>
-              <span class="text-emerald-400 font-bold shrink-0">${receivedDate} | ${formatBaht(total)}</span>
+              <span class="truncate">${escapeHtml(r.customer_name || '-')} (${escapeHtml(r.customer_phone || '-')})</span>
+              <span class="text-emerald-400 font-bold shrink-0">${escapeHtml(receivedDate)} | ${formatBaht(total)}</span>
             </div>
           </div>
         `;
@@ -1071,12 +1220,6 @@
       if (!data.success) return;
 
       allLoadedRepairs = data.repairs || [];
-      mergeTechnicianOptions(
-        allLoadedRepairs.map((r) => ({
-          id: r.technician_id ?? null,
-          name: r.technician_name || r.staff_name || '',
-        }))
-      );
       document.getElementById('repair-count-badge').textContent = `${allLoadedRepairs.length} งาน`;
 
       if (!activeRepairId && allLoadedRepairs.length > 0) {
@@ -1117,7 +1260,6 @@
       document.getElementById('detail-diagnosis-input').disabled = isCancelled;
 
       const currentTechName = r.technician_name || r.staff_name || '';
-      if (currentTechName) mergeTechnicianOptions([{ id: r.technician_id ?? null, name: currentTechName }]);
       techNameInput.value = currentTechName;
       techIdInput.value = r.technician_id ? String(r.technician_id) : '';
 
@@ -1224,6 +1366,12 @@
 
     document.getElementById('create-repair-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const newTechName = newTechNameInput.value.trim();
+      const matchedNewTech = technicianOptions.find((t) => t.name.toLowerCase() === newTechName.toLowerCase());
+      const newTechId = newTechIdInput.value
+        ? Number(newTechIdInput.value)
+        : (matchedNewTech && matchedNewTech.id ? Number(matchedNewTech.id) : null);
+
       const payload = {
         customer_id: cusIdInput.value ? Number(cusIdInput.value) : null,
         customer_name: cusNameInput.value,
@@ -1236,6 +1384,8 @@
         symptom_reported: document.getElementById('new-symptom').value,
         estimated_cost: document.getElementById('new-estimated-cost').value,
         warranty_days: document.getElementById('new-warranty-days').value,
+        technician_id: newTechId,
+        technician_name: newTechName || null,
       };
       const res = await fetch('/api/repairs', {
         method: 'POST',
@@ -1246,6 +1396,7 @@
       if (!data.success) return window.showAppToast(data.message, 'error');
       e.target.reset();
       cusIdInput.value = '';
+      newTechIdInput.value = '';
       closeCreateRepairModal();
       window.showAppToast(data.message, 'success');
       activeRepairId = data.repair_id;
@@ -1314,7 +1465,6 @@
       });
       const data = await res.json();
       window.showAppToast(data.message, data.success ? 'success' : 'error');
-      if (techName) mergeTechnicianOptions([{ id: techId, name: techName }]);
       loadRepairs();
     });
 
@@ -1331,7 +1481,6 @@
         confirmLabel: 'ยืนยันการคืน',
         danger: true,
       }))) return;
-      const partId = btn.dataset.partId;
       const lotId = btn.dataset.lotId;
       const url = `/api/repairs/${activeRepairId}/lot/${lotId}`;
       const res = await fetch(url, { method: 'DELETE' });
@@ -1508,7 +1657,7 @@
       spareDropdown.classList.remove('hidden');
     }
 
-   async function loadSpareInventory(search = '', showDropdown = false) {
+    async function loadSpareInventory(search = '', showDropdown = false) {
       if (showDropdown) renderSpareDropdown([], true);
       try {
         const params = new URLSearchParams({
@@ -1632,9 +1781,7 @@
           if (firstLot?.item_id) {
             matchedItem = { item_id: Number(firstLot.item_id) };
           }
-        } 
-        
-        else {
+        } else {
           await loadSpareInventory(code, false);
           matchedItem = availableInventory.find((i) =>
             String(i.sku || '').toLowerCase() === code.toLowerCase()
@@ -1693,8 +1840,6 @@
         spareBarcodeInput.focus();
       }
     }
-
-
 
     spareBarcodeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1846,8 +1991,7 @@
       if (data.success) await loadRepairs();
     });
 
-    loadTechnicians();
-    loadCustomerSuggestions();
+    fetchCustomerSuggestions();
     loadRepairs();
   </script>
 </body>

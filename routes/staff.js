@@ -58,8 +58,8 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       }
 
       if (search) {
-        where.push('(full_name LIKE ? OR username LIKE ? OR phone LIKE ?)');
-        params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        where.push('(full_name LIKE ? OR username LIKE ? OR phone LIKE ? OR role LIKE ?)');
+        params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
       }
 
       const whereSql = where.join(' AND ');

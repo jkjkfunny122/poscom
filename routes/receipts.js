@@ -227,7 +227,7 @@ router.get('/api/receipts', requireAuth, async (req, res) => {
           repair_id: ro.repair_id,
           repair_no: ro.repair_no,
           receipt_no: ro.receipt_no,
-          item_name: ro.repair_no,
+          item_name: 'ค่าบริการซ่อมรหัส ' + ro.repair_no,
           qty: 1,
           unit_price: netTotal,
           subtotal: netTotal,

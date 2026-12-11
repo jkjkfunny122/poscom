@@ -101,53 +101,53 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  router.get('/api/user/check', async (req, res) => {
-    try {
-      const sessionUser = req.session && req.session.user;
-      if (!sessionUser || (!sessionUser.username && !sessionUser.staff_id)) {
-        return res.status(401).json({ success: false, loggedIn: false, message: 'ยังไม่ได้เข้าสู่ระบบ' });
-      }
+  // router.get('/api/user/check', async (req, res) => {
+  //   try {
+  //     const sessionUser = req.session && req.session.user;
+  //     if (!sessionUser || (!sessionUser.username && !sessionUser.staff_id)) {
+  //       return res.status(401).json({ success: false, loggedIn: false, message: 'ยังไม่ได้เข้าสู่ระบบ' });
+  //     }
 
-      const whereClause = sessionUser.staff_id ? 'staff_id = ? LIMIT 1' : 'username = ? LIMIT 1';
-      const queryValue = sessionUser.staff_id || sessionUser.username;
+  //     const whereClause = sessionUser.staff_id ? 'staff_id = ? LIMIT 1' : 'username = ? LIMIT 1';
+  //     const queryValue = sessionUser.staff_id || sessionUser.username;
 
-      const [rows] = await pool.query(
-        `SELECT staff_id, username, full_name, phone, role, is_active FROM staff WHERE ${whereClause}`,
-        [queryValue]
-      );
+  //     const [rows] = await pool.query(
+  //       `SELECT staff_id, username, full_name, phone, role, is_active FROM staff WHERE ${whereClause}`,
+  //       [queryValue]
+  //     );
 
-      if (rows.length === 0 || Number(rows[0].is_active) === 0) {
-        await clearSession(req);
-        res.clearCookie('connect.sid');
-        return res.status(401).json({
-          success: false,
-          loggedIn: false,
-          message: rows.length === 0 ? 'ไม่พบบัญชีผู้ใช้งานในระบบ' : 'บัญชีถูกระงับการใช้งาน',
-        });
-      }
+  //     if (rows.length === 0 || Number(rows[0].is_active) === 0) {
+  //       await clearSession(req);
+  //       res.clearCookie('connect.sid');
+  //       return res.status(401).json({
+  //         success: false,
+  //         loggedIn: false,
+  //         message: rows.length === 0 ? 'ไม่พบบัญชีผู้ใช้งานในระบบ' : 'บัญชีถูกระงับการใช้งาน',
+  //       });
+  //     }
 
-      const dbUser = rows[0];
-      req.session.user = {
-        staff_id: dbUser.staff_id,
-        username: dbUser.username,
-        role: dbUser.role,
-        full_name: dbUser.full_name,
-        is_active: Number(dbUser.is_active),
-      };
+  //     const dbUser = rows[0];
+  //     req.session.user = {
+  //       staff_id: dbUser.staff_id,
+  //       username: dbUser.username,
+  //       role: dbUser.role,
+  //       full_name: dbUser.full_name,
+  //       is_active: Number(dbUser.is_active),
+  //     };
 
-      return res.json({
-        success: true,
-        loggedIn: true,
-        user: {
-          ...req.session.user,
-          phone: dbUser.phone || '',
-        },
-      });
-    } catch (err) {
-      console.error('Check user error:', err);
-      return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูลผู้ใช้' });
-    }
-  });
+  //     return res.json({
+  //       success: true,
+  //       loggedIn: true,
+  //       user: {
+  //         ...req.session.user,
+  //         phone: dbUser.phone || '',
+  //       },
+  //     });
+  //   } catch (err) {
+  //     console.error('Check user error:', err);
+  //     return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูลผู้ใช้' });
+  //   }
+  // });
 
   // ==================== PROFILE API ====================
   router.put('/api/profile', requireAuth, async (req, res) => {
@@ -199,7 +199,67 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
+  async function syncActiveSessionUser(req) {
+    const sessionUser = req.session && req.session.user;
+    if (!sessionUser || (!sessionUser.username && !sessionUser.staff_id)) {
+      return { ok: false, status: 401, loggedIn: false, message: 'ยังไม่ได้เข้าสู่ระบบ' };
+    }
 
+    const whereClause = sessionUser.staff_id ? 'staff_id = ? LIMIT 1' : 'username = ? LIMIT 1';
+    const queryValue = sessionUser.staff_id || sessionUser.username;
+
+    const [rows] = await pool.query(
+      `SELECT staff_id, username, full_name, phone, role, is_active FROM staff WHERE ${whereClause}`,
+      [queryValue]
+    );
+
+    if (rows.length === 0 || Number(rows[0].is_active) === 0) {
+      await clearSession(req);
+      return {
+        ok: false,
+        status: 401,
+        loggedIn: false,
+        message: rows.length === 0 ? 'ไม่พบบัญชีผู้ใช้งานในระบบ' : 'บัญชีถูกระงับการใช้งาน',
+      };
+    }
+
+    const dbUser = rows[0];
+    req.session.user = {
+      staff_id: dbUser.staff_id,
+      username: dbUser.username,
+      role: dbUser.role,
+      full_name: dbUser.full_name,
+      is_active: Number(dbUser.is_active),
+    };
+
+    return { ok: true, status: 200, loggedIn: true, user: req.session.user, phone: dbUser.phone || '' };
+  }
+
+  router.get('/api/user/check', async (req, res) => {
+    try {
+      const result = await syncActiveSessionUser(req);
+      if (!result.ok) {
+        res.clearCookie('connect.sid');
+        return res.status(result.status).json({
+          success: false,
+          loggedIn: result.loggedIn,
+          message: result.message,
+        });
+      }
+
+      return res.json({
+        success: true,
+        loggedIn: true,
+        user: {
+          ...result.user,
+          phone: result.phone,
+        },
+      });
+    } catch (err) {
+      console.error('Check user error:', err);
+      return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูลผู้ใช้' });
+    }
+  });
 
 
 

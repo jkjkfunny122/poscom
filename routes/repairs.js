@@ -25,6 +25,15 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
       const conditions = ['1=1'];
       const params = [];
 
+      const sessionUser = req.session?.user || {};
+      const userRole = String(sessionUser.role || '').toLowerCase();
+      const staffId = Number(sessionUser.staff_id);
+
+      if (userRole === 'technician' && Number.isInteger(staffId) && staffId > 0) {
+        conditions.push('(r.technician_id = ? OR r.technician_id IS NULL)');
+        params.push(staffId);
+      }
+
       if (status && status !== 'all') {
         conditions.push('r.status = ?');
         params.push(status);
@@ -188,6 +197,7 @@ if (repair.status !== 'cancelled') {
         serial_number,
         accessories_received,
         symptom_reported,
+        technician_id = null,
         estimated_cost = 0,
         warranty_days = 30,
       } = req.body;
@@ -224,9 +234,34 @@ if (repair.status !== 'cancelled') {
         resolvedCustomerId = await createCustomerRecord(conn, cleanName, cleanPhone);
       }
 
+      let technicianId = null;
+      if (technician_id !== null && technician_id !== undefined && String(technician_id).trim() !== '') {
+        const parsedTechId = Number(technician_id);
+        if (!Number.isInteger(parsedTechId) || parsedTechId <= 0) {
+          await conn.rollback();
+          return res.status(400).json({
+            success: false,
+            message: 'รหัสผู้ซ่อม (technician_id) ไม่ถูกต้อง',
+          });
+        }
+
+        const [[techRow]] = await conn.query(
+          'SELECT staff_id FROM staff WHERE staff_id = ? AND is_active = 1 AND role = "technician" LIMIT 1',
+          [parsedTechId]
+        );
+        if (!techRow) {
+          await conn.rollback();
+          return res.status(400).json({
+            success: false,
+            message: 'ไม่พบข้อมูลผู้ซ่อมที่เลือกหรือบัญชีผู้ซ่อมถูกระงับการใช้งาน',
+          });
+        }
+
+        technicianId = techRow.staff_id;
+      }
+
       const estCost = Math.max(0, Number(estimated_cost) || 0);
       const warDays = Math.max(0, Number(warranty_days) || 0);
-      const technicianId = req.session?.user?.staff_id ?? null;
 
       let result = null;
       let repairNo = null;

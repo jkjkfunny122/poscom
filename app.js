@@ -16,11 +16,48 @@ module.exports = ({ service, pool, sessionMiddleware }) => {
   app.use(express.urlencoded({ extended: true }));
 
   function requireAuth(req, res, next) {
-    if (!req.session || !req.session.user) {
-      return res.status(401).json({ success: false, message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' });
+  (async () => {
+    try {
+      const sessionUser = req.session && req.session.user;
+      if (!sessionUser || (!sessionUser.staff_id && !sessionUser.username)) {
+        return res.status(401).json({ success: false, message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' });
+      }
+
+      const whereClause = sessionUser.staff_id ? 'staff_id = ? LIMIT 1' : 'username = ? LIMIT 1';
+      const lookupValue = sessionUser.staff_id || sessionUser.username;
+
+      const [rows] = await pool.query(
+        'SELECT staff_id, username, full_name, role, is_active FROM staff WHERE ' + whereClause,
+        [lookupValue]
+      );
+
+      if (rows.length === 0 || Number(rows[0].is_active) === 0) {
+        if (req.session) {
+          await new Promise((resolve) => req.session.destroy(() => resolve()));
+        }
+        res.clearCookie('connect.sid');
+        return res.status(401).json({
+          success: false,
+          message: rows.length === 0 ? 'ไม่พบบัญชีผู้ใช้งานในระบบ' : 'บัญชีถูกระงับการใช้งาน',
+        });
+      }
+
+      req.session.user = {
+        ...sessionUser,
+        staff_id: rows[0].staff_id,
+        username: rows[0].username,
+        full_name: rows[0].full_name,
+        role: rows[0].role,
+        is_active: Number(rows[0].is_active),
+      };
+
+      return next();
+    } catch (err) {
+      console.error('requireAuth check error:', err);
+      return res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการตรวจสอบสิทธิ์ผู้ใช้งาน' });
     }
-    next();
-  }
+  })();
+}
 
   function requireAdmin(req, res, next) {
     if (req.session?.user?.role !== 'admin') {
