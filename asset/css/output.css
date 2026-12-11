@@ -578,9 +578,6 @@
   .max-w-40 {
     max-width: calc(var(--spacing) * 40);
   }
-  .max-w-\[16rem\] {
-    max-width: 16rem;
-  }
   .max-w-lg {
     max-width: var(--container-lg);
   }
@@ -620,14 +617,8 @@
   .min-w-\[600px\] {
     min-width: 600px;
   }
-  .min-w-\[650px\] {
-    min-width: 650px;
-  }
   .min-w-\[760px\] {
     min-width: 760px;
-  }
-  .min-w-\[800px\] {
-    min-width: 800px;
   }
   .min-w-\[900px\] {
     min-width: 900px;
@@ -3864,7 +3855,7 @@ body.side-nav-drawer-open {
 }
 @media (min-width: 1180px) {
   .pos-workspace {
-    grid-template-columns: minmax(0, 1.35fr) minmax(23rem, 0.9fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(23rem, 1.35fr);
     gap: 1.25rem;
   }
   .pos-panel {
@@ -4834,6 +4825,15 @@ body.side-nav-drawer-open {
     color: #93c5fd;
     cursor: pointer;
   }
+}
+.lot-print-label-price {
+  font-size: 8pt;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 @property --tw-rotate-x {
   syntax: "*";

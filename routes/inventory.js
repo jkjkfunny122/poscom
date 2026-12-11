@@ -802,7 +802,7 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
     }
   });
 
-  router.get('/api/inventory/spare-parts/:itemId/lots', requireAuth, async (req, res) => {
+  router.get('/api/inventory/spare-parts/:itemId/lots', requireAuth, async (req, res) => { 
     try {
       const itemId = Number(req.params.itemId);
       if (!Number.isSafeInteger(itemId) || itemId <= 0) {

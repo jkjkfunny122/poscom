@@ -23,20 +23,21 @@
     </header>
 
     <div class="pos-workspace">
-    <!-- คอลัมน์ซ้าย: สแกนบาร์โค้ด และตารางรายการสินค้าแบบรายล็อต -->
-    <section class="pos-panel pos-catalog-panel">
-      <div class="pos-section-heading">
+
+    <!-- คอลัมน์ขวา: ตะกร้าสินค้าและการชำระเงิน -->
+    <section class="pos-panel pos-cart-panel">
+      <div class="pos-section-heading pos-cart-heading">
         <div>
-          <h2>เลือกสินค้า (รายล็อต)</h2>
-          <p>สแกนบาร์โค้ดเพื่อเพิ่มลงตะกร้าทันที หรือค้นหาสินค้าตามล็อต</p>
+          <h2>ตะกร้าสินค้า</h2>
+          <p>ตรวจสอบรายการก่อนชำระเงิน</p>
         </div>
-        <span class="pos-section-tag">FEFO / Lot</span>
+        <span id="pos-cart-count" class="pos-cart-count">0 รายการ</span>
       </div>
 
       <!-- ช่องสแกน Barcode (แยกจากช่องค้นหา) -->
       <form id="pos-barcode-form" class="rounded-xl border border-indigo-500/35 bg-slate-900/80 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <label for="pos-barcode-input" class="text-xs font-semibold text-indigo-300">สแกนบาร์โค้ด (SKU / LOT-ID)</label>
+          <label for="pos-barcode-input" class="text-xs font-semibold text-indigo-300">สแกนบาร์โค้ด (LOT-ID)</label>
           <span class="text-[11px] text-slate-400">ยิงบาร์โค้ดหรือพิมพ์รหัสแล้วกด Enter</span>
         </div>
         <div class="flex items-center gap-2">
@@ -77,80 +78,6 @@
         </div>
         <div id="camera-box" class="mt-2 max-w-md text-slate-300" hidden></div>
       </form>
-
-      <div class="pos-catalog-toolbar">
-        <!-- ช่องค้นหาสินค้า (แยกจากช่องบาร์โค้ด) หรือ ดึงบิลซ่อม -->
-        <div class="pos-search-group">
-          <div class="pos-search-field">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input id="pos-search-input" type="search" aria-label="ค้นหาสินค้าหรือเลขใบงานซ่อม" placeholder="ค้นหาชื่อสินค้า, SKU, รหัส LOT หรือเลขใบงานซ่อม...">
-          </div>
-          <button id="pull-repair-bill-btn" type="button" class="pos-repair-bill-btn">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            ดึงบิลซ่อม
-          </button>
-        </div>
-
-        <!-- เลือกหมวดหมู่สินค้า -->
-        <div class="pos-category-field">
-          <div class="category-select-row">
-            <label for="pos-category-select" class="category-select-label">หมวดหมู่สินค้า</label>
-            <div id="category-select-wrap" class="category-select-wrap">
-              <button id="pos-category-select" type="button" class="category-select-control" aria-label="เลือกหมวดหมู่สินค้า" aria-haspopup="listbox" aria-expanded="false" aria-controls="pos-category-options">
-                <span id="category-select-value">ทั้งหมด</span>
-                <svg class="category-select-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              <div id="pos-category-options" class="category-select-menu" role="listbox" tabindex="-1" aria-labelledby="pos-category-select" aria-hidden="true"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ตารางแสดงรายการสินค้าเป็น lot ๆ -->
-      <div class="pos-products-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
-        <table class="responsive-card-table w-full min-w-[600px] border-collapse text-left text-xs text-slate-200">
-          <thead class="sticky top-0 z-10 bg-slate-900/95 text-[11px] font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-800">
-            <tr>
-              <th class="px-3 py-2.5">ล็อต / บาร์โค้ด</th>
-              <th class="px-3 py-2.5">สินค้า</th>
-              <th class="px-3 py-2.5">วันหมดอายุ</th>
-              <th class="px-3 py-2.5 text-right">คงเหลือ</th>
-              <th class="px-3 py-2.5 text-right">ราคาขาย</th>
-              <th class="px-3 py-2.5 text-right">จัดการ</th>
-            </tr>
-          </thead>
-          <tbody id="pos-lots-tbody" class="divide-y divide-slate-800/80">
-            <tr>
-              <td colspan="6" class="py-10 text-center text-slate-400">กำลังโหลดรายการสินค้า...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- แถบแสดงจำนวนรายการและปุ่มเปลี่ยนหน้า -->
-      <div class="pos-products-footer flex-wrap">
-        <span id="pos-item-count-text">แสดง 0 รายการ</span>
-        <div id="pos-pagination" class="flex flex-wrap items-center gap-1.5"></div>
-      </div>
-    </section>
-
-    <!-- คอลัมน์ขวา: ตะกร้าสินค้าและการชำระเงิน -->
-    <section class="pos-panel pos-cart-panel">
-      <div class="pos-section-heading pos-cart-heading">
-        <div>
-          <h2>ตะกร้าสินค้า</h2>
-          <p>ตรวจสอบรายการก่อนชำระเงิน</p>
-        </div>
-        <span id="pos-cart-count" class="pos-cart-count">0 รายการ</span>
-      </div>
 
       <div class="pos-cart-body">
         <!-- เลือกลูกค้าจากตาราง customers -->
@@ -231,6 +158,80 @@
             ชำระเงิน <span id="checkout-btn-amount">฿0</span>
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- คอลัมน์ซ้าย: สแกนบาร์โค้ด และตารางรายการสินค้าแบบรายล็อต -->
+    <section class="pos-panel pos-catalog-panel">
+      <div class="pos-section-heading">
+        <div>
+          <h2>เลือกสินค้า (รายล็อต)</h2>
+          <p>สแกนบาร์โค้ดเพื่อเพิ่มลงตะกร้าทันที หรือค้นหาสินค้าตามล็อต</p>
+        </div>
+        <span class="pos-section-tag">FEFO / Lot</span>
+      </div>
+
+      <div class="pos-catalog-toolbar">
+        <!-- ช่องค้นหาสินค้า (แยกจากช่องบาร์โค้ด) หรือ ดึงบิลซ่อม -->
+        <div class="pos-search-group">
+          <div class="pos-search-field">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input id="pos-search-input" type="search" aria-label="ค้นหาสินค้าหรือเลขใบงานซ่อม" placeholder="ค้นหาชื่อสินค้า, SKU, รหัส LOT หรือเลขใบงานซ่อม...">
+          </div>
+          <button id="pull-repair-bill-btn" type="button" class="pos-repair-bill-btn">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            ดึงบิลซ่อม
+          </button>
+        </div>
+
+        <!-- เลือกหมวดหมู่สินค้า -->
+        <div class="pos-category-field">
+          <div class="category-select-row">
+            <label for="pos-category-select" class="category-select-label">หมวดหมู่สินค้า</label>
+            <div id="category-select-wrap" class="category-select-wrap">
+              <button id="pos-category-select" type="button" class="category-select-control" aria-label="เลือกหมวดหมู่สินค้า" aria-haspopup="listbox" aria-expanded="false" aria-controls="pos-category-options">
+                <span id="category-select-value">ทั้งหมด</span>
+                <svg class="category-select-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+              <div id="pos-category-options" class="category-select-menu" role="listbox" tabindex="-1" aria-labelledby="pos-category-select" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ตารางแสดงรายการสินค้าเป็น lot ๆ -->
+      <div class="pos-products-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+        <table class="responsive-card-table w-full min-w-[600px] border-collapse text-left text-xs text-slate-200">
+          <thead class="sticky top-0 z-10 bg-slate-900/95 text-[11px] font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-3 py-2.5">ล็อต / บาร์โค้ด</th>
+              <th class="px-3 py-2.5">สินค้า</th>
+              <th class="px-3 py-2.5">วันหมดอายุ</th>
+              <th class="px-3 py-2.5 text-right">คงเหลือ</th>
+              <th class="px-3 py-2.5 text-right">ราคาขาย</th>
+              <th class="px-3 py-2.5 text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="pos-lots-tbody" class="divide-y divide-slate-800/80">
+            <tr>
+              <td colspan="6" class="py-10 text-center text-slate-400">กำลังโหลดรายการสินค้า...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- แถบแสดงจำนวนรายการและปุ่มเปลี่ยนหน้า -->
+      <div class="pos-products-footer flex-wrap">
+        <span id="pos-item-count-text">แสดง 0 รายการ</span>
+        <div id="pos-pagination" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
     </section>
     </div>

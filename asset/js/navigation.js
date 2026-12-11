@@ -507,7 +507,7 @@
     return `<a${id ? ` id="${id}"` : ''} href="${href}" title="${label}" class="side-nav-link side-nav-utility-link${active ? ' is-active' : ''}${hidden ? ' hidden' : ''}" aria-label="${label}"${active ? ' aria-current="page"' : ''}>${linkIcon}<span>${label}</span></a>`;
   }
 
-  const appVersion = 'BETA 1.4.2 RELEVANT UPDATE';
+  const appVersion = 'BETA 1.4.3 RELEVANT UPDATE';
   document.body.classList.add('has-side-navigation');
   document.body.insertAdjacentHTML('afterbegin', `
     <div class="side-nav-mobile-bar">

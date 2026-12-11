@@ -1632,7 +1632,9 @@
           if (firstLot?.item_id) {
             matchedItem = { item_id: Number(firstLot.item_id) };
           }
-        } else {
+        } 
+        
+        else {
           await loadSpareInventory(code, false);
           matchedItem = availableInventory.find((i) =>
             String(i.sku || '').toLowerCase() === code.toLowerCase()

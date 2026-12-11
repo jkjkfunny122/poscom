@@ -72,7 +72,7 @@ module.exports = ({ pool, requireAuth }) => {
       const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
       const page = Math.min(requestedPage, totalPages);
       const [lots] = await pool.query(
-        `SELECT l.lot_id, l.barcode, p.item_name, p.is_active, l.cost_price, l.quantity, l.status,
+        `SELECT l.lot_id, l.barcode, (SELECT selling_price FROM products_parts WHERE sku = l.barcode) as selling_price, p.item_name, p.is_active, l.cost_price, l.quantity, l.status,
                 DATE_FORMAT(l.received_date, '%Y-%m-%d') AS received_date,
                 DATE_FORMAT(l.expiration_date, '%Y-%m-%d') AS expiration_date
          FROM product_lots l JOIN products_parts p ON p.sku = l.barcode

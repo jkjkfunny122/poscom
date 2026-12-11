@@ -336,10 +336,16 @@
             <input id="label-count" type="number" min="1" max="500" step="1" value="1" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white">
           </div>
         </div>
-        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-          <input id="label-show-exp" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-blue-600">
-          <span>แสดงวันหมดอายุบนฉลาก (ถ้ามี)</span>
-        </label>
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input id="label-show-exp" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-blue-600">
+            <span>แสดงวันหมดอายุบนฉลาก (ถ้ามี)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input id="label-show-price" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-blue-600">
+            <span>แสดงราคาขายบนฉลาก</span>
+          </label>
+        </div>
         <div id="label-a4-summary" class="rounded-xl border px-3.5 py-2.5 text-xs space-y-1"></div>
         <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
           <p class="text-xs text-slate-400 mb-2">ตัวอย่างฉลาก (1 ดวง)</p>
@@ -395,6 +401,7 @@
     const labelPrintSheet = document.getElementById('label-print-sheet');
     const submitPrintLabel = document.getElementById('submit-print-label');
     const useLotQtyButton = document.getElementById('use-lot-qty');
+    const labelShowPrice = document.getElementById('label-show-price');
     let lots = [];
     let page = 1;
     let totalPages = 1;
@@ -826,7 +833,7 @@
         updatePrintLabelPreview();
       });
     });
-    [labelBarcodeSource, labelCountInput, labelShowExp].forEach((el) => {
+    [labelBarcodeSource, labelCountInput, labelShowExp, labelShowPrice].forEach((el) => {
       el.addEventListener('input', updatePrintLabelPreview);
       el.addEventListener('change', updatePrintLabelPreview);
     });
@@ -980,6 +987,41 @@
         saveButton.disabled = false;
       }
     });
+
+    function getLotSalePrice(lot) {
+      const raw = lot?.sale_price ?? lot?.selling_price ?? lot?.price ?? lot?.unit_price;
+      if (raw === null || raw === undefined || raw === '') return null;
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function buildLabelMarkup(lot, widthMm, heightMm) {
+      const codeValue = labelBarcodeSource.value === 'product' ? String(lot.barcode) : `LOT-${lot.lot_id}`;
+      let barcodeSvg = '';
+      let barcodeError = '';
+      try {
+        barcodeSvg = window.LotLabel.renderBarcodeSvg(codeValue);
+      } catch (error) {
+        barcodeError = error.message;
+      }
+      const metaParts = [`LOT-${lot.lot_id}`, lot.barcode];
+      if (labelShowExp.checked && lot.expiration_date) metaParts.push(`EXP ${lot.expiration_date}`);
+
+      const salePrice = getLotSalePrice(lot);
+      const priceHtml = labelShowPrice.checked && salePrice !== null
+        ? `<div class="lot-print-label-price">ราคา ${money(salePrice)} บาท</div>`
+        : '';
+
+      const html = `<div class="lot-print-label" style="width:${widthMm}mm;height:${heightMm}mm;">
+        <div class="lot-print-label-title">${escapeHtml(lot.item_name)}</div>
+        <div class="lot-print-label-meta">${escapeHtml(metaParts.join(' · '))}</div>
+        ${priceHtml}
+        <div class="lot-print-label-barcode">${barcodeSvg || `<span class="text-[10px] text-rose-600">${escapeHtml(barcodeError)}</span>`}</div>
+        <div class="lot-print-label-code">${escapeHtml(codeValue)}</div>
+      </div>`;
+      return { html, barcodeError };
+    }
+    
     loadLots();
   </script>
 </body>
