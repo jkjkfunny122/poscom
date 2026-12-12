@@ -3905,7 +3905,7 @@ body.side-nav-drawer-open {
   }
   .pos-panel {
     height: min(52rem, calc(100vh - 11rem));
-    min-height: 34rem;
+    min-height: 850px;
     padding: 1.25rem;
   }
   .pos-cart-panel {
