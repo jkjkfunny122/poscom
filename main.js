@@ -5,7 +5,7 @@ const mysql = require('mysql2');
 const MySQLStore = require('express-mysql-session')(session);
 const createApp = require('./app');
 const services = require('./services');
-const VERSION = 'BETA 1.4.4 RELEVANT UPDATE';
+const VERSION = 'BETA 1.4.5 RELEVANT UPDATE';
 const service = process.argv[2] || 'all';
 if (service !== 'all' && service !== 'web' && !Object.hasOwn(services, service)) {
   throw new Error(`Unknown service: ${service}. Choose all, web, or ${Object.keys(services).join(', ')}.`);

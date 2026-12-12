@@ -19,48 +19,96 @@ module.exports = ({ pool, requireAuth, requireAdmin }) => {
   }
 
   // ==================== REPAIR ORDERS API ====================
-  router.get('/api/repairs', requireAuth, async (req, res) => {
-    try {
-      const { status = '', search = '' } = req.query;
-      const conditions = ['1=1'];
-      const params = [];
+function isValidDateOnly(val) {
+  return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+}
 
-      const sessionUser = req.session?.user || {};
-      const userRole = String(sessionUser.role || '').toLowerCase();
-      const staffId = Number(sessionUser.staff_id);
+router.get('/api/repairs', requireAuth, async (req, res) => {
+  try {
+    const {
+      status = '',
+      search = '',
+      mine = '',
+      only_mine = '',
+      period = '',
+      date = '',
+      start_date = '',
+      end_date = ''
+    } = req.query;
 
-      if (userRole === 'technician' && Number.isInteger(staffId) && staffId > 0) {
-        conditions.push('(r.technician_id = ? OR r.technician_id IS NULL)');
-        params.push(staffId);
-      }
+    const conditions = ['1=1'];
+    const params = [];
 
-      if (status && status !== 'all') {
-        conditions.push('r.status = ?');
-        params.push(status);
-      }
-      if (search.trim()) {
-        conditions.push('(r.repair_no LIKE ? OR c.full_name LIKE ? OR c.phone LIKE ? OR r.device_model LIKE ? OR r.serial_number LIKE ?)');
-        const kw = `%${search.trim()}%`;
-        params.push(kw, kw, kw, kw, kw);
-      }
+    // 1. กรองเฉพาะใบงานของตนเอง (เมื่อร้องขอ)
+    const sessionUser = req.session?.user || {};
+    const staffId = Number(sessionUser.staff_id);
+    const mineFlag = String(mine || only_mine).trim().toLowerCase();
+    const isMineOnly = ['true', '1', 'yes'].includes(mineFlag);
 
-      const [repairs] = await pool.query(
-        `SELECT r.*, c.full_name AS customer_name, c.phone AS customer_phone, c.customer_code,
-                s.full_name AS technician_name
-         FROM repair_orders r
-         JOIN customers c ON r.customer_id = c.customer_id
-         LEFT JOIN staff s ON r.technician_id = s.staff_id
-         WHERE ${conditions.join(' AND ')}
-         ORDER BY r.repair_id DESC`,
-        params
-      );
-
-      res.json({ success: true, repairs });
-    } catch (err) {
-      console.error('Repairs GET error:', err);
-      res.status(500).json({ success: false, message: 'ไม่สามารถโหลดข้อมูลงานซ่อมได้' });
+    if (isMineOnly && Number.isInteger(staffId) && staffId > 0) {
+      conditions.push('r.technician_id = ?');
+      params.push(staffId);
     }
-  });
+
+    // 2. กรองตามสถานะ
+    if (status && status !== 'all') {
+      conditions.push('r.status = ?');
+      params.push(status);
+    }
+
+    // 3. กรองตามคำค้นหา
+    if (search.trim()) {
+      conditions.push('(r.repair_no LIKE ? OR c.full_name LIKE ? OR c.phone LIKE ? OR r.device_model LIKE ? OR r.serial_number LIKE ?)');
+      const kw = `%${search.trim()}%`;
+      params.push(kw, kw, kw, kw, kw);
+    }
+
+    // 4. กรองตามช่วงเวลา / วันที่ (อิง r.created_at)
+    const periodKey = String(period).trim().toLowerCase();
+
+    if (periodKey === 'today') {
+      conditions.push('r.created_at >= CURDATE() AND r.created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY)');
+    } else if (periodKey === 'yesterday') {
+      conditions.push('r.created_at >= DATE_SUB(CURDATE(), INTERVAL 1 DAY) AND r.created_at < CURDATE()');
+    } else if (periodKey === 'this_week') {
+      conditions.push('r.created_at >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) AND r.created_at < DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY)');
+    } else if (periodKey === 'this_month') {
+      conditions.push("r.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND r.created_at < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)");
+    }
+
+    // กรองเฉพาะวันที่ระบุ (YYYY-MM-DD)
+    if (isValidDateOnly(date)) {
+      conditions.push('r.created_at >= ? AND r.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+      params.push(date.trim(), date.trim());
+    }
+
+    // กรองเป็นช่วงวันเริ่มต้น - สิ้นสุด (YYYY-MM-DD)
+    if (isValidDateOnly(start_date)) {
+      conditions.push('r.created_at >= ?');
+      params.push(start_date.trim());
+    }
+    if (isValidDateOnly(end_date)) {
+      conditions.push('r.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+      params.push(end_date.trim());
+    }
+
+    const [repairs] = await pool.query(
+      `SELECT r.*, c.full_name AS customer_name, c.phone AS customer_phone, c.customer_code,
+              s.full_name AS technician_name
+       FROM repair_orders r
+       JOIN customers c ON r.customer_id = c.customer_id
+       LEFT JOIN staff s ON r.technician_id = s.staff_id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY r.repair_id DESC`,
+      params
+    );
+
+    res.json({ success: true, repairs });
+  } catch (err) {
+    console.error('Repairs GET error:', err);
+    res.status(500).json({ success: false, message: 'ไม่สามารถโหลดข้อมูลงานซ่อมได้' });
+  }
+});
 
   router.get('/api/repairs/:id', requireAuth, async (req, res) => {
     try {
