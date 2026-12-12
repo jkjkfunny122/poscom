@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <title>พิมพ์ใบส่งมอบสินค้า</title>
+  <link href="/asset/css/output.css" rel="stylesheet">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    .a4-stage {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+
+    .a4-scale-box {
+      transform-origin: top center;
+      will-change: transform;
+    }
+
+    .a4-paper {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 12mm 14mm;
+      box-sizing: border-box;
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      body > *:not(main),
+      .no-print,
+      header,
+      nav,
+      aside {
+        display: none !important;
+      }
+
+      main.pos-page {
+        display: block !important;
+        width: 210mm !important;
+        max-width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      main.pos-page > div {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      main.pos-page section.xl\:col-span-7 {
+        display: block !important;
+        width: 210mm !important;
+        max-width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      #a4-stage {
+        display: block !important;
+        width: 210mm !important;
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      #a4-scale-box {
+        display: block !important;
+        width: 210mm !important;
+        height: auto !important;
+        transform: none !important;
+        margin: 0 !important;
+      }
+
+      #print-sheet-wrapper {
+        display: block !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 12mm 14mm !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+
+      #print-sheet-wrapper .grid-cols-12 {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+      }
+
+      #print-sheet-wrapper .grid-cols-2 {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+
+      #print-sheet-wrapper table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+
+      #print-sheet-wrapper tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-200 min-h-screen font-sans">
+  <script src="/asset/js/navigation.js"></script>
+
+  <main class="pos-page max-w-[1440px] mx-auto px-4 py-6 space-y-6">
+    <header class="pos-page-header no-print flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="pos-page-kicker">เอกสารจัดส่งและรับรอง</p>
+        <h1>พิมพ์ใบส่งมอบสินค้า</h1>
+        <p>ดึงข้อมูลลูกค้า รวมรายการจากใบเสร็จหลายใบ และแก้ไขแบบฟอร์มก่อนพิมพ์ได้ทันที</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="reset-form-btn"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-200 transition cursor-pointer">
+          ล้างแบบฟอร์มใหม่
+        </button>
+        <button type="button" id="print-doc-btn"
+          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-600/20 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          พิมพ์ใบส่งมอบสินค้า (A4)
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <section class="no-print xl:col-span-5 space-y-4 min-w-0">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">ดึงข้อมูลจากระบบ</h2>
+            <span class="text-[11px] text-slate-400">ดึงลูกค้าหรือรวมหลายใบเสร็จ</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" id="open-customer-modal-btn"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-950/50 hover:bg-sky-900/60 px-3.5 py-2.5 text-xs font-semibold text-sky-200 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+              ดึงข้อมูลลูกค้า
+            </button>
+            <button type="button" id="open-receipts-modal-btn"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/50 hover:bg-emerald-900/60 px-3.5 py-2.5 text-xs font-semibold text-emerald-200 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              ดึงใบเสร็จหลายใบมารวมกัน
+            </button>
+          </div>
+
+          <div id="linked-receipts-box" class="hidden rounded-xl border border-slate-800 bg-slate-950/80 p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-emerald-300">ใบเสร็จที่รวมในเอกสารนี้:</span>
+              <button type="button" id="clear-linked-receipts-btn" class="text-rose-400 hover:underline cursor-pointer">ล้างรายการดึง</button>
+            </div>
+            <div id="linked-receipts-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">หัวเอกสาร & ข้อมูลผู้ส่งมอบ (ร้านค้า)</h2>
+            <button type="button" id="save-shop-default-btn" class="text-[11px] text-indigo-400 hover:text-indigo-300 underline cursor-pointer">
+              บันทึกข้อมูลร้านเป็นค่าเริ่มต้น
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label for="input-doc-title" class="block text-slate-400 mb-1">ชื่อหัวเอกสาร</label>
+              <input id="input-doc-title" type="text" value="ใบส่งมอบสินค้า / DELIVERY NOTE"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label for="input-doc-no" class="block text-slate-400 mb-1">เลขที่เอกสาร</label>
+              <input id="input-doc-no" type="text"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white font-mono focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label for="input-doc-date" class="block text-slate-400 mb-1">วันที่ส่งมอบ</label>
+              <input id="input-doc-date" type="date"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label for="input-ref-no" class="block text-slate-400 mb-1">อ้างอิงใบเสร็จ / เลขที่บิล</label>
+              <input id="input-ref-no" type="text" placeholder="เช่น INV-001, INV-002"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="input-shop-name" class="block text-slate-400 mb-1">ชื่อร้าน / บริษัทผู้ส่งมอบ</label>
+              <input id="input-shop-name" type="text" value="ร้านจีเอ็มคอมพิวเตอร์ (GM Computer)"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="input-shop-address" class="block text-slate-400 mb-1">ที่อยู่และเบอร์โทรร้านค้า</label>
+              <textarea id="input-shop-address" rows="2"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">อ.พิมาย จ.นครราชสีมา</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">ข้อมูลชื่อและที่อยู่ผู้รับสินค้า</h2>
+            <span class="text-[11px] text-slate-400">แก้ไขข้อความได้อิสระ</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label for="input-customer-name" class="block text-slate-400 mb-1">ชื่อผู้รับสินค้า / บริษัทลูกค้า</label>
+              <input id="input-customer-name" type="text" placeholder="ระบุชื่อลูกค้าหรือหน่วยงาน..."
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label for="input-customer-phone" class="block text-slate-400 mb-1">เบอร์โทรศัพท์ผู้รับ</label>
+              <input id="input-customer-phone" type="text" placeholder="08X-XXX-XXXX"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label for="input-customer-tax" class="block text-slate-400 mb-1">เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label>
+              <input id="input-customer-tax" type="text" placeholder="เลข 13 หลัก"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label for="input-contact-person" class="block text-slate-400 mb-1">ผู้ติดต่อหน้างาน</label>
+              <input id="input-contact-person" type="text" placeholder="ชื่อผู้รับหน้างาน"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="input-customer-address" class="block text-slate-400 mb-1">ที่อยู่จัดส่งสินค้า</label>
+              <textarea id="input-customer-address" rows="3" placeholder="บ้านเลขที่ หมู่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์..."
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white">รายการสินค้าในใบส่งมอบ</h2>
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+                <input id="toggle-show-price" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-indigo-500">
+                แสดงราคาและยอดรวม
+              </label>
+              <button type="button" id="add-manual-item-btn"
+                class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer">
+                + เพิ่มรายการเอง
+              </button>
+            </div>
+          </div>
+
+          <div id="editor-items-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-2 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-discount" class="block text-slate-400 mb-1">ส่วนลดรวม (บาท)</label>
+                <input id="input-discount" type="number" min="0" step="0.01" value="0"
+                  class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label for="input-deliverer-name" class="block text-slate-400 mb-1">ชื่อผู้ส่งสินค้า / พนักงาน</label>
+                <input id="input-deliverer-name" type="text" placeholder="ระบุชื่อพนักงานผู้ส่ง"
+                  class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+            </div>
+            <div>
+              <label for="input-note" class="block text-slate-400 mb-1">หมายเหตุท้ายเอกสาร</label>
+              <textarea id="input-note" rows="2"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">กรุณาตรวจนับจำนวนและสภาพสินค้าให้เรียบร้อยก่อนลงนามรับสินค้า</textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="xl:col-span-7 min-w-0">
+        <div class="no-print mb-2 flex items-center justify-between text-xs text-slate-400">
+          <span>ตัวอย่างก่อนพิมพ์ (สัดส่วน A4 คงที่ · <span id="preview-scale-percent">100%</span>)</span>
+          <span id="preview-item-summary">0 รายการ</span>
+        </div>
+
+        <div id="a4-stage" class="a4-stage rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div id="a4-scale-box" class="a4-scale-box">
+            <div id="print-sheet-wrapper" class="a4-paper rounded-xl border border-slate-300 shadow-2xl">
+              <div class="border-b-2 border-slate-900 pb-4 mb-5 flex items-start justify-between gap-4">
+                <div class="space-y-1 max-w-[115mm]">
+                  <h2 id="pv-shop-name" class="text-lg font-bold text-slate-900">ร้านจีเอ็มคอมพิวเตอร์ (GM Computer)</h2>
+                  <p id="pv-shop-address" class="text-xs text-slate-600 whitespace-pre-line">อ.พิมาย จ.นครราชสีมา</p>
+                </div>
+                <div class="text-right space-y-1 shrink-0">
+                  <div id="pv-doc-title" class="text-lg font-extrabold text-slate-900 tracking-tight">ใบส่งมอบสินค้า / DELIVERY NOTE</div>
+                  <p class="text-xs text-slate-700"><span class="font-semibold">เลขที่เอกสาร:</span> <span id="pv-doc-no" class="font-mono">-</span></p>
+                  <p class="text-xs text-slate-700"><span class="font-semibold">วันที่ส่งมอบ:</span> <span id="pv-doc-date">-</span></p>
+                  <p id="pv-ref-row" class="text-xs text-slate-700 hidden"><span class="font-semibold">อ้างอิงบิล:</span> <span id="pv-ref-no" class="font-mono">-</span></p>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-slate-300 p-4 mb-5 text-xs">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5 mb-2">
+                  <span class="font-bold text-slate-800">ข้อมูลผู้รับสินค้า (Customer / Consignee)</span>
+                  <span id="pv-customer-tax-wrap" class="text-slate-600 hidden">เลขผู้เสียภาษี: <span id="pv-customer-tax" class="font-mono"></span></span>
+                </div>
+                <div class="grid grid-cols-12 gap-3">
+                  <div class="col-span-7">
+                    <p><span class="text-slate-500">ชื่อผู้รับ:</span> <span id="pv-customer-name" class="font-semibold text-slate-900">-</span></p>
+                    <p class="mt-1"><span class="text-slate-500">ที่อยู่จัดส่ง:</span> <span id="pv-customer-address" class="text-slate-900 whitespace-pre-line">-</span></p>
+                  </div>
+                  <div class="col-span-5 text-right">
+                    <p><span class="text-slate-500">เบอร์โทรศัพท์:</span> <span id="pv-customer-phone" class="font-semibold text-slate-900">-</span></p>
+                    <p id="pv-contact-person-wrap" class="mt-1 hidden"><span class="text-slate-500">ผู้ติดต่อ:</span> <span id="pv-contact-person" class="text-slate-900"></span></p>
+                  </div>
+                </div>
+              </div>
+
+              <table class="w-full border-collapse border border-slate-300 text-xs mb-4">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-900">
+                    <th class="border border-slate-300 px-2.5 py-2 text-center w-12">ลำดับ</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-left w-28">รหัส / LOT</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-left">รายการสินค้า / รายละเอียด</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-center w-16">จำนวน</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-center w-16">หน่วย</th>
+                    <th class="pv-price-col border border-slate-300 px-2.5 py-2 text-right w-24">ราคา/หน่วย</th>
+                    <th class="pv-price-col border border-slate-300 px-2.5 py-2 text-right w-28">จำนวนเงิน</th>
+                  </tr>
+                </thead>
+                <tbody id="pv-items-tbody">
+                  <tr>
+                    <td colspan="7" class="border border-slate-300 px-3 py-8 text-center text-slate-400">ยังไม่มีรายการสินค้า</td>
+                  </tr>
+                </tbody>
+                <tfoot id="pv-totals-tfoot">
+                  <tr class="bg-slate-50">
+                    <td colspan="5" rowspan="3" class="border border-slate-300 px-3 py-2 align-top text-[11px] text-slate-600">
+                      <p class="font-semibold text-slate-800 mb-0.5">หมายเหตุ:</p>
+                      <p id="pv-note-inline" class="whitespace-pre-line">กรุณาตรวจนับจำนวนและสภาพสินค้าให้เรียบร้อยก่อนลงนามรับสินค้า</p>
+                    </td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-right font-medium text-slate-700">รวมเป็นเงิน</td>
+                    <td id="pv-subtotal" class="border border-slate-300 px-2.5 py-1.5 text-right font-semibold text-slate-900">฿0.00</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-right font-medium text-slate-700">ส่วนลด</td>
+                    <td id="pv-discount" class="border border-slate-300 px-2.5 py-1.5 text-right font-semibold text-slate-900">฿0.00</td>
+                  </tr>
+                  <tr class="bg-slate-100">
+                    <td class="border border-slate-300 px-2.5 py-2 text-right font-bold text-slate-900">ยอดสุทธิ</td>
+                    <td id="pv-grand-total" class="border border-slate-300 px-2.5 py-2 text-right font-bold text-slate-900">฿0.00</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div id="pv-note-only-box" class="hidden rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-700 mb-6">
+                <p class="font-semibold text-slate-900 mb-0.5">หมายเหตุ:</p>
+                <p id="pv-note-standalone" class="whitespace-pre-line"></p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-8 pt-8 mt-6 text-xs text-center">
+                <div>
+                  <div class="border-b border-slate-400 h-12 mb-1.5 mx-6"></div>
+                  <p class="font-semibold text-slate-900">ผู้รับสินค้า (Received By)</p>
+                  <p id="pv-sign-receiver" class="text-[11px] text-slate-600 mt-0.5">(......................................................)</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">วันที่ ........../........../..........</p>
+                </div>
+                <div>
+                  <div class="border-b border-slate-400 h-12 mb-1.5 mx-6"></div>
+                  <p class="font-semibold text-slate-900">ผู้ส่งมอบสินค้า (Delivered By)</p>
+                  <p id="pv-sign-deliverer" class="text-[11px] text-slate-600 mt-0.5">(......................................................)</p>
+                  <p id="pv-sign-deliver-date" class="text-[11px] text-slate-500 mt-0.5">วันที่ -</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="customer-select-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title">
+    <div class="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <h3 id="customer-modal-title" class="text-sm font-semibold text-white">เลือกลูกค้าจากระบบ</h3>
+        <button type="button" data-close-modal="customer-select-modal" class="text-slate-400 hover:text-white text-xs px-2 py-1 cursor-pointer">ปิด</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="modal-customer-search" type="search" placeholder="ค้นหาชื่อลูกค้า, รหัสลูกค้า หรือเบอร์โทร..."
+          class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:border-sky-500 focus:outline-none">
+        <div id="modal-customer-list" class="max-h-80 overflow-y-auto divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/60 text-xs">
+          <div class="p-6 text-center text-slate-400">กำลังโหลดรายชื่อลูกค้า...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="receipts-merge-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-labelledby="receipts-modal-title">
+    <div class="w-full max-w-3xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5 shrink-0">
+        <div>
+          <h3 id="receipts-modal-title" class="text-sm font-semibold text-white">เลือกใบเสร็จหลายใบมารวมในใบส่งมอบสินค้า</h3>
+          <p class="text-[11px] text-slate-400">ติ๊กเลือกได้มากกว่า 1 ใบ ระบบจะรวมรายการสินค้าและข้อมูลลูกค้าให้อัตโนมัติ</p>
+        </div>
+        <button type="button" data-close-modal="receipts-merge-modal" class="text-slate-400 hover:text-white text-xs px-2 py-1 cursor-pointer">ปิด</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="modal-receipt-search" type="search" placeholder="ค้นหาเลขที่ใบเสร็จ, ชื่อลูกค้า หรือเบอร์โทร..."
+            class="flex-1 min-w-[220px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:border-emerald-500 focus:outline-none">
+          <button type="button" id="reload-receipts-btn"
+            class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-slate-200 cursor-pointer">
+            ค้นหา
+          </button>
+        </div>
+
+        <div id="modal-receipts-list" class="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/60 text-xs">
+          <div class="p-8 text-center text-slate-400">กำลังโหลดรายการใบเสร็จ...</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-900 px-5 py-3.5 shrink-0">
+        <span id="selected-receipts-counter" class="text-xs text-emerald-300 font-medium">เลือกแล้ว 0 ใบเสร็จ</span>
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 mr-2 cursor-pointer">
+            <input id="merge-mode-replace" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-emerald-500">
+            ล้างรายการเดิมก่อนนำเข้า
+          </label>
+          <button type="button" data-close-modal="receipts-merge-modal"
+            class="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs text-slate-200 cursor-pointer">
+            ยกเลิก
+          </button>
+          <button type="button" id="confirm-merge-receipts-btn"
+            class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white cursor-pointer">
+            รวมรายการที่เลือกลงใบส่งสินค้า
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHOP_STORAGE_KEY = 'pos_delivery_shop_profile_v1';
+
+    let deliveryItems = [];
+    let linkedReceipts = [];
+    let fetchedSalesList = [];
+    let selectedReceiptIds = new Set();
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+
+    function formatMoney(val) {
+      return '฿' + Number(val || 0).toLocaleString('th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function generateDefaultDocNo() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const rand = String(Math.floor(100 + Math.random() * 900));
+      return `DN-${y}${m}${d}-${rand}`;
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      if (Number.isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('th-TH', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+    }
+
+    function updatePreviewScale() {
+      const stage = document.getElementById('a4-stage');
+      const scaleBox = document.getElementById('a4-scale-box');
+      const paper = document.getElementById('print-sheet-wrapper');
+      const scalePercentEl = document.getElementById('preview-scale-percent');
+      if (!stage || !scaleBox || !paper) return;
+
+      const styles = window.getComputedStyle(stage);
+      const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+      const padY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
+      const availableWidth = Math.max(200, stage.clientWidth - padX);
+
+      const paperWidth = paper.offsetWidth || 794;
+      const paperHeight = paper.offsetHeight || 1123;
+      const scale = Math.min(1, availableWidth / paperWidth);
+
+      scaleBox.style.width = `${paperWidth}px`;
+      scaleBox.style.height = `${paperHeight}px`;
+      scaleBox.style.transform = `scale(${scale})`;
+      scaleBox.style.marginBottom = `${-(paperHeight * (1 - scale))}px`;
+      stage.style.minHeight = `${Math.ceil(paperHeight * scale + padY)}px`;
+
+      if (scalePercentEl) {
+        scalePercentEl.textContent = `${Math.round(scale * 100)}%`;
+      }
+    }
+
+    function loadShopDefaults() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SHOP_STORAGE_KEY) || 'null');
+        if (saved) {
+          if (saved.shopName) document.getElementById('input-shop-name').value = saved.shopName;
+          if (saved.shopAddress) document.getElementById('input-shop-address').value = saved.shopAddress;
+          if (saved.delivererName) document.getElementById('input-deliverer-name').value = saved.delivererName;
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('save-shop-default-btn').addEventListener('click', () => {
+      const payload = {
+        shopName: document.getElementById('input-shop-name').value.trim(),
+        shopAddress: document.getElementById('input-shop-address').value.trim(),
+        delivererName: document.getElementById('input-deliverer-name').value.trim(),
+      };
+      localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(payload));
+      if (typeof window.showAppToast === 'function') {
+        window.showAppToast('บันทึกข้อมูลร้านค้าเป็นค่าเริ่มต้นแล้ว', 'success');
+      }
+    });
+
+    function syncPreview() {
+      const docTitle = document.getElementById('input-doc-title').value.trim() || 'ใบส่งมอบสินค้า';
+      const docNo = document.getElementById('input-doc-no').value.trim() || '-';
+      const docDateRaw = document.getElementById('input-doc-date').value;
+      const docDateText = formatThaiDate(docDateRaw);
+      const refNo = document.getElementById('input-ref-no').value.trim();
+
+      const shopName = document.getElementById('input-shop-name').value.trim() || '-';
+      const shopAddress = document.getElementById('input-shop-address').value.trim() || '-';
+
+      const custName = document.getElementById('input-customer-name').value.trim() || '-';
+      const custPhone = document.getElementById('input-customer-phone').value.trim() || '-';
+      const custTax = document.getElementById('input-customer-tax').value.trim();
+      const contactPerson = document.getElementById('input-contact-person').value.trim();
+      const custAddress = document.getElementById('input-customer-address').value.trim() || '-';
+
+      const delivererName = document.getElementById('input-deliverer-name').value.trim();
+      const noteText = document.getElementById('input-note').value.trim();
+      const showPrice = document.getElementById('toggle-show-price').checked;
+      const discount = Math.max(0, Number(document.getElementById('input-discount').value) || 0);
+
+      document.getElementById('pv-doc-title').textContent = docTitle;
+      document.getElementById('pv-doc-no').textContent = docNo;
+      document.getElementById('pv-doc-date').textContent = docDateText;
+      document.getElementById('pv-shop-name').textContent = shopName;
+      document.getElementById('pv-shop-address').textContent = shopAddress;
+
+      const refRow = document.getElementById('pv-ref-row');
+      if (refNo) {
+        refRow.classList.remove('hidden');
+        document.getElementById('pv-ref-no').textContent = refNo;
+      } else {
+        refRow.classList.add('hidden');
+      }
+
+      document.getElementById('pv-customer-name').textContent = custName;
+      document.getElementById('pv-customer-phone').textContent = custPhone;
+      document.getElementById('pv-customer-address').textContent = custAddress;
+
+      const taxWrap = document.getElementById('pv-customer-tax-wrap');
+      if (custTax) {
+        taxWrap.classList.remove('hidden');
+        document.getElementById('pv-customer-tax').textContent = custTax;
+      } else {
+        taxWrap.classList.add('hidden');
+      }
+
+      const contactWrap = document.getElementById('pv-contact-person-wrap');
+      if (contactPerson) {
+        contactWrap.classList.remove('hidden');
+        document.getElementById('pv-contact-person').textContent = contactPerson;
+      } else {
+        contactWrap.classList.add('hidden');
+      }
+
+      document.getElementById('pv-sign-receiver').textContent = custName !== '-' ? `(${custName})` : '(......................................................)';
+      document.getElementById('pv-sign-deliverer').textContent = delivererName ? `(${delivererName})` : '(......................................................)';
+      document.getElementById('pv-sign-deliver-date').textContent = `วันที่ ${docDateText}`;
+
+      document.querySelectorAll('.pv-price-col').forEach((el) => {
+        el.classList.toggle('hidden', !showPrice);
+      });
+      document.getElementById('pv-totals-tfoot').classList.toggle('hidden', !showPrice);
+      document.getElementById('pv-note-only-box').classList.toggle('hidden', showPrice || !noteText);
+
+      document.getElementById('pv-note-inline').textContent = noteText || '-';
+      document.getElementById('pv-note-standalone').textContent = noteText;
+
+      const tbody = document.getElementById('pv-items-tbody');
+      const colSpan = showPrice ? 7 : 5;
+
+      if (deliveryItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="border border-slate-300 px-3 py-8 text-center text-slate-400">ยังไม่มีรายการสินค้า กด "+ เพิ่มรายการเอง" หรือ "ดึงใบเสร็จหลายใบมารวมกัน"</td></tr>`;
+      } else {
+        tbody.innerHTML = deliveryItems.map((item, idx) => {
+          const lineTotal = Number(item.qty || 0) * Number(item.price || 0);
+          return `
+            <tr>
+              <td class="border border-slate-300 px-2.5 py-2 text-center align-top">${idx + 1}</td>
+              <td class="border border-slate-300 px-2.5 py-2 align-top font-mono text-[11px] text-slate-700">${escapeHtml(item.code || '-')}</td>
+              <td class="border border-slate-300 px-2.5 py-2 align-top">
+                <div class="font-medium text-slate-900 whitespace-pre-line">${escapeHtml(item.name || '-')}</div>
+                ${item.source_receipt ? `<div class="text-[10px] text-slate-500 mt-0.5">อ้างอิงบิล: ${escapeHtml(item.source_receipt)}</div>` : ''}
+              </td>
+              <td class="border border-slate-300 px-2.5 py-2 text-center align-top font-semibold">${Number(item.qty || 0).toLocaleString('th-TH')}</td>
+              <td class="border border-slate-300 px-2.5 py-2 text-center align-top">${escapeHtml(item.unit || 'ชิ้น')}</td>
+              ${showPrice ? `
+                <td class="border border-slate-300 px-2.5 py-2 text-right align-top">${formatMoney(item.price)}</td>
+                <td class="border border-slate-300 px-2.5 py-2 text-right align-top font-semibold">${formatMoney(lineTotal)}</td>
+              ` : ''}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const subtotal = deliveryItems.reduce((sum, item) => sum + (Number(item.qty || 0) * Number(item.price || 0)), 0);
+      const grandTotal = Math.max(0, subtotal - discount);
+
+      document.getElementById('pv-subtotal').textContent = formatMoney(subtotal);
+      document.getElementById('pv-discount').textContent = formatMoney(discount);
+      document.getElementById('pv-grand-total').textContent = formatMoney(grandTotal);
+      document.getElementById('preview-item-summary').textContent = `${deliveryItems.length} รายการ (รวม ${deliveryItems.reduce((s, i) => s + Number(i.qty || 0), 0)} หน่วย)`;
+
+      requestAnimationFrame(updatePreviewScale);
+    }
+
+    function renderEditorItems() {
+      const container = document.getElementById('editor-items-list');
+      if (deliveryItems.length === 0) {
+        container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">ยังไม่มีรายการสินค้า กด "+ เพิ่มรายการเอง" หรือดึงจากใบเสร็จ</div>`;
+        syncPreview();
+        return;
+      }
+
+      container.innerHTML = deliveryItems.map((item, idx) => `
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3 space-y-2 text-xs" data-item-idx="${idx}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-indigo-300">รายการที่ ${idx + 1} ${item.source_receipt ? `<span class="ml-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300">บิล ${escapeHtml(item.source_receipt)}</span>` : ''}</span>
+            <button type="button" data-remove-item="${idx}" class="text-rose-400 hover:text-rose-300 text-[11px] cursor-pointer">ลบรายการ</button>
+          </div>
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-4">
+              <input type="text" data-field="code" value="${escapeHtml(item.code)}" placeholder="รหัส / LOT"
+                class="item-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white font-mono">
+            </div>
+            <div class="col-span-8">
+              <input type="text" data-field="name" value="${escapeHtml(item.name)}" placeholder="ชื่อสินค้า / รายละเอียด"
+                class="item-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-3">
+              <label class="block text-[10px] text-slate-400 mb-0.5">จำนวน</label>
+              <input type="number" min="1" step="1" data-field="qty" value="${Number(item.qty || 1)}"
+                class="item-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-3">
+              <label class="block text-[10px] text-slate-400 mb-0.5">หน่วย</label>
+              <input type="text" data-field="unit" value="${escapeHtml(item.unit || 'ชิ้น')}"
+                class="item-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-6">
+              <label class="block text-[10px] text-slate-400 mb-0.5">ราคาต่อหน่วย (บาท)</label>
+              <input type="number" min="0" step="0.01" data-field="price" value="${Number(item.price || 0)}"
+                class="item-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white">
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      syncPreview();
+    }
+
+    document.getElementById('editor-items-list').addEventListener('input', (e) => {
+      const input = e.target.closest('.item-input');
+      if (!input) return;
+      const card = input.closest('[data-item-idx]');
+      const idx = Number(card.dataset.itemIdx);
+      const field = input.dataset.field;
+      if (!deliveryItems[idx]) return;
+
+      if (field === 'qty' || field === 'price') {
+        deliveryItems[idx][field] = Number(input.value) || 0;
+      } else {
+        deliveryItems[idx][field] = input.value;
+      }
+      syncPreview();
+    });
+
+    document.getElementById('editor-items-list').addEventListener('click', (e) => {
+      const remBtn = e.target.closest('[data-remove-item]');
+      if (!remBtn) return;
+      deliveryItems.splice(Number(remBtn.dataset.removeItem), 1);
+      renderEditorItems();
+    });
+
+    document.getElementById('add-manual-item-btn').addEventListener('click', () => {
+      deliveryItems.push({
+        code: '',
+        name: '',
+        qty: 1,
+        unit: 'ชิ้น',
+        price: 0,
+        source_receipt: '',
+      });
+      renderEditorItems();
+    });
+
+    [
+      'input-doc-title', 'input-doc-no', 'input-doc-date', 'input-ref-no',
+      'input-shop-name', 'input-shop-address',
+      'input-customer-name', 'input-customer-phone', 'input-customer-tax',
+      'input-contact-person', 'input-customer-address',
+      'input-discount', 'input-deliverer-name', 'input-note', 'toggle-show-price'
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', syncPreview);
+    });
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    let customerSearchTimer = null;
+
+    async function fetchCustomersForModal(keyword = '') {
+      const listEl = document.getElementById('modal-customer-list');
+      listEl.innerHTML = `<div class="p-6 text-center text-slate-400">กำลังค้นหาลูกค้า...</div>`;
+
+      try {
+        const res = await fetch(`/api/customers?search=${encodeURIComponent(keyword)}`);
+        if (res.status === 401) return (window.location.href = '/login.html');
+        const data = await res.json();
+        const customers = Array.isArray(data.customers) ? data.customers : [];
+
+        if (customers.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-slate-400">ไม่พบข้อมูลลูกค้า</div>`;
+          return;
+        }
+
+        listEl.innerHTML = customers.map((c) => `
+          <button type="button"
+            class="select-customer-row w-full text-left px-4 py-3 hover:bg-slate-800/80 transition flex items-start justify-between gap-3 cursor-pointer"
+            data-name="${escapeHtml(c.full_name || c.customer_name || '')}"
+            data-phone="${escapeHtml(c.phone || c.customer_phone || '')}"
+            data-address="${escapeHtml(c.address || c.customer_address || '')}"
+            data-tax="${escapeHtml(c.tax_id || '')}">
+            <div>
+              <p class="font-semibold text-white">${escapeHtml(c.full_name || c.customer_name || '-')} <span class="ml-1 font-mono text-[11px] text-sky-400">${escapeHtml(c.customer_code || '')}</span></p>
+              <p class="text-slate-400 mt-0.5">${escapeHtml(c.address || 'ไม่ได้ระบุที่อยู่ในระบบ')}</p>
+            </div>
+            <span class="shrink-0 font-mono text-slate-300">${escapeHtml(c.phone || '-')}</span>
+          </button>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-6 text-center text-rose-400">โหลดข้อมูลลูกค้าไม่สำเร็จ</div>`;
+      }
+    }
+
+    document.getElementById('open-customer-modal-btn').addEventListener('click', () => {
+      openModal('customer-select-modal');
+      document.getElementById('modal-customer-search').value = '';
+      fetchCustomersForModal('');
+    });
+
+    document.getElementById('modal-customer-search').addEventListener('input', (e) => {
+      clearTimeout(customerSearchTimer);
+      customerSearchTimer = setTimeout(() => fetchCustomersForModal(e.target.value.trim()), 250);
+    });
+
+    document.getElementById('modal-customer-list').addEventListener('click', (e) => {
+      const row = e.target.closest('.select-customer-row');
+      if (!row) return;
+      document.getElementById('input-customer-name').value = row.dataset.name;
+      document.getElementById('input-customer-phone').value = row.dataset.phone;
+      document.getElementById('input-customer-address').value = row.dataset.address;
+      document.getElementById('input-customer-tax').value = row.dataset.tax;
+      syncPreview();
+      closeModal('customer-select-modal');
+      if (typeof window.showAppToast === 'function') {
+        window.showAppToast('นำเข้าข้อมูลลูกค้าเรียบร้อยแล้ว', 'success');
+      }
+    });
+
+    function updateSelectedReceiptCounter() {
+      document.getElementById('selected-receipts-counter').textContent = `เลือกแล้ว ${selectedReceiptIds.size} ใบเสร็จ`;
+    }
+
+    function renderLinkedReceiptsTags() {
+      const box = document.getElementById('linked-receipts-box');
+      const tags = document.getElementById('linked-receipts-tags');
+      if (linkedReceipts.length === 0) {
+        box.classList.add('hidden');
+        tags.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      tags.innerHTML = linkedReceipts.map((r) => `
+        <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-[11px] font-mono text-emerald-300">
+          ${escapeHtml(r.receipt_no)}
+        </span>
+      `).join('');
+    }
+
+    document.getElementById('clear-linked-receipts-btn').addEventListener('click', () => {
+      linkedReceipts = [];
+      selectedReceiptIds.clear();
+      renderLinkedReceiptsTags();
+    });
+
+    // ค้นหา array รายการสินค้าย่อยจาก object ใบเสร็จทุกรูปแบบ
+    function extractReceiptLineItems(obj, receiptNo) {
+      if (!obj || typeof obj !== 'object') return [];
+
+      const candidates = [
+        obj.items,
+        obj.receipt_items,
+        obj.sale_items,
+        obj.lines,
+        obj.details,
+        obj.products,
+        obj.data?.items,
+        obj.data?.receipt_items,
+        obj.data?.sale_items,
+        obj.receipt?.items,
+        obj.receipt?.receipt_items,
+        obj.sale?.items,
+        obj.sale?.sale_items,
+      ];
+
+      const list = candidates.find((arr) => Array.isArray(arr) && arr.length > 0) || [];
+      const mapped = list.map((line) => {
+        const code = line.lot_id
+          ? `LOT-${line.lot_id}`
+          : (line.sku || line.item_code || line.product_code || line.repair_no || '');
+        const name = line.item_name
+          || line.product_name
+          || line.name
+          || line.description
+          || line.title
+          || '';
+        const qty = Number(line.qty ?? line.quantity ?? line.amount_qty ?? 1) || 1;
+        const price = Number(line.unit_price ?? line.selling_price ?? line.price ?? line.rate ?? 0) || 0;
+
+        return {
+          code,
+          name: name || (code ? `สินค้า ${code}` : 'รายการสินค้า'),
+          qty,
+          unit: line.unit || 'ชิ้น',
+          price,
+          source_receipt: receiptNo,
+        };
+      });
+
+      // กรณีใบเสร็จมีรายการบิลซ่อมแนบมาแยก array ด้วย
+      const repairsArr = Array.isArray(obj.repairs)
+        ? obj.repairs
+        : (Array.isArray(obj.repair_items) ? obj.repair_items : []);
+
+      repairsArr.forEach((rep) => {
+        const repNo = rep.repair_no || receiptNo;
+        const devName = [rep.device_type, rep.device_brand, rep.device_model].filter(Boolean).join(' ');
+        const repPrice = Number(rep.net_total ?? rep.total_cost ?? rep.price ?? 0) || 0;
+        mapped.push({
+          code: repNo,
+          name: `ค่าซ่อม ${devName || repNo}`.trim(),
+          qty: 1,
+          unit: 'งาน',
+          price: repPrice,
+          source_receipt: receiptNo,
+        });
+      });
+
+      return mapped;
+    }
+
+    async function fetchSalesForMerge(keyword = '', page = 1) {
+      const listEl = document.getElementById('modal-receipts-list');
+      listEl.innerHTML = `<div class="p-8 text-center text-slate-400">กำลังโหลดรายการใบเสร็จ...</div>`;
+
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          search: keyword || '',
+          status: '',
+          payment_method: '',
+          start_date: '',
+          end_date: '',
+        });
+
+        const res = await fetch(`/api/receipts?${params.toString()}`);
+        if (res.status === 401) return (window.location.href = '/login.html');
+        const data = await res.json();
+
+        const receipts = Array.isArray(data.receipts)
+          ? data.receipts
+          : (Array.isArray(data.sales)
+            ? data.sales
+            : (Array.isArray(data.items)
+              ? data.items
+              : (Array.isArray(data.data) ? data.data : [])));
+
+        fetchedSalesList = receipts;
+
+        if (receipts.length === 0) {
+          listEl.innerHTML = `<div class="p-8 text-center text-slate-400">ไม่พบรายการใบเสร็จในระบบ</div>`;
+          return;
+        }
+
+        listEl.innerHTML = receipts.map((r) => {
+          const receiptId = String(r.receipt_id ?? r.sale_id ?? r.id);
+          const receiptNo = r.receipt_no || r.sale_no || `RCP-${receiptId}`;
+          const custName = r.customer_name || 'ลูกค้าทั่วไป (Walk-in)';
+          const custPhone = r.customer_phone || '';
+          const totalAmount = Number(r.net_total ?? r.grand_total ?? r.total_amount ?? 0);
+          const dateText = r.created_at || r.issued_at || r.sale_date
+            ? formatThaiDate(r.created_at || r.issued_at || r.sale_date)
+            : '-';
+          const checked = selectedReceiptIds.has(receiptId) ? 'checked' : '';
+
+          return `
+            <label class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-800/70 transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <input type="checkbox" class="receipt-checkbox mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500"
+                  value="${escapeHtml(receiptId)}" ${checked}>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono font-bold text-emerald-300">${escapeHtml(receiptNo)}</span>
+                    <span class="text-slate-400 text-[11px]">${escapeHtml(dateText)}</span>
+                  </div>
+                  <p class="text-slate-200 mt-0.5">${escapeHtml(custName)} ${custPhone ? `(${escapeHtml(custPhone)})` : ''}</p>
+                </div>
+              </div>
+              <span class="font-bold text-white shrink-0">${formatMoney(totalAmount)}</span>
+            </label>
+          `;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-8 text-center text-rose-400">ไม่สามารถโหลดรายการใบเสร็จได้</div>`;
+      }
+    }
+
+    document.getElementById('open-receipts-modal-btn').addEventListener('click', () => {
+      openModal('receipts-merge-modal');
+      updateSelectedReceiptCounter();
+      fetchSalesForMerge(document.getElementById('modal-receipt-search').value.trim(), 1);
+    });
+
+    document.getElementById('reload-receipts-btn').addEventListener('click', () => {
+      fetchSalesForMerge(document.getElementById('modal-receipt-search').value.trim(), 1);
+    });
+
+    document.getElementById('modal-receipt-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fetchSalesForMerge(e.target.value.trim(), 1);
+      }
+    });
+
+    document.getElementById('modal-receipts-list').addEventListener('change', (e) => {
+      const cb = e.target.closest('.receipt-checkbox');
+      if (!cb) return;
+      if (cb.checked) {
+        selectedReceiptIds.add(cb.value);
+      } else {
+        selectedReceiptIds.delete(cb.value);
+      }
+      updateSelectedReceiptCounter();
+    });
+
+    document.getElementById('confirm-merge-receipts-btn').addEventListener('click', async () => {
+      if (selectedReceiptIds.size === 0) {
+        if (typeof window.showAppToast === 'function') {
+          window.showAppToast('กรุณาเลือกใบเสร็จอย่างน้อย 1 ใบ', 'warning');
+        }
+        return;
+      }
+
+      const btn = document.getElementById('confirm-merge-receipts-btn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังรวมรายการ...';
+
+      try {
+        const replaceExisting = document.getElementById('merge-mode-replace').checked;
+        if (replaceExisting) {
+          deliveryItems = [];
+          linkedReceipts = [];
+        }
+
+        let totalDiscountAdded = replaceExisting ? 0 : (Number(document.getElementById('input-discount').value) || 0);
+        let filledCustomer = false;
+
+        for (const receiptId of selectedReceiptIds) {
+          const summaryObj = fetchedSalesList.find(
+            (r) => String(r.receipt_id ?? r.sale_id ?? r.id) === String(receiptId)
+          ) || {};
+          let detailObj = summaryObj;
+
+          // ดึงรายละเอียดรายใบจาก /api/receipts/:id เพื่อเอารายการสินค้าข้างในใบเสร็จ
+          try {
+            const detailRes = await fetch(`/api/receipts/${encodeURIComponent(receiptId)}`);
+            if (detailRes.ok) {
+              const detailData = await detailRes.json();
+              detailObj = detailData.receipt || detailData.sale || detailData.data || detailData || summaryObj;
+            }
+          } catch (_) {}
+
+          const receiptNo = detailObj.receipt_no
+            || detailObj.sale_no
+            || detailObj.data?.receipt_no
+            || summaryObj.receipt_no
+            || summaryObj.sale_no
+            || `RCP-${receiptId}`;
+
+          const currentCust = document.getElementById('input-customer-name').value.trim();
+          const billCustName = detailObj.customer_name || detailObj.data?.customer_name || summaryObj.customer_name || '';
+          if (!filledCustomer && (!currentCust || replaceExisting) && billCustName) {
+            document.getElementById('input-customer-name').value = billCustName;
+            document.getElementById('input-customer-phone').value = detailObj.customer_phone || detailObj.data?.customer_phone || summaryObj.customer_phone || '';
+            const addr = detailObj.customer_address || detailObj.data?.customer_address || summaryObj.customer_address;
+            if (addr) {
+              document.getElementById('input-customer-address').value = addr;
+            }
+            filledCustomer = true;
+          }
+
+          totalDiscountAdded += Number(detailObj.discount_amount ?? detailObj.data?.discount_amount ?? summaryObj.discount_amount ?? 0);
+
+          const extractedLines = extractReceiptLineItems(detailObj, receiptNo);
+          const fallbackLines = extractedLines.length > 0 ? extractedLines : extractReceiptLineItems(summaryObj, receiptNo);
+
+          if (fallbackLines.length > 0) {
+            deliveryItems.push(...fallbackLines);
+          } else {
+            const fallbackAmount = Number(detailObj.net_total ?? detailObj.total_amount ?? summaryObj.net_total ?? summaryObj.total_amount ?? 0);
+            deliveryItems.push({
+              code: receiptNo,
+              name: `รายการตามใบเสร็จเลขที่ ${receiptNo}`,
+              qty: 1,
+              unit: 'บิล',
+              price: fallbackAmount,
+              source_receipt: receiptNo,
+            });
+          }
+
+          if (!linkedReceipts.some((r) => String(r.id) === String(receiptId))) {
+            linkedReceipts.push({ id: receiptId, receipt_no: receiptNo });
+          }
+        }
+
+        document.getElementById('input-discount').value = totalDiscountAdded;
+        document.getElementById('input-ref-no').value = linkedReceipts.map((r) => r.receipt_no).join(', ');
+
+        renderLinkedReceiptsTags();
+        renderEditorItems();
+        closeModal('receipts-merge-modal');
+
+        if (typeof window.showAppToast === 'function') {
+          window.showAppToast(`รวมรายการจาก ${selectedReceiptIds.size} ใบเสร็จเรียบร้อยแล้ว`, 'success');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'รวมรายการที่เลือกลงใบส่งสินค้า';
+      }
+    });
+
+    document.getElementById('print-doc-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('reset-form-btn').addEventListener('click', () => {
+      deliveryItems = [];
+      linkedReceipts = [];
+      selectedReceiptIds.clear();
+      document.getElementById('input-doc-no').value = generateDefaultDocNo();
+      document.getElementById('input-doc-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('input-ref-no').value = '';
+      document.getElementById('input-customer-name').value = '';
+      document.getElementById('input-customer-phone').value = '';
+      document.getElementById('input-customer-tax').value = '';
+      document.getElementById('input-contact-person').value = '';
+      document.getElementById('input-customer-address').value = '';
+      document.getElementById('input-discount').value = '0';
+      renderLinkedReceiptsTags();
+      renderEditorItems();
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const previewObserver = new ResizeObserver(() => updatePreviewScale());
+      previewObserver.observe(document.getElementById('a4-stage'));
+      previewObserver.observe(document.getElementById('print-sheet-wrapper'));
+    }
+    window.addEventListener('resize', updatePreviewScale);
+
+    document.getElementById('input-doc-no').value = generateDefaultDocNo();
+    document.getElementById('input-doc-date').value = new Date().toISOString().slice(0, 10);
+    loadShopDefaults();
+    renderEditorItems();
+  </script>
+</body>
+</html>
