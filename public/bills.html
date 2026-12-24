@@ -17,6 +17,9 @@
     .bill-action:disabled { opacity:.45; cursor:not-allowed; }
     .bill-field { width:100%; border:1px solid #334155; border-radius:.65rem; background:#020617; color:#f8fafc; padding:.6rem .75rem; font-size:.85rem; }
     .bill-detail-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.75rem; align-items:center; border-bottom:1px solid rgba(51,65,85,.65); padding:.7rem 0; font-size:.8rem; }
+    .stock-date-picker { position:relative; }
+    .stock-date-popover { z-index:40; }
+    .stock-date-popover[hidden] { display:none !important; }
     #bill-print-area { display:none; }
 
     @media print {
@@ -25,8 +28,11 @@
       body > *:not(#bill-print-area) { display:none!important; }
       #bill-print-area { display:block!important; color:#111827!important; font:12px/1.5 Arial,sans-serif; }
       #bill-print-area table { width:100%; border-collapse:collapse; margin-top:18px; }
+      #bill-print-area thead { display:table-header-group; }
+      #bill-print-area tr { break-inside:avoid; page-break-inside:avoid; }
       #bill-print-area th,#bill-print-area td { border-bottom:1px solid #d1d5db; padding:8px 5px; text-align:left; }
       #bill-print-area .print-right { text-align:right; }
+      #bill-print-area .print-meta { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:12px; font-size:11px; color:#374151; }
     }
   </style>
 </head>
@@ -49,7 +55,10 @@
           <h2>รายการบิลขายสินค้า</h2>
           <p>แสดงบิลขายทั้งหมด พร้อมสถานะบิลและช่องทางการชำระเงิน</p>
         </div>
-        <button id="refresh-bills" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 cursor-pointer">รีเฟรชรายการ</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="print-filtered-a4" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 cursor-pointer">พิมพ์สรุปสินค้าที่ขาย (A4)</button>
+          <button id="refresh-bills" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 cursor-pointer">รีเฟรชรายการ</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -270,7 +279,12 @@
       const cancelModal = document.getElementById('bill-cancel-modal');
       const detailController = window.createSiteModal(detailModal, () => detailController.close());
       const cancelController = window.createSiteModal(cancelModal, () => cancelController.close());
-      const datePickers = typeof window.createStockDatePickers === 'function' ? window.createStockDatePickers() : null;
+      const datePickers = (() => {
+        if (typeof window.createStockDatePickers !== 'function') return null;
+        if (window.__billsDatePickers) return window.__billsDatePickers;
+        window.__billsDatePickers = window.createStockDatePickers();
+        return window.__billsDatePickers;
+      })();
 
       let bills = [], page = 1, totalPages = 1, requestSequence = 0, selectedBill = null, cancellingBill = null, cancellingButton = null, searchTimer = null;
 
@@ -433,15 +447,214 @@
       }
 
       function printBill(fullBill, items) {
-  const rows = Array.isArray(items) ? items.map((item) => {
-    const name = first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการ');
-    const qty = Number(first(item.qty, item.quantity, 0));
-    const price = Number(first(item.unit_price, item.price, item.net_total, 0));
-    return `<tr><td>${escapeHtml(name)}</td><td class="print-right">${qty.toLocaleString('th-TH')}</td><td class="print-right">${money(price)}</td><td class="print-right">${money(first(item.subtotal, item.line_total, item.total, qty * price))}</td></tr>`;
-  }).join('') : '';
-  $('bill-print-area').innerHTML = `<div style="text-align:center"><h1 style="font-size:22px;font-weight:bold">ใบเสร็จรับเงิน / บิลขายสินค้า</h1><p>เลขที่บิล: ${escapeHtml(billNo(fullBill))}</p></div><div style="margin-top:18px"><p>วันที่: ${escapeHtml(billDate(fullBill))}</p><p>ลูกค้า: ${escapeHtml(customerName(fullBill))}</p><p>ผู้ขาย: ${escapeHtml(staffName(fullBill))}</p><p>ช่องทางชำระเงิน: ${escapeHtml(paymentLabel(paymentMethod(fullBill)))}</p></div><table><thead><tr><th>รายการ</th><th class="print-right">จำนวน</th><th class="print-right">ราคา/หน่วย</th><th class="print-right">รวม</th></tr></thead><tbody>${rows || '<tr><td colspan="4">ไม่มีข้อมูลรายการ</td></tr>'}</tbody></table><div style="margin-top:18px;text-align:right;font-size:16px;font-weight:bold">ยอดสุทธิ ฿${money(total(fullBill))}</div><p style="margin-top:36px;text-align:center">ขอบคุณที่ใช้บริการ</p>`;
-  window.print();
-}
+        const rows = Array.isArray(items) ? items.map((item) => {
+          const name = first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการ');
+          const qty = Number(first(item.qty, item.quantity, 0));
+          const price = Number(first(item.unit_price, item.price, item.net_total, 0));
+          return `<tr><td>${escapeHtml(name)}</td><td class="print-right">${qty.toLocaleString('th-TH')}</td><td class="print-right">${money(price)}</td><td class="print-right">${money(first(item.subtotal, item.line_total, item.total, qty * price))}</td></tr>`;
+        }).join('') : '';
+        $('bill-print-area').innerHTML = `<div style="text-align:center"><h1 style="font-size:22px;font-weight:bold">ใบเสร็จรับเงิน / บิลขายสินค้า</h1><p>เลขที่บิล: ${escapeHtml(billNo(fullBill))}</p></div><div style="margin-top:18px"><p>วันที่: ${escapeHtml(billDate(fullBill))}</p><p>ลูกค้า: ${escapeHtml(customerName(fullBill))}</p><p>ผู้ขาย: ${escapeHtml(staffName(fullBill))}</p><p>ช่องทางชำระเงิน: ${escapeHtml(paymentLabel(paymentMethod(fullBill)))}</p></div><table><thead><tr><th>รายการ</th><th class="print-right">จำนวน</th><th class="print-right">ราคา/หน่วย</th><th class="print-right">รวม</th></tr></thead><tbody>${rows || '<tr><td colspan="4">ไม่มีข้อมูลรายการ</td></tr>'}</tbody></table><div style="margin-top:18px;text-align:right;font-size:16px;font-weight:bold">ยอดสุทธิ ฿${money(total(fullBill))}</div><p style="margin-top:36px;text-align:center">ขอบคุณที่ใช้บริการ</p>`;
+        window.print();
+      }
+
+      const printFilteredBtn = $('print-filtered-a4');
+
+      function filterParams(targetPage, limit = 100) {
+        return new URLSearchParams({
+          page: String(targetPage),
+          limit: String(limit),
+          search: $('bill-search').value.trim(),
+          status: $('bill-status').value,
+          payment_method: $('payment-method').value,
+          start_date: $('date-from').value,
+          end_date: $('date-to').value,
+        });
+      }
+
+      function extractBillsPayload(data) {
+        const raw = Array.isArray(data)
+          ? data
+          : first(data.receipts, data.bills, data.items, data.data?.receipts, data.data?.bills, []);
+        return Array.isArray(raw) ? raw : [];
+      }
+
+      async function fetchAllFilteredBills(onProgress) {
+        const allBills = [];
+        const seenIds = new Set();
+        const perPage = 100;
+        let currentPage = 1;
+        let totalPagesFromApi = 1;
+
+        while (true) {
+          if (onProgress) onProgress(`กำลังดึงบิลหน้า ${currentPage}...`);
+          const data = await request(`${API_BASE}?${filterParams(currentPage, perPage)}`);
+          const batch = extractBillsPayload(data);
+          if (!batch.length) break;
+
+          let addedThisPage = 0;
+          for (const bill of batch) {
+            const id = billId(bill);
+            if (id !== undefined && id !== null) {
+              if (seenIds.has(String(id))) continue;
+              seenIds.add(String(id));
+            }
+            allBills.push(bill);
+            addedThisPage += 1;
+          }
+
+          const meta = first(data.pagination, data.meta, data.data?.pagination, {});
+          totalPagesFromApi = Math.max(1, Number(first(meta.totalPages, meta.total_pages, currentPage)));
+
+          if (currentPage >= totalPagesFromApi || addedThisPage === 0) break;
+          currentPage += 1;
+        }
+
+        return allBills;
+      }
+
+      async function mapWithConcurrency(items, concurrency, worker) {
+        const results = new Array(items.length);
+        let cursor = 0;
+        async function runNext() {
+          while (cursor < items.length) {
+            const idx = cursor++;
+            results[idx] = await worker(items[idx], idx);
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, runNext));
+        return results;
+      }
+
+      async function printFilteredItemsA4() {
+        if (!printFilteredBtn) return;
+        const originalText = printFilteredBtn.textContent;
+        printFilteredBtn.disabled = true;
+
+        try {
+          const targetBills = await fetchAllFilteredBills((text) => {
+            printFilteredBtn.textContent = text;
+          });
+
+          if (!targetBills.length) {
+            const msg = 'ไม่พบบิลขายสินค้าตามเงื่อนไขที่กรอง';
+            if (window.showAppToast) window.showAppToast(msg, 'error');
+            else alert(msg);
+            return;
+          }
+
+          let loadedCount = 0;
+          printFilteredBtn.textContent = `กำลังอ่านรายการ 0/${targetBills.length} บิล...`;
+
+          const details = await mapWithConcurrency(targetBills, 6, async (bill) => {
+            const id = billId(bill);
+            let items = getItems(bill);
+            if (id !== undefined && id !== null) {
+              try {
+                const data = await request(`${API_BASE}/${encodeURIComponent(id)}`);
+                items = getItems(data);
+              } catch {
+                // ใช้รายการที่มีอยู่เดิมหากดึงรายละเอียดบิลนั้นไม่สำเร็จ
+              }
+            }
+            loadedCount += 1;
+            if (loadedCount % 5 === 0 || loadedCount === targetBills.length) {
+              printFilteredBtn.textContent = `กำลังอ่านรายการ ${loadedCount}/${targetBills.length} บิล...`;
+            }
+            return { bill, items: Array.isArray(items) ? items : [] };
+          });
+
+          const summaryMap = new Map();
+          let totalQty = 0;
+          let totalAmount = 0;
+
+          for (const { bill, items } of details) {
+            const currentBillId = String(billId(bill) ?? billNo(bill));
+            for (const item of items) {
+              const name = String(first(item.item_name, item.product_name, item.repair_no, item.name, 'รายการไม่ระบุชื่อ')).trim();
+              const qty = Number(first(item.qty, item.quantity, 0));
+              const price = Number(first(item.unit_price, item.price, item.net_total, 0));
+              const line = Number(first(item.subtotal, item.line_total, item.total, qty * price));
+
+              totalQty += qty;
+              totalAmount += line;
+
+              if (!summaryMap.has(name)) {
+                summaryMap.set(name, { name, qty: 0, amount: 0, billSet: new Set() });
+              }
+              const entry = summaryMap.get(name);
+              entry.qty += qty;
+              entry.amount += line;
+              entry.billSet.add(currentBillId);
+            }
+          }
+
+          const sortedItems = Array.from(summaryMap.values()).sort((a, b) => b.qty - a.qty || b.amount - a.amount);
+
+          const rowsHtml = sortedItems.length
+            ? sortedItems.map((entry, index) => `
+                <tr>
+                  <td style="text-align:center">${index + 1}</td>
+                  <td>${escapeHtml(entry.name)}</td>
+                  <td class="print-right">${entry.billSet.size.toLocaleString('th-TH')}</td>
+                  <td class="print-right"><strong>${entry.qty.toLocaleString('th-TH')}</strong></td>
+                  <td class="print-right">${money(entry.amount)}</td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="5" style="text-align:center">ไม่พบรายการสินค้าในบิลที่กรอง</td></tr>';
+
+          const statusText = { completed: 'ปกติ (เสร็จสมบูรณ์)', voided: 'ยกเลิกแล้ว' }[$('bill-status').value] || 'ทุกสถานะ';
+          const filterSummary = [
+            $('bill-search').value.trim() ? `คำค้น: "${$('bill-search').value.trim()}"` : null,
+            `สถานะ: ${statusText}`,
+            $('payment-method').value ? `ช่องทางชำระ: ${paymentLabel($('payment-method').value)}` : 'ช่องทางชำระ: ทั้งหมด',
+            $('date-from').value || $('date-to').value
+              ? `ช่วงวันที่: ${$('date-from').value || 'ไม่ระบุ'} ถึง ${$('date-to').value || 'ไม่ระบุ'}`
+              : 'ช่วงวันที่: ทั้งหมด',
+          ].filter(Boolean).join(' | ');
+
+          const printedAt = new Date().toLocaleString('th-TH');
+
+          $('bill-print-area').innerHTML = `
+            <div style="text-align:center">
+              <h1 style="font-size:20px;font-weight:bold;margin:0">รายงานสรุปยอดขายแยกตามรายการสินค้า (A4)</h1>
+              <p style="margin:6px 0 0;color:#374151;font-size:11px">เงื่อนไขตัวกรอง: ${escapeHtml(filterSummary)}</p>
+              <p style="margin:2px 0 0;color:#6b7280;font-size:10px">พิมพ์เมื่อ: ${escapeHtml(printedAt)}</p>
+            </div>
+            <div class="print-meta">
+              <span>จำนวนบิลทั้งหมด: <strong>${targetBills.length.toLocaleString('th-TH')}</strong> บิล</span>
+              <span>จำนวนรายการสินค้า: <strong>${sortedItems.length.toLocaleString('th-TH')}</strong> รายการ</span>
+              <span>ขายได้รวมทั้งหมด: <strong>${totalQty.toLocaleString('th-TH')}</strong> ชิ้น</span>
+              <span>ยอดขายรวม: <strong>฿${money(totalAmount)}</strong></span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:48px;text-align:center">ลำดับ</th>
+                  <th>รายการสินค้า / ใบงาน</th>
+                  <th class="print-right" style="width:90px">จำนวนบิล</th>
+                  <th class="print-right" style="width:100px">จำนวนที่ขาย</th>
+                  <th class="print-right" style="width:120px">ยอดรวม (บาท)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+              <tfoot>
+                <tr style="font-weight:bold;background:#f3f4f6">
+                  <td colspan="3" style="text-align:right">รวมทั้งหมด</td>
+                  <td class="print-right">${totalQty.toLocaleString('th-TH')}</td>
+                  <td class="print-right">฿${money(totalAmount)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          `;
+          window.print();
+        } catch (error) {
+          if (window.showAppToast) window.showAppToast(error.message, 'error');
+          else alert(error.message);
+        } finally {
+          printFilteredBtn.disabled = false;
+          printFilteredBtn.textContent = originalText;
+        }
+      }
 
       function openCancelModal(bill, button) {
         cancellingBill = bill;
@@ -534,6 +747,7 @@
         }
         if (cancel) return openCancelModal(bill, cancel);
       });
+      if (printFilteredBtn) printFilteredBtn.addEventListener('click', printFilteredItemsA4);
       $('detail-print').addEventListener('click', () => {
         if (selectedBill) printBill(selectedBill.bill, selectedBill.items);
       });
