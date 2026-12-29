@@ -1433,7 +1433,7 @@
       activeRepairId = data.repair_id;
       currentPage = 1;
       loadRepairs();
-      loadCustomerSuggestions();
+      // loadCustomerSuggestions();
     });
 
     editRepairForm.addEventListener('submit', async (e) => {
@@ -2066,6 +2066,7 @@
     });
 
     (async () => {
+      // await initCurrentUserFilterDefaults();
       fetchCustomerSuggestions();
       loadRepairs();
     })();
