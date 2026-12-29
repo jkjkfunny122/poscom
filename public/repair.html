@@ -1464,7 +1464,7 @@
         if (!res.ok || !data.success) return window.showAppToast(data.message || 'ไม่สามารถบันทึกข้อมูลใบงานได้', 'error');
         closeRepairEditModal();
         window.showAppToast(data.message, 'success');
-        await loadCustomerSuggestions();
+        // await loadCustomerSuggestions();
         await loadRepairs();
         await loadRepairDetail(activeRepairId);
       } catch (error) {
