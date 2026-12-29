@@ -2065,30 +2065,7 @@
       loadRepairs(true);
     });
 
-    async function initCurrentUserFilterDefaults() {
-      const endpoints = ['/api/auth/me', '/api/session', '/api/me'];
-      for (const url of endpoints) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const user = data.user || data.session?.user || data.data || (data.role ? data : null);
-          if (user && (user.role || user.staff_id || user.username)) {
-            currentUserSession = user;
-            if (String(user.role || '').toLowerCase() === 'technician') {
-              isMineOnlyFilter = true;
-            }
-            break;
-          }
-        } catch (_) {
-          // ข้ามไปลอง endpoint ถัดไป
-        }
-      }
-      syncMineFilterButton();
-    }
-
     (async () => {
-      await initCurrentUserFilterDefaults();
       fetchCustomerSuggestions();
       loadRepairs();
     })();
